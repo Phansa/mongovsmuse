@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { DEFAULT_TRACKS, saveTrack, resetTrack, blankTrack, isDefaultTrack } from "../game/tracks.js";
-import { editorPlay, editorStop, editorUpdate, editorSetLoop, audition, playheadStep, trackList } from "../game/audio.js";
+import { editorPlay, editorStop, editorUpdate, editorSetLoop, audition, playheadStep, trackList, PARTS } from "../game/audio.js";
 import "./TrackEditor.css";
 
 const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
@@ -19,6 +19,10 @@ const SECTION_INFO = {
   break: "Breakdown: half-time drums, pad, riser on the last bar",
 };
 const DRUMS = [["k", "Kick"], ["s", "Snare"], ["g", "Ghost"]];
+const PART_LABELS = {
+  kick: "Kick", snare: "Snare", hats: "Hi-hats", bass: "Bass", chords: "Chords (supersaw)",
+  lead: "Lead / hook", vocals: "Vocal chops", fx: "FX (risers, crashes)",
+};
 // Bass rows: semitones above each chord's root (minor-pentatonic friendly).
 const BASS_ROWS = [[12, "Root +8va"], [10, "♭7"], [7, "5th"], [5, "4th"], [3, "♭3"], [0, "Root"], [-2, "♭7 low"], [-5, "5th low"]];
 const DEFAULT_BASS = [0, null, 0, 12, null, 0, 10, null, 7, null, 0, null, 3, 5, 7, null,
@@ -222,6 +226,23 @@ export default function TrackEditor() {
             </div>
           ))}
         </section>
+      </div>
+
+      <h2>Mixer <small>How loud each part is. Saved with the song, so the game, share links and exports use it.</small></h2>
+      <div className="mixer">
+        {PARTS.map((part) => {
+          const v = track.mix?.[part] ?? 1;
+          return (
+            <div key={part} className="fader">
+              <label>{PART_LABELS[part]}</label>
+              <input type="range" min="0" max="2" step="0.05" value={v}
+                onChange={(e) => { const nv = +e.target.value; edit((t) => { t.mix = { ...(t.mix || {}), [part]: nv }; }); }} />
+              <span className="val">{v === 0 ? "off" : `${Math.round(v * 100)}%`}</span>
+              <button className={`mute${v === 0 ? " on" : ""}`} title={v === 0 ? "Unmute" : "Mute"}
+                onClick={() => edit((t) => { t.mix = { ...(t.mix || {}), [part]: v === 0 ? 1 : 0 }; })}>{v === 0 ? "🔇" : "🔊"}</button>
+            </div>
+          );
+        })}
       </div>
 
       <h2>Drums <small>Two one-bar patterns that alternate. Click a cell to place a hit (one hit per step).</small></h2>

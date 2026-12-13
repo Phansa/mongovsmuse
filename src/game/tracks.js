@@ -4,7 +4,8 @@
 // roots: 4-bar chord roots (MIDI); shapes: chord intervals; sections cycle every 4 bars;
 // breaks: 16-step drum patterns (k kick, s snare, g ghost, . rest);
 // hook: 2-bar 16th-note melody as chord-tone indexes (-1 rest); vocals: formant "ah/oh" chops;
-// bass (optional): 2-bar line in semitones from each chord root (null rest), plays in every section.
+// bass (optional): 2-bar line in semitones from each chord root (null rest), plays in every section;
+// mix (optional): per-part volume, 0 = off, 1 = normal, up to 2.
 export const DEFAULT_TRACKS = [
   {
     name: "Grove Overdrive", bpm: 172, vocals: false,
@@ -19,13 +20,14 @@ export const DEFAULT_TRACKS = [
     name: "Web Scale", bpm: 180, vocals: true,
     roots: [44, 49, 46, 51], // G#m C# A#m D#
     shapes: [[0, 3, 7, 12], [0, 4, 7, 11], [0, 3, 7, 10], [0, 4, 7, 12]],
-    sections: ["breakcore", "drop", "chop", "drop"],
-    breaks: ["k.s..ks.k.s.gks.", "k..k.s.kk..ks.g."],
+    sections: ["breakcore", "drop", "breakcore", "chop"],
+    breaks: ["k.sgks.gk.ssgks.", "k.s.gsksk.sgksss"],
     hook: [0, 1, 2, -1, 2, -1, 3, 2, 1, -1, 0, -1, 2, 2, -1, 3,
            3, -1, 2, -1, 1, 2, -1, 0, 0, 1, 2, 3, -1, 3, -1, -1],
     // Driving minor-pentatonic reese bass, semitones from each chord's root (null = rest).
     bass: [0, null, 0, 12, null, 0, 10, null, 7, null, 0, null, 3, 5, 7, null,
            0, 0, null, 12, 10, null, 7, null, 5, null, 3, null, 0, -2, -5, null],
+    mix: { kick: 1, snare: 1.25, hats: 1, bass: 0.55, chords: 1, lead: 1, vocals: 1, fx: 1 },
   },
   {
     name: "Shard Storm", bpm: 168, vocals: true,
@@ -35,6 +37,18 @@ export const DEFAULT_TRACKS = [
     breaks: ["kk.s.k.gk.ks..s.", "k.ks.gk..kk.s.ss"],
     hook: [2, -1, -1, 3, 2, -1, 1, -1, 0, 0, -1, 1, 2, -1, 1, -1,
            3, 2, -1, 3, -1, 2, 1, 0, -1, 0, 1, -1, 2, -1, 3, 3],
+  },
+  {
+    // A stripped-back test track: just the bass line and the breaks.
+    name: "Bass & Breaks", bpm: 176, vocals: false,
+    roots: [44, 49, 46, 51],
+    shapes: [[0, 3, 7, 12], [0, 4, 7, 11], [0, 3, 7, 10], [0, 4, 7, 12]],
+    sections: ["breakcore", "drop", "breakcore", "drop"],
+    breaks: ["k.sgks.gk.ssgks.", "k.s.gsksk.sgksss"],
+    hook: Array(32).fill(-1),
+    bass: [0, null, 0, 12, null, 0, 10, null, 7, null, 0, null, 3, 5, 7, null,
+           0, 0, null, 12, 10, null, 7, null, 5, null, 3, null, 0, -2, -5, null],
+    mix: { kick: 1, snare: 1.2, hats: 0.9, bass: 0.7, chords: 0, lead: 0, vocals: 0, fx: 0.4 },
   },
 ];
 

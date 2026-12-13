@@ -6,6 +6,9 @@
 
 let ac = null;
 let master, musicBus, trackBus, padBus, sfxBus;
+// Per-part mixer channels for the current song (rebuilt with each track bus).
+export const PARTS = ["kick", "snare", "hats", "bass", "chords", "lead", "vocals", "fx"];
+let P = {};
 let muted = localStorage.getItem("mvm-muted") === "1";
 let musicOn = false;
 let timer = null;
@@ -60,11 +63,11 @@ export function audition(kind, value, root = 45) {
   else if (kind === "s") snare(t);
   else if (kind === "g") snare(t, 0.25, 1.4);
   else if (kind === "bass") reese(midi(root - 12 + value), t, 0.3);
-  else if (kind === "hook") tone(trackBus, midi(root + 24 + value), t, 0.25, { type: "square", vol: 0.1 });
+  else if (kind === "hook") tone(P.lead, midi(root + 24 + value), t, 0.25, { type: "square", vol: 0.1 });
   if (!musicOn && muted) master.gain.setTargetAtTime(0, ac.currentTime + 0.5, 0.1);
 }
 
-export function editorUpdate(track) { if (editorTrack) editorTrack = track; }
+export function editorUpdate(track) { if (editorTrack) { editorTrack = track; applyMix(track); } }
 export function editorStop() {
   editorTrack = null;
   stopMusic();
@@ -110,9 +113,21 @@ function crushCurve(amount) {
 // everything the old one already scheduled (long pads, risers, bass tails).
 function newTrackBus() {
   trackBus = ac.createGain(); trackBus.connect(musicBus);
+  P = {};
+  for (const part of PARTS) { P[part] = ac.createGain(); P[part].connect(trackBus); }
   // pads go through their own gain so the kick can pump them
-  padBus = ac.createGain(); padBus.connect(trackBus);
+  padBus = ac.createGain(); padBus.connect(P.chords);
+  applyMix(editorTrack || TRACKS[current]);
 }
+// Apply a song's per-part volumes (0 = off, 1 = normal, up to 2).
+function applyMix(T) {
+  if (!ac || !P.kick) return;
+  for (const part of PARTS) {
+    const v = T?.mix?.[part] ?? 1;
+    P[part].gain.setTargetAtTime(v, ac.currentTime, 0.03);
+  }
+}
+
 function fadeOutTrack() {
   if (!trackBus) return;
   const old = trackBus;
@@ -196,15 +211,15 @@ function noise(bus, t, dur, { vol = 0.2, freq = 6000, q = 1, sweepTo = 0 } = {})
 }
 
 function kick(t, vol = 0.9) {
-  tone(trackBus, 160, t, 0.22, { type: "sine", vol, slideTo: 38 });
+  tone(P.kick, 160, t, 0.22, { type: "sine", vol, slideTo: 38 });
   // sidechain pump on the pads
   padBus.gain.cancelScheduledValues(t);
   padBus.gain.setValueAtTime(0.15, t);
   padBus.gain.linearRampToValueAtTime(1, t + stepLen() * 3);
 }
 function snare(t, vol = 0.5, pitch = 1) {
-  noise(trackBus, t, 0.16, { vol, freq: 2200 * pitch, q: 0.7 });
-  tone(trackBus, 220 * pitch, t, 0.08, { type: "triangle", vol: vol * 0.6, slideTo: 140 * pitch });
+  noise(P.snare, t, 0.16, { vol, freq: 2200 * pitch, q: 0.7 });
+  tone(P.snare, 220 * pitch, t, 0.08, { type: "triangle", vol: vol * 0.6, slideTo: 140 * pitch });
 }
 
 // Reese bass: two detuned saws plus a sine sub, squelched by a filter and driven hard.
@@ -230,7 +245,7 @@ function reese(freq, t, dur) {
   const sub = ac.createOscillator(); sub.type = "sine"; sub.frequency.value = freq;
   const sg = ac.createGain(); sg.gain.value = 0.9;
   sub.connect(sg); sg.connect(g); sub.start(t); sub.stop(t + dur + 0.02);
-  g.connect(trackBus);
+  g.connect(P.bass);
 }
 
 // Play the track's bass line (if it has one) on this step, in every section.
@@ -244,7 +259,7 @@ function bassStep(T, barNo, s, root, t, STEP) {
   reese(midi(root - 12 + v), t, STEP * len * 0.95);
   return true;
 }
-function hat(t, vol = 0.12) { noise(trackBus, t, 0.03, { vol, freq: 9500, q: 2 }); }
+function hat(t, vol = 0.12) { noise(P.hats, t, 0.03, { vol, freq: 9500, q: 2 }); }
 
 function supersaw(rootMidi, shape, t, dur, vol) {
   for (const iv of shape.slice(0, 3)) {
@@ -275,15 +290,17 @@ function vox(freq, t, dur, vowel, vol = 0.12, slideTo = 0) {
     const fg = ac.createGain(); fg.gain.value = [1, 0.6, 0.3][k] * 4;
     o.connect(bp); bp.connect(fg); fg.connect(g);
   });
-  g.connect(trackBus);
+  g.connect(P.vocals);
   o.start(t); o.stop(t + dur + 0.02);
   vib.start(t); vib.stop(t + dur + 0.02);
 }
 const VOWEL_SEQ = ["ah", "oh", "ah", "ee", "oo", "ah", "oh", "ee"];
 
+let s0Mix; // last mix object applied
 function scheduleStep(i, t) {
   const T = editorTrack || TRACKS[current];
   const STEP = stepLen();
+  if (s0Mix !== T.mix) { s0Mix = T.mix; applyMix(T); }
   const ROOTS = T.roots, SHAPES = T.shapes, SECTIONS = T.sections, HOOK = T.hook;
   const BREAK_A = T.breaks[0], BREAK_B = T.breaks[1];
   const barNo = Math.floor(i / BAR);
@@ -301,12 +318,12 @@ function scheduleStep(i, t) {
     const hit = pattern[s];
     const edit = (barNo * 7 + s * 13) % 11; // deterministic "random" edits
     const lastBar = chordIdx === 3;
-    if (s === 0) noise(trackBus, t, 0.5, { vol: 0.18, freq: 7000, q: 0.4 }); // crash
+    if (s === 0) noise(P.fx, t, 0.5, { vol: 0.18, freq: 7000, q: 0.4 }); // crash
     if (lastBar && s >= 8) {
       // accelerating 32nd/64th snare roll that pitches up into the next phrase
       const n = s >= 12 ? 4 : 2;
       for (let k = 0; k < n; k++) snare(t + (STEP / n) * k, 0.22 + (s - 8) * 0.04, 1 + (s - 8) * 0.08);
-    } else if (edit === 3) {
+    } else if (edit === 3 || edit === 9) {
       snare(t, 0.35); snare(t + STEP / 2, 0.3, 1.3); // 32nd stutter
     } else if (edit === 7 && hit !== "k") {
       snare(t, 0.4, 0.7); // pitched-down chop
@@ -315,13 +332,14 @@ function scheduleStep(i, t) {
       else if (hit === "s") snare(t, 0.5, s % 8 === 4 ? 1 : 1.15);
       else if (hit === "g") snare(t, 0.2, 1.4);
       else if (edit === 5) kick(t, 0.6);
+      else if (edit % 3 === 0) snare(t, 0.14, 1.5); // ghost fills in the gaps
     }
     hat(t, s % 2 ? 0.08 : 0.13);
-    if (s === 14 && chordIdx === 1) noise(trackBus, t, STEP * 2, { vol: 0.25, freq: 300, q: 1, sweepTo: 8000 }); // reverse swell
+    if (s === 14 && chordIdx === 1) noise(P.fx, t, STEP * 2, { vol: 0.25, freq: 300, q: 1, sweepTo: 8000 }); // reverse swell
     // dotted supersaw stabs
     if (s === 0 || s === 3 || s === 6 || s === 10) supersaw(root, shape, t, STEP * 1.2, 0.02);
     const h = HOOK[(barNo % 2) * 16 + s];
-    if (h >= 0 && s % 2 === 0) tone(trackBus, midi(root + 24 + shape[h]), t, STEP * 0.6, { type: "square", vol: 0.05 });
+    if (h >= 0 && s % 2 === 0) tone(P.lead, midi(root + 24 + shape[h]), t, STEP * 0.6, { type: "square", vol: 0.05 });
     return;
   }
 
@@ -332,8 +350,8 @@ function scheduleStep(i, t) {
     if (s === 8) snare(t, 0.35);
     if (s % 4 === 2) hat(t, 0.08);
     if (lastBarOfPhrase && s === 0) {
-      noise(trackBus, t, STEP * 16, { vol: 0.25, freq: 400, q: 1.2, sweepTo: 9000 });
-      tone(trackBus, midi(root + 12), t, STEP * 16, { type: "sawtooth", vol: 0.06, slideTo: midi(root + 36), cutoff: 2000 });
+      noise(P.fx, t, STEP * 16, { vol: 0.25, freq: 400, q: 1.2, sweepTo: 9000 });
+      tone(P.fx, midi(root + 12), t, STEP * 16, { type: "sawtooth", vol: 0.06, slideTo: midi(root + 36), cutoff: 2000 });
     }
     return;
   }
@@ -354,13 +372,13 @@ function scheduleStep(i, t) {
     // overdrive: four-on-the-floor kicks, double-time snare and a wailing siren
     if (s % 4 === 0 && hit !== "k") kick(t, 0.8);
     if (s % 4 === 2) snare(t, 0.25);
-    if (s === 0) tone(trackBus, midi(root + 36), t, STEP * 8, { type: "sawtooth", vol: 0.05, slideTo: midi(root + 41), cutoff: 2500 });
-    if (s === 8) tone(trackBus, midi(root + 41), t, STEP * 8, { type: "sawtooth", vol: 0.05, slideTo: midi(root + 36), cutoff: 2500 });
+    if (s === 0) tone(P.fx, midi(root + 36), t, STEP * 8, { type: "sawtooth", vol: 0.05, slideTo: midi(root + 41), cutoff: 2500 });
+    if (s === 8) tone(P.fx, midi(root + 41), t, STEP * 8, { type: "sawtooth", vol: 0.05, slideTo: midi(root + 36), cutoff: 2500 });
   }
 
   // sub bass: one long gliding note per half bar (when the track has no bass line)
   if (!hasBass && (s === 0 || s === 8)) {
-    tone(trackBus, midi(root - 12 + (s === 8 ? 7 : 0)), t, STEP * 7, { type: "sine", vol: 0.55, slideTo: midi(root - 12 + (s === 8 ? 0 : 0)) });
+    tone(P.bass, midi(root - 12 + (s === 8 ? 7 : 0)), t, STEP * 7, { type: "sine", vol: 0.55, slideTo: midi(root - 12 + (s === 8 ? 0 : 0)) });
   }
 
   if (section === "drop") {
@@ -368,7 +386,7 @@ function scheduleStep(i, t) {
     if (s % 4 === 0) supersaw(root, shape, t, STEP * 3.5, 0.022);
     // hook chops, pitched up two octaves
     const h = HOOK[(barNo % 2) * 16 + s];
-    if (h >= 0) tone(trackBus, midi(root + 24 + shape[h]), t, STEP * 0.9, { type: "square", vol: 0.07 });
+    if (h >= 0) tone(P.lead, midi(root + 24 + shape[h]), t, STEP * 0.9, { type: "square", vol: 0.07 });
     // vocal stab on the downbeat of every other bar
     if (T.vocals && s === 0 && barNo % 2 === 0) vox(midi(root + 12 + shape[2]), t, STEP * 3, barNo % 4 ? "oh" : "ah", 0.11);
   } else if (section === "chop") {
@@ -385,8 +403,8 @@ function scheduleStep(i, t) {
       }
       return;
     }
-    tone(trackBus, midi(root + 24 + n + up), t, STEP * 0.45, { type: "triangle", vol: 0.12, slideTo: midi(root + 24 + n + up + 2) });
-    if (s % 2 === 0) tone(trackBus, midi(root + 36 + n), t + STEP / 2, STEP * 0.3, { type: "square", vol: 0.05 });
+    tone(P.lead, midi(root + 24 + n + up), t, STEP * 0.45, { type: "triangle", vol: 0.12, slideTo: midi(root + 24 + n + up + 2) });
+    if (s % 2 === 0) tone(P.lead, midi(root + 36 + n), t + STEP / 2, STEP * 0.3, { type: "square", vol: 0.05 });
   }
 }
 

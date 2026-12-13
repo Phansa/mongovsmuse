@@ -62,3 +62,10 @@
 .songmap .bar { cursor: pointer; transition: opacity .15s; }
 .songmap .bar.dim { opacity: .25; }
 .editor input.name { background: #1b1545; color: #fff; border: 1px solid #8be05a; border-radius: 6px; padding: 5px 8px; font: inherit; width: 150px; }
+
+.mixer { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 6px 18px; background: #120e2e; border: 1px solid #2c2466; border-radius: 12px; padding: 10px 14px; }
+.fader { display: grid; grid-template-columns: 130px 1fr 44px 34px; align-items: center; gap: 8px; font-size: 13px; }
+.fader input[type=range] { width: 100%; accent-color: #8be05a; }
+.fader .val { font-size: 12px; text-align: right; opacity: .8; }
+.editor button.mute { padding: 2px 4px; font-size: 13px; background: transparent; border-color: #2c2466; }
+.editor button.mute.on { background: #6a1a3a; }

@@ -15,6 +15,7 @@ Open **https://phansa.github.io/mongovsmuse/?editor** (or click **🎛 Song edit
 - **Play: Whole song / 1–4 / ◀ ▶:** loop just one 4-bar section while you work on it (or click a block in the song map).
 - **Click a note to hear it:** drums, bass and hook cells play their sound when you switch them on.
 - **＋ New track:** start a song from scratch (marked ✦). Name it, build it, then save, share or export it.
+- **Mixer:** a volume slider (and mute) for each part: kick, snare, hi-hats, bass, chords, lead, vocal chops, FX. Saved with the song.
 - **Sections / Chords:** change what each 4-bar block does, and each chord's root note and type.
 - **Drums:** two one-bar patterns that alternate (A on odd bars, B on even bars). Orange = kick, cyan = snare, faint cyan = ghost snare. One hit per step.
 - **Bass line:** two bars that play through every section. Rows are intervals above the current chord's root; each note holds until the next one (up to a beat). Tracks without a bass line get a simple sub bass instead; use **＋ Add a bass line** to give one a line.
@@ -39,7 +40,8 @@ Open **https://phansa.github.io/mongovsmuse/?editor** (or click **🎛 Song edit
   sections: ["breakcore", "drop", "chop", "drop"], // one per 4-bar block
   breaks: ["k.s..ks.k.s.gks.", "k..k.s.kk..ks.g."], // 16 steps: k kick, s snare, g ghost, . rest
   hook: [0, 1, 2, -1, ...], // 32 steps: chord-note index 0-3, or -1 for a rest
-  bass: [0, null, 12, ...]   // optional, 32 steps: semitones above the chord root, null = rest
+  bass: [0, null, 12, ...],  // optional, 32 steps: semitones above the chord root, null = rest
+  mix: { bass: 0.55, snare: 1.25 } // optional per-part volume: 0 off, 1 normal, up to 2
 }
 ```
 

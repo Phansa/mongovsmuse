@@ -3,6 +3,7 @@ import { createState, musesLeft, update } from "./game/engine.js";
 import GameCanvas from "./components/GameCanvas.jsx";
 import Hud from "./components/Hud.jsx";
 import Overlay from "./components/Overlay.jsx";
+import { unlock, isMuted, setMuted, restartMusic } from "./game/audio.js";
 import "./App.css";
 
 function snapshot(st) {
@@ -22,24 +23,35 @@ export default function App() {
   const [snap, setSnap] = useState(() => snapshot(stateRef.current));
   const [selected, setSelected] = useState(null);
   const [paused, setPaused] = useState(false);
+  const [muted, setMutedState] = useState(isMuted());
+  const toggleMute = () => { setMuted(!isMuted()); setMutedState(isMuted()); };
 
   const onTick = useCallback(() => setSnap(snapshot(stateRef.current)), []);
   const restart = () => {
     stateRef.current = createState();
     setSelected(null);
     setPaused(false);
+    restartMusic();
     onTick();
   };
 
   useEffect(() => {
+    // Browsers only allow sound after a click or key press.
+    const wake = () => unlock();
+    window.addEventListener("pointerdown", wake);
     const onKey = (e) => {
-      if (e.key === "1") setSelected("leaf");
+      unlock();
+      if (e.key === "m" || e.key === "M") { setMuted(!isMuted()); setMutedState(isMuted()); }
+      else if (e.key === "1") setSelected("leaf");
       else if (e.key === "2") setSelected("pod");
       else if (e.key === "Escape") setSelected(null);
       else if (e.key === "p" || e.key === " ") { e.preventDefault(); setPaused((p) => !p); }
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("pointerdown", wake);
+    };
   }, []);
 
   // For quick testing from the browser console.
@@ -68,9 +80,10 @@ export default function App() {
             {paused ? "Resume" : "Pause"}
           </button>
           <button onClick={restart}>Restart</button>
+          <button onClick={toggleMute} aria-pressed={muted}>{muted ? "🔇 Sound off" : "🔊 Sound on"}</button>
         </div>
       </div>
-      <footer>Keys: 1 and 2 pick plants, Esc cancels, Space pauses. Right-click or Recall removes a plant for half its dew back.</footer>
+      <footer>Keys: 1 and 2 pick plants, Esc cancels, Space pauses, M mutes. Right-click or Recall removes a plant for half its dew back.</footer>
     </main>
   );
 }

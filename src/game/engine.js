@@ -30,6 +30,7 @@ export function createState(schedule = level1()) {
     skyTimer: DEW.firstSky,
     lastLane: -1,
     totalMuses: schedule.length,
+    events: [], // sound cues for this frame, drained by the UI
   };
 }
 
@@ -42,6 +43,7 @@ export function plant(st, type, r, c) {
   const def = PLANTS[type];
   const { x, y } = cellCenter(r, c);
   st.dew -= def.cost;
+  st.events.push("plant");
   st.grid[r][c] = {
     type, r, c, x, y, hp: def.hp, maxHp: def.hp,
     timer: type === "leaf" ? def.firstDrop : 0.6,
@@ -56,6 +58,7 @@ export function recall(st, r, c) {
   st.grid[r][c] = null;
   const refund = Math.floor(PLANTS[p.type].cost / 2);
   st.dew += refund;
+  st.events.push("recall");
   st.pops.push({ kind: "text", x: p.x, y: p.y - 30, text: "+" + refund, life: 1 });
   return true;
 }
@@ -80,6 +83,7 @@ function spawnMuse(st, type) {
   let lane;
   do { lane = Math.floor(Math.random() * ROWS); } while (lane === st.lastLane && Math.random() < 0.6);
   st.lastLane = lane;
+  st.events.push("muse");
   const m = MUSES[type];
   st.muses.push({
     type, lane, x: CANVAS_W + 30, y: cellCenter(lane, 0).y,
@@ -122,6 +126,7 @@ export function update(st, dt) {
       if (threat && p.timer <= 0) {
         p.timer = PLANTS.pod.fireEvery;
         p.firing = 0.12;
+        st.events.push("shoot");
         st.seeds.push({ x: p.x + 28, y: p.y - 2, lane: r, spin: 0 });
       }
       p.firing = Math.max(0, (p.firing || 0) - dt);
@@ -137,6 +142,7 @@ export function update(st, dt) {
       hit.hp -= PLANTS.pod.seedDamage;
       hit.flash = 0.1;
       s.dead = true;
+      st.events.push("hit");
       st.pops.push({ kind: "splat", x: s.x, y: s.y, life: 0.3 });
     } else if (s.x > CANVAS_W + 20) s.dead = true;
   }
@@ -153,16 +159,17 @@ export function update(st, dt) {
       m.attacking = true;
       target.hp -= def.dps * dt;
       target.flash = 0.05;
-      if (target.hp <= 0) st.grid[target.r][target.c] = null;
+      if (target.hp <= 0) { st.grid[target.r][target.c] = null; st.events.push("chomp"); }
     } else {
       m.attacking = false;
       m.x -= def.speed * dt;
     }
-    if (m.x < BOARD_X - 30) st.status = "lost";
+    if (m.x < BOARD_X - 30 && st.status === "playing") { st.status = "lost"; st.events.push("lost"); }
   }
   for (const m of st.muses) {
     if (m.hp <= 0) {
       m.dead = true;
+      st.events.push("poof");
       st.pops.push({ kind: "poof", x: m.x, y: m.y, life: 0.5 });
     }
   }
@@ -174,7 +181,7 @@ export function update(st, dt) {
     if (d.collecting) {
       const dx = DEW_TARGET.x - d.x, dy = DEW_TARGET.y - d.y;
       const dist = Math.hypot(dx, dy);
-      if (dist < 24) { d.dead = true; st.dew += DEW.value; continue; }
+      if (dist < 24) { d.dead = true; st.dew += DEW.value; st.events.push("dew"); continue; }
       const sp = Math.max(600, dist * 5) * dt;
       d.x += (dx / dist) * sp; d.y += (dy / dist) * sp;
     } else {
@@ -190,5 +197,6 @@ export function update(st, dt) {
 
   if (st.status === "playing" && st.nextSpawn >= st.schedule.length && st.muses.length === 0) {
     st.status = "won";
+    st.events.push("won");
   }
 }

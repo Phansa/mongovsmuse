@@ -12,6 +12,9 @@ Open **https://phansa.github.io/mongovsmuse/?editor** (or click **🎛 Song edit
   - `drop`: full band: breakbeat, pumping supersaw chords, the hook melody.
   - `chop`: stuttering chops (synthesized "ah/oh/ee" vocal chops when *Vocal chops* is on).
   - `break`: half-time breakdown with a pad, plus a riser on its last bar.
+- **Play: Whole song / 1–4 / ◀ ▶:** loop just one 4-bar section while you work on it (or click a block in the song map).
+- **Click a note to hear it:** drums, bass and hook cells play their sound when you switch them on.
+- **＋ New track:** start a song from scratch (marked ✦). Name it, build it, then save, share or export it.
 - **Sections / Chords:** change what each 4-bar block does, and each chord's root note and type.
 - **Drums:** two one-bar patterns that alternate (A on odd bars, B on even bars). Orange = kick, cyan = snare, faint cyan = ghost snare. One hit per step.
 - **Bass line:** two bars that play through every section. Rows are intervals above the current chord's root; each note holds until the next one (up to a beat). Tracks without a bass line get a simple sub bass instead; use **＋ Add a bass line** to give one a line.
@@ -20,7 +23,7 @@ Open **https://phansa.github.io/mongovsmuse/?editor** (or click **🎛 Song edit
 
 ## Keeping your changes
 
-- **💾 Use in my game:** saves the song in this browser only. The game uses your version right away. **↺ Reset** goes back to the original.
+- **💾 Use in my game:** saves the song in this browser only. The game uses your version right away, and new tracks join the playlist. **↺ Reset** goes back to the original; **🗑 Delete** removes a new track.
 - **🔗 Share link:** copies a link with your whole edited song in it. Anyone who opens it hears your version.
 - **📋 Copy JSON:** copies the song as JSON. To make it permanent for everyone, paste it over that song's entry in `DEFAULT_TRACKS` in `src/game/tracks.js` and push to `main`. The site redeploys in about a minute.
 
@@ -40,4 +43,4 @@ Open **https://phansa.github.io/mongovsmuse/?editor** (or click **🎛 Song edit
 }
 ```
 
-To add a new song, add another object to `DEFAULT_TRACKS`. It joins the rotation and the Next/Shuffle buttons automatically.
+To add a new song for everyone, make it with **＋ New track**, **📋 Copy JSON**, and add it as another object in `DEFAULT_TRACKS`. It joins the rotation and the Next/Shuffle buttons automatically.

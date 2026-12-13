@@ -26,6 +26,7 @@ import { loadTracks } from "./tracks.js";
 
 const TRACKS = loadTracks();
 let editorTrack = null; // when set, the song editor is playing this track on loop
+let editorLoop = null; // [fromStep, toStep) when the editor loops one section
 const BARS_PER_TRACK = 32;
 let current = 0;
 let shuffle = localStorage.getItem("mvm-shuffle") === "1";
@@ -42,6 +43,27 @@ export function editorPlay(track) {
   step = 0;
   if (ac) { fadeOutTrack(); nextTime = ac.currentTime + 0.05; }
 }
+// Loop one 4-bar section (0-3), or the whole song with null.
+export function editorSetLoop(section) {
+  editorLoop = section === null ? null : [section * 4 * BAR, (section + 1) * 4 * BAR];
+}
+
+// Audition a single sound from the editor when a note is clicked.
+export function audition(kind, value, root = 45) {
+  ensureAudio();
+  if (!ac) return;
+  master.gain.cancelScheduledValues(ac.currentTime);
+  master.gain.setTargetAtTime(0.8, ac.currentTime, 0.01);
+  if (!trackBus) newTrackBus();
+  const t = ac.currentTime + 0.01;
+  if (kind === "k") kick(t);
+  else if (kind === "s") snare(t);
+  else if (kind === "g") snare(t, 0.25, 1.4);
+  else if (kind === "bass") reese(midi(root - 12 + value), t, 0.3);
+  else if (kind === "hook") tone(trackBus, midi(root + 24 + value), t, 0.25, { type: "square", vol: 0.1 });
+  if (!musicOn && muted) master.gain.setTargetAtTime(0, ac.currentTime + 0.5, 0.1);
+}
+
 export function editorUpdate(track) { if (editorTrack) editorTrack = track; }
 export function editorStop() {
   editorTrack = null;
@@ -100,7 +122,7 @@ function fadeOutTrack() {
   newTrackBus();
 }
 
-export function unlock() {
+function ensureAudio() {
   if (!ac) {
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return;
@@ -117,7 +139,11 @@ export function unlock() {
     sfxBus = ac.createGain(); sfxBus.gain.value = 0.55; sfxBus.connect(master);
   }
   if (ac.state === "suspended") ac.resume();
-  startMusic();
+}
+
+export function unlock() {
+  ensureAudio();
+  if (ac) startMusic();
 }
 
 export function setMuted(m) {
@@ -370,6 +396,10 @@ function startMusic() {
   nextTime = ac.currentTime + 0.1;
   timer = setInterval(() => {
     while (nextTime < ac.currentTime + 0.2) {
+      if (editorTrack && editorLoop) {
+        const [a, b] = editorLoop;
+        if (step < a || step >= b) step = a;
+      }
       scheduleStep(step, nextTime);
       step++;
       if (step >= BARS_PER_TRACK * BAR && !surge && !editorTrack) nextTrack();

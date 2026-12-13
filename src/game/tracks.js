@@ -42,7 +42,27 @@ export const DEFAULT_TRACKS = [
 export function loadTracks() {
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem("mvm-tracks") || "{}"); } catch { saved = {}; }
-  return DEFAULT_TRACKS.map((t) => (saved[t.name] ? { ...t, ...saved[t.name] } : structuredClone(t)));
+  const tracks = DEFAULT_TRACKS.map((t) => (saved[t.name] ? { ...t, ...saved[t.name] } : structuredClone(t)));
+  // brand-new songs made in the editor join the playlist in this browser
+  for (const [name, t] of Object.entries(saved)) {
+    if (!DEFAULT_TRACKS.some((d) => d.name === name)) tracks.push({ ...blankTrack(name), ...t });
+  }
+  return tracks;
+}
+
+export const isDefaultTrack = (name) => DEFAULT_TRACKS.some((t) => t.name === name);
+
+// A simple starting point for a new song.
+export function blankTrack(name = "New Track") {
+  return {
+    name, bpm: 170, vocals: false,
+    roots: [45, 41, 48, 43], // Am F C G
+    shapes: [[0, 3, 7, 12], [0, 4, 7, 12], [0, 4, 7, 12], [0, 4, 7, 12]],
+    sections: ["drop", "drop", "drop", "drop"],
+    breaks: ["k...s...k...s...", "k...s...k.k.s..."],
+    hook: Array(32).fill(-1),
+    bass: Array.from({ length: 32 }, (_, i) => (i % 4 === 0 ? 0 : null)),
+  };
 }
 export function saveTrack(track) {
   let saved = {};

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { DEFAULT_TRACKS, saveTrack, resetTrack } from "../game/tracks.js";
-import { editorPlay, editorStop, editorUpdate, playheadStep, trackList } from "../game/audio.js";
+import { DEFAULT_TRACKS, saveTrack, resetTrack, blankTrack, isDefaultTrack } from "../game/tracks.js";
+import { editorPlay, editorStop, editorUpdate, editorSetLoop, audition, playheadStep, trackList } from "../game/audio.js";
 import "./TrackEditor.css";
 
 const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
@@ -40,13 +40,29 @@ function sharedTrack() {
 function clone(t) { return JSON.parse(JSON.stringify(t)); }
 
 export default function TrackEditor() {
-  const tracks = trackList();
+  const [tracks, setTracks] = useState(() => trackList().map(clone));
   const shared = sharedTrack();
   const [idx, setIdx] = useState(() => {
     const want = shared?.name || "Web Scale";
-    return Math.max(0, tracks.findIndex((t) => t.name === want));
+    const list = trackList();
+    const i = list.findIndex((t) => t.name === want);
+    if (i < 0 && shared?.roots) { list.push({ ...blankTrack(want), ...shared }); return list.length - 1; }
+    return Math.max(0, i);
   });
-  const [track, setTrack] = useState(() => (shared && shared.roots ? { ...clone(tracks[idx]), ...shared } : clone(tracks[idx])));
+  const [track, setTrackRaw] = useState(() => {
+    const list = trackList();
+    const base = list[idx] || blankTrack(shared?.name);
+    return shared && shared.roots ? { ...clone(base), ...shared } : clone(base);
+  });
+  // keep the track list in step with the track being edited
+  const setTrack = (fnOrVal) => setTrackRaw((prev) => {
+    const next = typeof fnOrVal === "function" ? fnOrVal(prev) : fnOrVal;
+    setTracks((ts) => { const c = [...ts]; c[idx] = next; return c; });
+    return next;
+  });
+  const [savedName, setSavedName] = useState(null); // name this custom track was last saved under
+  const [focus, setFocus] = useState(null); // null = whole song, or section 0-3
+  useEffect(() => { editorSetLoop(focus); }, [focus]);
   const [playing, setPlaying] = useState(false);
   const [head, setHead] = useState(-1);
   const [msg, setMsg] = useState("");
@@ -74,7 +90,21 @@ export default function TrackEditor() {
   }, []);
 
   const edit = (fn) => setTrack((t) => { const n = clone(t); fn(n); return n; });
-  const pickTrack = (i) => { setIdx(i); const t = clone(tracks[i]); setTrack(t); if (playing) editorPlay(t); };
+  const pickTrack = (i) => { setIdx(i); setSavedName(tracks[i].name); const t = clone(tracks[i]); setTrackRaw(t); if (playing) editorPlay(t); };
+  const newTrack = () => {
+    let n = 1;
+    while (tracks.some((t) => t.name === `My Track ${n}`)) n++;
+    const t = blankTrack(`My Track ${n}`);
+    setTracks((ts) => [...ts, t]);
+    setIdx(tracks.length);
+    setTrackRaw(t);
+    setFocus(null);
+    if (playing) editorPlay(t);
+    flash("New track started. Build it up, then 💾 save, 🔗 share or 📋 export it.");
+  };
+  const custom = !isDefaultTrack(track.name) || !DEFAULT_TRACKS.some((d) => d.name === tracks[idx]?.name);
+  // which chord a click should sound against
+  const chordFor = (col) => (head >= 0 ? Math.floor(head / 16) % 4 : (focus !== null ? 0 : 0) + (col >= 16 ? 1 : 0));
   const play = () => { editorPlay(track); setPlaying(true); };
   const stop = () => { editorStop(); setPlaying(false); };
   const flash = (m) => { setMsg(m); setTimeout(() => setMsg(""), 2500); };
@@ -103,30 +133,61 @@ export default function TrackEditor() {
 
       <div className="row toolbar">
         <select value={idx} onChange={(e) => pickTrack(+e.target.value)}>
-          {tracks.map((t, i) => <option key={t.name} value={i}>{t.name}</option>)}
+          {tracks.map((t, i) => <option key={i} value={i}>{t.name}{isDefaultTrack(t.name) ? "" : " ✦"}</option>)}
         </select>
+        <button onClick={newTrack}>＋ New track</button>
+        {custom && (
+          <input className="name" value={track.name} aria-label="Track name"
+            onChange={(e) => { const v = e.target.value; edit((t) => { t.name = v; }); }} />
+        )}
         <button id="playbtn" className={`play${playing ? " on" : ""}`} onClick={playing ? stop : play}>{playing ? "■ Stop" : "▶ Play"}</button>
         <label>BPM <input type="number" min="100" max="240" value={track.bpm}
           onChange={(e) => edit((t) => { t.bpm = Math.max(60, Math.min(260, +e.target.value || 170)); })} /></label>
         <label><input type="checkbox" checked={track.vocals} onChange={(e) => edit((t) => { t.vocals = e.target.checked; })} /> Vocal chops</label>
-        <button onClick={() => { saveTrack(track); flash("Saved. The game in this browser now uses your version."); }}>💾 Use in my game</button>
         <button onClick={() => {
-          resetTrack(track.name);
-          const d = clone(DEFAULT_TRACKS.find((t) => t.name === track.name));
-          setTrack(d); flash("Reset to the original.");
-        }}>↺ Reset</button>
+          if (custom && savedName && savedName !== track.name) resetTrack(savedName);
+          saveTrack(track); setSavedName(track.name);
+          flash(custom ? "Saved. It's now in the game's playlist in this browser." : "Saved. The game in this browser now uses your version.");
+        }}>💾 Use in my game</button>
+        {custom ? (
+          <button onClick={() => {
+            resetTrack(track.name);
+            const rest = tracks.filter((_, i) => i !== idx);
+            setTracks(rest); setIdx(0); setTrackRaw(clone(rest[0]));
+            flash("Track deleted from this browser.");
+          }}>🗑 Delete</button>
+        ) : (
+          <button onClick={() => {
+            resetTrack(track.name);
+            const d = clone(DEFAULT_TRACKS.find((t) => t.name === track.name));
+            setTrack(d); flash("Reset to the original.");
+          }}>↺ Reset</button>
+        )}
         <button onClick={share}>🔗 Share link</button>
         <button onClick={() => { navigator.clipboard?.writeText(json); flash("JSON copied. Paste it over this track in src/game/tracks.js."); }}>📋 Copy JSON</button>
         {msg && <span className="msg">{msg}</span>}
       </div>
 
       <h2>Song map <small>16 bars, then it loops. Each block of 4 bars plays one section over the 4-chord progression. Hover a block for what it does.</small></h2>
+      <div className="row focusbar">
+        <span className="lbl">Play</span>
+        <button className={focus === null ? "seg on" : "seg"} onClick={() => setFocus(null)}>Whole song</button>
+        {track.sections.map((sec, i) => (
+          <button key={i} className={`seg sec-${sec}${focus === i ? " on" : ""}`} onClick={() => setFocus(i)}>
+            {i + 1}. {sec}
+          </button>
+        ))}
+        <button className="seg" title="Previous section" onClick={() => setFocus((f) => (f === null ? 3 : (f + 3) % 4))}>◀</button>
+        <button className="seg" title="Next section" onClick={() => setFocus((f) => (f === null ? 0 : (f + 1) % 4))}>▶</button>
+        {focus !== null && <span className="hint">Looping section {focus + 1} only</span>}
+      </div>
       <div className="songmap">
         {Array.from({ length: 16 }, (_, b) => {
           const sec = track.sections[Math.floor(b / 4)];
           const c = b % 4;
           return (
-            <div key={b} className={`bar sec-${sec}${bar === b ? " now" : ""}`} title={SECTION_INFO[sec]}>
+            <div key={b} className={`bar sec-${sec}${bar === b ? " now" : ""}${focus !== null && Math.floor(b / 4) !== focus ? " dim" : ""}`}
+              title={`${SECTION_INFO[sec]} (click to loop this section)`} onClick={() => setFocus(Math.floor(b / 4))}>
               <span className="sec">{c === 0 ? sec : ""}</span>
               <span className="chord">{chordLabel(track.roots[c], track.shapes[c])}</span>
             </div>
@@ -138,7 +199,7 @@ export default function TrackEditor() {
         <section>
           <h2>Sections</h2>
           {track.sections.map((sec, i) => (
-            <div key={i} className="row">
+            <div key={i} className={`row${focus === i ? " hl" : ""}`}>
               <span className="lbl">Bars {i * 4 + 1}–{i * 4 + 4}</span>
               <select value={sec} onChange={(e) => edit((t) => { t.sections[i] = e.target.value; })}>
                 {Object.keys(SECTION_INFO).map((k) => <option key={k}>{k}</option>)}
@@ -175,6 +236,7 @@ export default function TrackEditor() {
                   className={`cell drum-${ch}${c === ch ? " on" : ""}${si % 4 === 0 ? " beat" : ""}${bar >= 0 && bar % 2 === pi && s16 === si ? " now" : ""}`}
                   onClick={() => edit((t) => {
                     const arr = t.breaks[pi].split("");
+                    if (arr[si] !== ch) audition(ch);
                     arr[si] = arr[si] === ch ? "." : ch;
                     t.breaks[pi] = arr.join("");
                   })} />
@@ -193,7 +255,10 @@ export default function TrackEditor() {
               ...track.bass.map((v, ci) => (
                 <button key={iv + "-" + ci}
                   className={`cell basscell${v === iv ? " on" : ""}${ci % 4 === 0 ? " beat" : ""}${ci === 16 ? " barline" : ""}${hookCol === ci ? " now" : ""}`}
-                  onClick={() => edit((t) => { t.bass[ci] = t.bass[ci] === iv ? null : iv; })} />
+                  onClick={() => {
+                    if (track.bass[ci] !== iv) audition("bass", iv, track.roots[chordFor(ci)]);
+                    edit((t) => { t.bass[ci] = t.bass[ci] === iv ? null : iv; });
+                  }} />
               )),
             ])}
           </div>
@@ -211,7 +276,11 @@ export default function TrackEditor() {
             ...track.hook.map((v, ci) => (
               <button key={tone + "-" + ci}
                 className={`cell hookcell${v === tone ? " on" : ""}${ci % 4 === 0 ? " beat" : ""}${ci === 16 ? " barline" : ""}${hookCol === ci ? " now" : ""}`}
-                onClick={() => edit((t) => { t.hook[ci] = t.hook[ci] === tone ? -1 : tone; })} />
+                onClick={() => {
+                  const c = chordFor(ci);
+                  if (track.hook[ci] !== tone) audition("hook", track.shapes[c][tone], track.roots[c]);
+                  edit((t) => { t.hook[ci] = t.hook[ci] === tone ? -1 : tone; });
+                }} />
             )),
           ])}
         </div>

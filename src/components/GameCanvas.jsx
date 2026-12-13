@@ -7,12 +7,13 @@ import { play, setIntensity } from "../game/audio.js";
 import { useGameLoop } from "../hooks/useGameLoop.js";
 
 // Owns the canvas: steps the engine, draws, and turns clicks into game actions.
-export default function GameCanvas({ stateRef, canvasRef, pointerRef, selected, setSelected, paused, onTick }) {
+export default function GameCanvas({ stateRef, canvasRef, pointerRef, selected, setSelected, paused, speed = 1, onTick }) {
   const sinceSnap = useRef(0);
 
   useGameLoop((dt) => {
     const st = stateRef.current;
-    if (!paused) update(st, dt);
+    // At 2x the simulation runs two normal-sized steps per frame, so collisions stay accurate.
+    if (!paused) for (let i = 0; i < speed; i++) update(st, dt);
     if (st.events.length) { play(st.events); st.events.length = 0; }
     setIntensity(st.muses.length > 0 ? 1 : 0);
     const ctx = canvasRef.current?.getContext("2d");

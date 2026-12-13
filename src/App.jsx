@@ -6,7 +6,8 @@ import { PLANTS } from "./game/config.js";
 import GameCanvas from "./components/GameCanvas.jsx";
 import Hud from "./components/Hud.jsx";
 import Overlay from "./components/Overlay.jsx";
-import { unlock, isMuted, setMuted, restartMusic } from "./game/audio.js";
+import SideCharacter from "./components/SideCharacter.jsx";
+import { unlock, isMuted, setMuted, restartMusic, trackName, nextTrack, isShuffle, setShuffle } from "./game/audio.js";
 import "./App.css";
 
 function snapshot(st) {
@@ -20,6 +21,7 @@ function snapshot(st) {
     checkpointAt: st.checkpoint.t / lastT,
     phase: st.checkpoint.phase,
     surgeIn: Math.max(0, Math.ceil(st.checkpoint.t - st.time)),
+    track: trackName(),
   };
 }
 
@@ -30,6 +32,10 @@ export default function App() {
   const [selected, setSelected] = useState(null);
   const [paused, setPaused] = useState(false);
   const [muted, setMutedState] = useState(isMuted());
+  const [speed, setSpeed] = useState(1);
+  const [shuffle, setShuffleState] = useState(isShuffle());
+  const toggleShuffle = () => { setShuffle(!isShuffle()); setShuffleState(isShuffle()); };
+  const skipTrack = () => { unlock(); nextTrack(); onTick(); };
   const toggleMute = () => { setMuted(!isMuted()); setMutedState(isMuted()); };
 
   const onTick = useCallback(() => setSnap(snapshot(stateRef.current)), []);
@@ -126,7 +132,9 @@ export default function App() {
     window.addEventListener("pointerdown", wake);
     const onKey = (e) => {
       unlock();
-      if (e.key === "m" || e.key === "M") { setMuted(!isMuted()); setMutedState(isMuted()); }
+      if (e.key === "n" || e.key === "N") nextTrack();
+      else if (e.key === "f" || e.key === "F") setSpeed((v) => (v === 1 ? 2 : 1));
+      else if (e.key === "m" || e.key === "M") { setMuted(!isMuted()); setMutedState(isMuted()); }
       else if (e.key === "1") setSelected("leaf");
       else if (e.key === "2") setSelected("brace");
       else if (e.key === "3") setSelected("ivy");
@@ -150,6 +158,8 @@ export default function App() {
         <h1><span className="mongo">MONGO</span> vs <span className="muse">MUSE</span></h1>
         <p>Drag a Mongo plant onto a tile (or tap a card, then a tile), and tap the glowing dew drops. Don&apos;t let the Muses reach the Grove!</p>
       </header>
+      <div className="stage">
+      <SideCharacter who="mongo" quote="MongoDB is web scale" />
       <div className="game">
         <Hud snap={snap} selected={selected} onPick={onPick} />
         <div className={`board-wrap${snap.phase === "surge" && snap.status === "playing" ? " surging" : ""}`}>
@@ -160,6 +170,7 @@ export default function App() {
             selected={selected}
             setSelected={setSelected}
             paused={paused}
+            speed={speed}
             onTick={onTick}
           />
           {snap.status === "playing" && (snap.phase === "warning" || snap.phase === "surge") && (
@@ -173,12 +184,20 @@ export default function App() {
           <button onClick={() => setPaused((p) => !p)} disabled={snap.status !== "playing"}>
             {paused ? "Resume" : "Pause"}
           </button>
+          <button onClick={() => setSpeed((v) => (v === 1 ? 2 : 1))} aria-pressed={speed === 2} className={speed === 2 ? "on" : ""} title="Fast forward (F)">
+            {speed === 2 ? "⏩ 2x" : "▶ 1x"}
+          </button>
           <button onClick={restart}>Restart</button>
           <button onClick={toggleMute} aria-pressed={muted}>{muted ? "🔇 Sound off" : "🔊 Sound on"}</button>
+          <span className="now-playing">♪ {snap.track}</span>
+          <button onClick={skipTrack} title="Next track (N)">⏭ Next</button>
+          <button onClick={toggleShuffle} aria-pressed={shuffle} className={shuffle ? "on" : ""}>🔀 Shuffle {shuffle ? "on" : "off"}</button>
         </div>
       </div>
+      <SideCharacter who="muse" quote="Muse is enterprise scale" />
+      </div>
       <canvas ref={ghostRef} className="ghost" width={80} height={88} />
-      <footer>Keys: 1 to 4 pick plants, Esc cancels, Space pauses, M mutes. Right-click or Recall removes a plant for half its dew back.</footer>
+      <footer>Keys: 1 to 4 pick plants, Esc cancels, Space pauses, M mutes, N skips the song, F toggles 2x speed. Right-click or Recall removes a plant for half its dew back.</footer>
     </main>
   );
 }

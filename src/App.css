@@ -93,3 +93,35 @@ footer { font-size: 12px; opacity: .55; padding: 12px; text-align: center; }
 .banner.surge { font-size: 30px; color: #fff; background: rgba(120, 10, 60, .85); }
 @keyframes pulse { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.06); } }
 .board-wrap.surging canvas.board { box-shadow: 0 0 40px #ff5fa2aa; }
+
+.stage { display: flex; align-items: flex-start; justify-content: center; gap: 12px; width: 100%; }
+.side { flex: 0 0 180px; display: flex; flex-direction: column; align-items: center; margin-top: 90px; }
+.side canvas { width: 180px; height: auto; }
+.bubble {
+  position: relative; max-width: 190px; padding: 10px 14px; border-radius: 16px;
+  font-weight: bold; font-size: 16px; text-align: center; line-height: 1.25;
+}
+.bubble::after {
+  content: ""; position: absolute; bottom: -12px; left: 50%; transform: translateX(-50%);
+  border: 12px solid transparent; border-bottom: 0;
+}
+.mongo .bubble { background: #f3fbe9; color: #1f4a2a; }
+.mongo .bubble::after { border-top-color: #f3fbe9; }
+.muse .bubble {
+  background: #1a0610; color: #ff4d6d; border: 2px solid #ff4d6d;
+  box-shadow: 0 0 18px #ff4d6d88; text-shadow: 0 0 6px #ff4d6d;
+  animation: menace 2.4s infinite;
+}
+.muse .bubble::after { border-top-color: #ff4d6d; }
+.muse canvas { filter: drop-shadow(0 0 16px #ff4d6d66); }
+@keyframes menace {
+  0%, 88%, 100% { transform: none; }
+  90% { transform: translate(-3px, 1px) skewX(-6deg); }
+  93% { transform: translate(3px, -1px) skewX(5deg); }
+  96% { transform: translate(-1px, 0); }
+}
+@media (max-width: 1340px) { .side { display: none; } }
+
+.controls { flex-wrap: wrap; align-items: center; }
+.now-playing { font-size: 13px; color: #8fffe6; padding: 0 4px; }
+button.on { border-color: #8be05a; background: #24502f; }

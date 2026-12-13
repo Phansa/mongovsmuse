@@ -13,26 +13,61 @@ let step = 0;
 let nextTime = 0;
 let intensity = 0; // 0 calm, 1 Muses on the board
 
-const BPM = 172;
 const SURGE_BPM = 200;
 let surge = false; // overdrive mode during the checkpoint surge
-const STEP = 60 / BPM / 4; // sixteenth notes at normal tempo
-const stepLen = () => 60 / (surge ? SURGE_BPM : BPM) / 4;
+const stepLen = () => 60 / (surge ? SURGE_BPM : TRACKS[current].bpm) / 4;
 const BAR = 16;
 
 const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
 
-// 4-bar progression (roots, MIDI) with chord shapes, written for this game.
-const ROOTS = [49, 45, 52, 47];          // C#m  A  E  B
-const SHAPES = [[0, 3, 7, 10], [0, 4, 7, 11], [0, 4, 7, 9], [0, 4, 7, 14]];
-// Sections cycle every 4 bars: drop, drop, chop, break.
-const SECTIONS = ["drop", "drop", "chop", "break"];
-// Breakbeat (k = kick, s = snare, g = ghost snare, . = rest).
-const BREAK_A = "k..ks.gk.kk.s.g.";
-const BREAK_B = "k.k.s..k..k.s.ss";
-// Hook: 16th-note chop melody over 2 bars (chord-tone indexes, -1 = rest).
-const HOOK = [3, -1, 2, 3, -1, 1, 2, -1, 0, -1, 1, 2, 3, -1, 3, 2,
-              2, -1, 1, 2, -1, 0, 1, -1, 3, 3, -1, 2, 1, -1, 0, -1];
+// Tracks are data for one shared breakcore-style sequencer. All written for this game.
+// roots: 4-bar chord roots (MIDI); shapes: chord intervals; sections cycle every 4 bars;
+// breaks: 16-step drum patterns (k kick, s snare, g ghost, . rest);
+// hook: 2-bar 16th-note melody as chord-tone indexes (-1 rest); vocals: formant "ah/oh" chops.
+const TRACKS = [
+  {
+    name: "Grove Overdrive", bpm: 172, vocals: false,
+    roots: [49, 45, 52, 47], // C#m A E B
+    shapes: [[0, 3, 7, 10], [0, 4, 7, 11], [0, 4, 7, 9], [0, 4, 7, 14]],
+    sections: ["drop", "drop", "chop", "break"],
+    breaks: ["k..ks.gk.kk.s.g.", "k.k.s..k..k.s.ss"],
+    hook: [3, -1, 2, 3, -1, 1, 2, -1, 0, -1, 1, 2, 3, -1, 3, 2,
+           2, -1, 1, 2, -1, 0, 1, -1, 3, 3, -1, 2, 1, -1, 0, -1],
+  },
+  {
+    name: "Web Scale", bpm: 176, vocals: true,
+    roots: [44, 49, 46, 51], // G#m C# A#m D#
+    shapes: [[0, 3, 7, 12], [0, 4, 7, 11], [0, 3, 7, 10], [0, 4, 7, 12]],
+    sections: ["chop", "drop", "drop", "break"],
+    breaks: ["k.s..ks.k.s.gks.", "k..k.s.kk..ks.g."],
+    hook: [0, 1, 2, -1, 2, -1, 3, 2, 1, -1, 0, -1, 2, 2, -1, 3,
+           3, -1, 2, -1, 1, 2, -1, 0, 0, 1, 2, 3, -1, 3, -1, -1],
+  },
+  {
+    name: "Shard Storm", bpm: 168, vocals: true,
+    roots: [50, 46, 43, 45], // Dm Bb G A
+    shapes: [[0, 3, 7, 10], [0, 4, 7, 14], [0, 4, 7, 10], [0, 4, 7, 11]],
+    sections: ["drop", "chop", "drop", "break"],
+    breaks: ["kk.s.k.gk.ks..s.", "k.ks.gk..kk.s.ss"],
+    hook: [2, -1, -1, 3, 2, -1, 1, -1, 0, 0, -1, 1, 2, -1, 1, -1,
+           3, 2, -1, 3, -1, 2, 1, 0, -1, 0, 1, -1, 2, -1, 3, 3],
+  },
+];
+const BARS_PER_TRACK = 32;
+let current = 0;
+let shuffle = localStorage.getItem("mvm-shuffle") === "1";
+
+export function trackName() { return TRACKS[current].name; }
+export function isShuffle() { return shuffle; }
+export function setShuffle(v) { shuffle = v; localStorage.setItem("mvm-shuffle", v ? "1" : "0"); }
+export function nextTrack() {
+  if (shuffle) {
+    let n;
+    do { n = Math.floor(Math.random() * TRACKS.length); } while (n === current);
+    current = n;
+  } else current = (current + 1) % TRACKS.length;
+  step = 0;
+}
 
 export function isMuted() { return muted; }
 
@@ -120,7 +155,7 @@ function kick(t, vol = 0.9) {
   // sidechain pump on the pads
   padBus.gain.cancelScheduledValues(t);
   padBus.gain.setValueAtTime(0.15, t);
-  padBus.gain.linearRampToValueAtTime(1, t + STEP * 3);
+  padBus.gain.linearRampToValueAtTime(1, t + stepLen() * 3);
 }
 function snare(t, vol = 0.5) {
   noise(musicBus, t, 0.16, { vol, freq: 2200, q: 0.7 });
@@ -136,7 +171,38 @@ function supersaw(rootMidi, shape, t, dur, vol) {
   }
 }
 
+// A synthesized vocal-like chop: a buzzy source through vowel formant filters.
+const VOWELS = { ah: [800, 1150, 2900], oh: [450, 800, 2830], ee: [300, 2300, 3000], oo: [330, 700, 2500] };
+function vox(freq, t, dur, vowel, vol = 0.12, slideTo = 0) {
+  const o = ac.createOscillator();
+  o.type = "sawtooth";
+  o.frequency.setValueAtTime(freq, t);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+  const vib = ac.createOscillator(); const vg = ac.createGain();
+  vib.frequency.value = 6; vg.gain.value = freq * 0.01;
+  vib.connect(vg); vg.connect(o.frequency);
+  const g = ac.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+  g.gain.setValueAtTime(vol, t + dur * 0.7);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  VOWELS[vowel].forEach((f, k) => {
+    const bp = ac.createBiquadFilter();
+    bp.type = "bandpass"; bp.frequency.value = f; bp.Q.value = 9;
+    const fg = ac.createGain(); fg.gain.value = [1, 0.6, 0.3][k] * 4;
+    o.connect(bp); bp.connect(fg); fg.connect(g);
+  });
+  g.connect(musicBus);
+  o.start(t); o.stop(t + dur + 0.02);
+  vib.start(t); vib.stop(t + dur + 0.02);
+}
+const VOWEL_SEQ = ["ah", "oh", "ah", "ee", "oo", "ah", "oh", "ee"];
+
 function scheduleStep(i, t) {
+  const T = TRACKS[current];
+  const STEP = stepLen();
+  const ROOTS = T.roots, SHAPES = T.shapes, SECTIONS = T.sections, HOOK = T.hook;
+  const BREAK_A = T.breaks[0], BREAK_B = T.breaks[1];
   const barNo = Math.floor(i / BAR);
   const s = i % BAR;
   const chordIdx = barNo % 4;
@@ -189,11 +255,22 @@ function scheduleStep(i, t) {
     // hook chops, pitched up two octaves
     const h = HOOK[(barNo % 2) * 16 + s];
     if (h >= 0) tone(musicBus, midi(root + 24 + shape[h]), t, STEP * 0.9, { type: "square", vol: 0.07 });
+    // vocal stab on the downbeat of every other bar
+    if (T.vocals && s === 0 && barNo % 2 === 0) vox(midi(root + 12 + shape[2]), t, STEP * 3, barNo % 4 ? "oh" : "ah", 0.11);
   } else if (section === "chop") {
     // stuttering vocal-like chops: rapid retriggers that jump pitch up
     if (s % 4 === 0) supersaw(root, shape, t, STEP * 2, 0.014);
     const n = shape[(s * 3) % shape.length];
     const up = s >= 8 ? 12 : 0;
+    if (T.vocals) {
+      // stuttered "ah / oh" chops that jump up at the end of the bar
+      if (s % 2 === 0) {
+        const stut = s >= 12 ? 0.5 : 1;
+        vox(midi(root + 12 + n + up), t, STEP * 1.6 * stut, VOWEL_SEQ[(barNo * 2 + s / 2) % VOWEL_SEQ.length], 0.13, s === 14 ? midi(root + 24 + n + up) : 0);
+        if (stut < 1) vox(midi(root + 12 + n + up), t + STEP / 2, STEP * 0.7, "ah", 0.1);
+      }
+      return;
+    }
     tone(musicBus, midi(root + 24 + n + up), t, STEP * 0.45, { type: "triangle", vol: 0.12, slideTo: midi(root + 24 + n + up + 2) });
     if (s % 2 === 0) tone(musicBus, midi(root + 36 + n), t + STEP / 2, STEP * 0.3, { type: "square", vol: 0.05 });
   }
@@ -207,6 +284,7 @@ function startMusic() {
     while (nextTime < ac.currentTime + 0.2) {
       scheduleStep(step, nextTime);
       step++;
+      if (step >= BARS_PER_TRACK * BAR && !surge) nextTrack();
       nextTime += stepLen();
     }
   }, 40);

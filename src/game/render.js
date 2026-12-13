@@ -1,0 +1,127 @@
+// Draws one frame of the board onto a canvas context.
+import {
+  ROWS, COLS, BOARD_X, BOARD_Y, CELL_W, CELL_H, BOARD_W, BOARD_H, CANVAS_W, CANVAS_H, PLANTS,
+} from "./config.js";
+import { cellAt, cellCenter, canPlant } from "./engine.js";
+import { roundRect, drawLeafPlant, drawPodPlant, drawMuse, drawDrop } from "./sprites.js";
+
+const stars = Array.from({ length: 60 }, () => ({
+  x: Math.random() * CANVAS_W, y: Math.random() * CANVAS_H, s: Math.random() * 1.6 + 0.3,
+}));
+
+export function drawPlant(ctx, type, x, y, s, t, opts = {}) {
+  if (type === "leaf") drawLeafPlant(ctx, x, y, s, t, !!opts.hit);
+  else drawPodPlant(ctx, x, y, s, t, !!opts.hit, !!opts.firing);
+}
+
+function drawBackground(ctx, st) {
+  ctx.fillStyle = "#0d0a22";
+  ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+  for (const s of stars) {
+    ctx.fillStyle = `rgba(255,255,255,${0.3 + 0.3 * Math.sin(st.time + s.x)})`;
+    ctx.fillRect(s.x, s.y, s.s, s.s);
+  }
+  // moonlit moss tiles
+  for (let r = 0; r < ROWS; r++) {
+    const y = BOARD_Y + r * CELL_H;
+    ctx.fillStyle = r % 2 ? "#14302a" : "#183a31";
+    ctx.fillRect(BOARD_X, y, BOARD_W, CELL_H);
+    ctx.strokeStyle = "rgba(120,100,255,.22)";
+    ctx.lineWidth = 1;
+    for (let c = 0; c < COLS; c++) {
+      roundRect(ctx, BOARD_X + c * CELL_W + 4, y + 4, CELL_W - 8, CELL_H - 8, 10);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = "rgba(94,242,255,.15)";
+    ctx.beginPath(); ctx.moveTo(BOARD_X, y + CELL_H - 1); ctx.lineTo(CANVAS_W, y + CELL_H - 1); ctx.stroke();
+  }
+  // the Grove: a mossy hedge with burrows on the left edge
+  const g = ctx.createLinearGradient(0, 0, BOARD_X, 0);
+  g.addColorStop(0, "#0f2a18"); g.addColorStop(1, "#1f4a2a");
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(0, BOARD_Y - 6);
+  for (let i = 0; i <= 10; i++) {
+    ctx.lineTo(BOARD_X - 8 + Math.sin(i * 1.7) * 8, BOARD_Y + (BOARD_H * i) / 10);
+  }
+  ctx.lineTo(0, BOARD_Y + BOARD_H + 6);
+  ctx.closePath(); ctx.fill();
+  for (let r = 0; r < ROWS; r++) {
+    const cy = BOARD_Y + r * CELL_H + CELL_H / 2;
+    ctx.fillStyle = "#08150b";
+    ctx.beginPath(); ctx.ellipse(BOARD_X - 34, cy + 6, 22, 18, 0, 0, Math.PI * 2); ctx.fill();
+    if (Math.sin(st.time * 0.7 + r * 2) > -0.6) {
+      ctx.fillStyle = "#ffd27a";
+      ctx.beginPath();
+      ctx.arc(BOARD_X - 40, cy + 4, 2.5, 0, Math.PI * 2);
+      ctx.arc(BOARD_X - 29, cy + 4, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.fillStyle = "#b6ff7a"; ctx.font = "bold 13px Trebuchet MS"; ctx.textAlign = "center";
+  ctx.fillText("THE GROVE", BOARD_X / 2 - 4, BOARD_Y + BOARD_H + 20);
+}
+
+function drawPreview(ctx, st, ui) {
+  if (!ui.hover || !ui.selected || st.status !== "playing") return;
+  const cell = cellAt(ui.hover.x, ui.hover.y);
+  if (!cell) return;
+  const x = BOARD_X + cell.c * CELL_W, y = BOARD_Y + cell.r * CELL_H;
+  const occupied = !!st.grid[cell.r][cell.c];
+  const ok = ui.selected === "recall" ? occupied : canPlant(st, ui.selected, cell.r, cell.c);
+  ctx.fillStyle = ok ? "rgba(255,231,94,.18)" : "rgba(255,77,109,.18)";
+  roundRect(ctx, x + 4, y + 4, CELL_W - 8, CELL_H - 8, 10); ctx.fill();
+  if (ok && PLANTS[ui.selected]) {
+    const c = cellCenter(cell.r, cell.c);
+    ctx.save(); ctx.globalAlpha = 0.5;
+    drawPlant(ctx, ui.selected, c.x, c.y, 1, st.time);
+    ctx.restore();
+  }
+}
+
+export function render(ctx, st, ui) {
+  drawBackground(ctx, st);
+  drawPreview(ctx, st, ui);
+  // plants and muses row by row so overlaps look right
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const p = st.grid[r][c];
+      if (!p) continue;
+      drawPlant(ctx, p.type, p.x, p.y + 2, 1, p.bob, {
+        hit: p.flash > 0.02, firing: p.firing > 0.06,
+      });
+      if (p.hp < p.maxHp) {
+        ctx.fillStyle = "rgba(0,0,0,.5)"; ctx.fillRect(p.x - 22, p.y + 38, 44, 4);
+        ctx.fillStyle = "#7dff9a"; ctx.fillRect(p.x - 22, p.y + 38, 44 * (p.hp / p.maxHp), 4);
+      }
+    }
+    for (const m of st.muses) if (m.lane === r) drawMuse(ctx, m);
+  }
+  for (const s of st.seeds) {
+    ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.spin);
+    ctx.fillStyle = "#c9e86a"; ctx.shadowColor = "#b7ff5a"; ctx.shadowBlur = 8;
+    ctx.beginPath(); ctx.ellipse(0, 0, 9, 6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0; ctx.fillStyle = "#6b8f2a";
+    ctx.beginPath(); ctx.ellipse(-2, 0, 4, 2, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  for (const p of st.pops) {
+    if (p.kind === "splat") {
+      const k = 1 - p.life / 0.3;
+      ctx.fillStyle = `rgba(183,255,90,${1 - k})`;
+      for (let i = 0; i < 5; i++) {
+        const a = i * 1.3;
+        ctx.beginPath(); ctx.arc(p.x + Math.cos(a) * k * 16, p.y + Math.sin(a) * k * 16, 3, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (p.kind === "poof") {
+      const k = 1 - p.life / 0.5;
+      ctx.strokeStyle = `rgba(199,125,255,${1 - k})`; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 10 + k * 40, 0, Math.PI * 2); ctx.stroke();
+      ctx.lineWidth = 1;
+    } else if (p.kind === "text") {
+      ctx.fillStyle = `rgba(143,255,230,${p.life})`; ctx.font = "bold 16px Trebuchet MS"; ctx.textAlign = "center";
+      ctx.fillText(p.text, p.x, p.y);
+    }
+  }
+  for (const d of st.drops) drawDrop(ctx, d);
+}

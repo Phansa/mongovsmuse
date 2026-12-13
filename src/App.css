@@ -1,0 +1,74 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  background: radial-gradient(ellipse at top, #1c1440 0%, #0a0818 70%) fixed;
+  color: #e9e6ff;
+  font-family: "Trebuchet MS", system-ui, sans-serif;
+}
+main { display: flex; flex-direction: column; align-items: center; padding: 8px; }
+header { text-align: center; padding: 6px 8px 10px; }
+h1 { margin: 0; font-size: 30px; letter-spacing: 2px; }
+.mongo { color: #8be05a; }
+.muse { color: #c77dff; }
+header p { margin: 4px 0 0; font-size: 14px; opacity: .75; }
+
+.game { width: min(960px, 100%); }
+.hud {
+  display: flex; gap: 10px; align-items: stretch; flex-wrap: wrap;
+  background: #120e2e; border: 1px solid #2c2466; border-bottom: none;
+  border-radius: 14px 14px 0 0; padding: 10px;
+}
+.dew {
+  width: 86px; border-radius: 12px; background: #17123a; border: 1px solid #5ef2ff55;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+}
+.drop {
+  width: 22px; height: 22px; background: radial-gradient(circle at 35% 35%, #fff, #8fffe6 40%, #2fb5d6);
+  border-radius: 0 50% 50% 50%; transform: rotate(45deg); box-shadow: 0 0 12px #8fffe6;
+}
+.dew-count { font-size: 20px; font-weight: bold; }
+
+button {
+  font-family: inherit; color: #fff; cursor: pointer;
+  background: #2a2160; border: 1px solid #6d4bff; border-radius: 8px; padding: 6px 14px; font-size: 14px;
+}
+button:hover { background: #3a2f80; }
+button:disabled { opacity: .5; cursor: default; }
+
+.card {
+  display: flex; align-items: center; gap: 4px; padding: 6px 10px 6px 4px;
+  background: #1b1545; border: 1.5px solid #6d4bff88; border-radius: 12px;
+}
+.card.selected { border: 3px solid #ffe75e; background: #3d2f8f; }
+.card.poor { opacity: .45; }
+.card-text { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.2; }
+.cost { color: #8fffe6; font-weight: bold; font-size: 18px; }
+.name { font-size: 12px; }
+.blurb { font-size: 11px; opacity: .7; }
+.recall { flex-direction: column; justify-content: center; padding: 6px 14px; }
+.recall-icon { font-size: 26px; color: #ffb0c8; line-height: 1; }
+
+.wave { flex: 1; min-width: 200px; display: flex; flex-direction: column; justify-content: center; gap: 6px; padding-left: 8px; }
+.wave-labels { display: flex; justify-content: space-between; font-size: 13px; }
+.wave-bar { height: 18px; background: #1b1545; border-radius: 9px; overflow: hidden; }
+.wave-bar div { height: 100%; background: linear-gradient(90deg, #8a4dff, #c77dff); border-radius: 9px; transition: width .2s; }
+.hint { font-size: 12px; opacity: .75; text-align: center; }
+
+.board-wrap { position: relative; }
+canvas.board {
+  display: block; width: 100%; height: auto;
+  border-radius: 0 0 14px 14px; box-shadow: 0 0 30px #6d4bff55;
+  touch-action: manipulation; user-select: none;
+}
+.overlay {
+  position: absolute; inset: 0; border-radius: 0 0 14px 14px;
+  background: rgba(8,5,20,.72);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+}
+.overlay h2 { margin: 0; font-size: 44px; }
+.overlay.won h2 { color: #8be05a; }
+.overlay.lost h2 { color: #c77dff; }
+.overlay button { font-size: 18px; padding: 10px 22px; }
+
+.controls { display: flex; gap: 8px; justify-content: center; margin-top: 10px; }
+footer { font-size: 12px; opacity: .55; padding: 12px; text-align: center; }

@@ -53,8 +53,8 @@ button:disabled { opacity: .5; cursor: default; }
 
 .wave { flex: 1; min-width: 200px; display: flex; flex-direction: column; justify-content: center; gap: 6px; padding-left: 8px; }
 .wave-labels { display: flex; justify-content: space-between; font-size: 13px; }
-.wave-bar { height: 18px; background: #1b1545; border-radius: 9px; overflow: hidden; }
-.wave-bar div { height: 100%; background: linear-gradient(90deg, #8a4dff, #c77dff); border-radius: 9px; transition: width .2s; }
+.wave-bar { position: relative; height: 18px; background: #1b1545; border-radius: 9px; }
+.wave-bar .fill { height: 100%; background: linear-gradient(90deg, #8a4dff, #c77dff); border-radius: 9px; transition: width .2s; }
 .hint { font-size: 12px; opacity: .75; text-align: center; }
 
 .board-wrap { position: relative; }
@@ -75,3 +75,21 @@ canvas.board {
 
 .controls { display: flex; gap: 8px; justify-content: center; margin-top: 10px; }
 footer { font-size: 12px; opacity: .55; padding: 12px; text-align: center; }
+
+.flag {
+  position: absolute; top: -9px; transform: translateX(-50%);
+  font-size: 22px; line-height: 1; color: #ff5fa2; text-shadow: 0 0 8px #ff5fa2;
+}
+.flag.final { transform: translateX(-90%); color: #ffe75e; text-shadow: 0 0 8px #ffe75e; }
+.flag.passed { color: #8be05a; text-shadow: 0 0 8px #8be05a; }
+.banner {
+  position: absolute; left: 50%; top: 18px; transform: translateX(-50%);
+  padding: 10px 22px; border-radius: 12px; pointer-events: none; white-space: nowrap;
+  font-weight: bold; font-size: 22px; letter-spacing: 1px;
+  background: rgba(20, 6, 30, .85); border: 2px solid #ff5fa2; color: #ffd1e8;
+  box-shadow: 0 0 24px #ff5fa288;
+  animation: pulse .6s ease-in-out infinite alternate;
+}
+.banner.surge { font-size: 30px; color: #fff; background: rgba(120, 10, 60, .85); }
+@keyframes pulse { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.06); } }
+.board-wrap.surging canvas.board { box-shadow: 0 0 40px #ff5fa2aa; }

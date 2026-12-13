@@ -17,6 +17,9 @@ function snapshot(st) {
     status: st.status,
     progress: Math.min(1, st.time / lastT),
     countdown: Math.max(0, Math.ceil(st.schedule[0].t - st.time)),
+    checkpointAt: st.checkpoint.t / lastT,
+    phase: st.checkpoint.phase,
+    surgeIn: Math.max(0, Math.ceil(st.checkpoint.t - st.time)),
   };
 }
 
@@ -149,7 +152,7 @@ export default function App() {
       </header>
       <div className="game">
         <Hud snap={snap} selected={selected} onPick={onPick} />
-        <div className="board-wrap">
+        <div className={`board-wrap${snap.phase === "surge" && snap.status === "playing" ? " surging" : ""}`}>
           <GameCanvas
             stateRef={stateRef}
             canvasRef={canvasRef}
@@ -159,6 +162,11 @@ export default function App() {
             paused={paused}
             onTick={onTick}
           />
+          {snap.status === "playing" && (snap.phase === "warning" || snap.phase === "surge") && (
+            <div className={`banner ${snap.phase}`}>
+              {snap.phase === "warning" ? `Checkpoint! A huge wave of Muses arrives in ${snap.surgeIn}…` : "MUSE SURGE!"}
+            </div>
+          )}
           <Overlay status={snap.status} paused={paused} onRestart={restart} onResume={() => setPaused(false)} />
         </div>
         <div className="controls">

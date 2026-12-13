@@ -14,7 +14,10 @@ let nextTime = 0;
 let intensity = 0; // 0 calm, 1 Muses on the board
 
 const BPM = 172;
-const STEP = 60 / BPM / 4; // sixteenth notes
+const SURGE_BPM = 200;
+let surge = false; // overdrive mode during the checkpoint surge
+const STEP = 60 / BPM / 4; // sixteenth notes at normal tempo
+const stepLen = () => 60 / (surge ? SURGE_BPM : BPM) / 4;
 const BAR = 16;
 
 const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
@@ -70,6 +73,7 @@ export function setMuted(m) {
 }
 
 export function setIntensity(v) { intensity = v; }
+export function setSurge(v) { surge = v; }
 
 function tone(bus, freq, t, dur, { type = "square", vol = 0.2, attack = 0.005, slideTo = null, cutoff = 0, detune = 0 } = {}) {
   const o = ac.createOscillator();
@@ -136,7 +140,7 @@ function scheduleStep(i, t) {
   const barNo = Math.floor(i / BAR);
   const s = i % BAR;
   const chordIdx = barNo % 4;
-  const section = SECTIONS[Math.floor(barNo / 4) % SECTIONS.length];
+  const section = surge ? "drop" : SECTIONS[Math.floor(barNo / 4) % SECTIONS.length];
   const root = ROOTS[chordIdx];
   const shape = SHAPES[chordIdx];
   const lastBarOfPhrase = chordIdx === 3;
@@ -165,7 +169,14 @@ function scheduleStep(i, t) {
     else if (hit === "s") snare(t);
     else if (hit === "g") snare(t, 0.18);
   }
-  if (s % 2 === 1 || intensity > 0) hat(t, s % 4 === 2 ? 0.16 : 0.09);
+  if (s % 2 === 1 || intensity > 0 || surge) hat(t, s % 4 === 2 ? 0.16 : 0.09);
+  if (surge) {
+    // overdrive: four-on-the-floor kicks, double-time snare and a wailing siren
+    if (s % 4 === 0 && hit !== "k") kick(t, 0.8);
+    if (s % 4 === 2) snare(t, 0.25);
+    if (s === 0) tone(musicBus, midi(root + 36), t, STEP * 8, { type: "sawtooth", vol: 0.05, slideTo: midi(root + 41), cutoff: 2500 });
+    if (s === 8) tone(musicBus, midi(root + 41), t, STEP * 8, { type: "sawtooth", vol: 0.05, slideTo: midi(root + 36), cutoff: 2500 });
+  }
 
   // sub bass: one long gliding note per half bar
   if (s === 0 || s === 8) {
@@ -196,7 +207,7 @@ function startMusic() {
     while (nextTime < ac.currentTime + 0.2) {
       scheduleStep(step, nextTime);
       step++;
-      nextTime += STEP;
+      nextTime += stepLen();
     }
   }, 40);
 }
@@ -229,6 +240,14 @@ const SFX = {
     tone(sfxBus, 90, t, 0.6, { type: "sawtooth", vol: 0.25, slideTo: 420, cutoff: 900 });
     noise(sfxBus, t, 0.6, { vol: 0.3, freq: 500, q: 0.7 });
   },
+  warning(t) {
+    for (let i = 0; i < 3; i++) tone(sfxBus, 660, t + i * 0.5, 0.35, { type: "square", vol: 0.15, slideTo: 440 });
+  },
+  surge(t) {
+    tone(sfxBus, 70, t, 1.2, { type: "sawtooth", vol: 0.35, slideTo: 35, cutoff: 600 });
+    noise(sfxBus, t, 1, { vol: 0.4, freq: 300, q: 0.5 });
+  },
+  calm(t) { tone(sfxBus, midi(76), t, 0.4, { type: "triangle", vol: 0.2, slideTo: midi(81) }); },
   won(t) {
     [62, 66, 69, 74, 78, 81].forEach((n, i) => tone(sfxBus, midi(n), t + i * 0.11, 0.3, { type: "square", vol: 0.15 }));
   },
@@ -238,6 +257,10 @@ const SFX = {
 };
 
 export function play(events) {
+  for (const e of events) {
+    if (e === "surge") surge = true;
+    if (e === "calm" || e === "won" || e === "lost") surge = false;
+  }
   if (!ac || muted || ac.state !== "running") return;
   const t = ac.currentTime + 0.01;
   const seen = new Set();
@@ -251,6 +274,7 @@ export function play(events) {
 
 export function restartMusic() {
   stopMusic();
+  surge = false;
   step = 0;
   if (ac) startMusic();
 }

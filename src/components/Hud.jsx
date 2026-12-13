@@ -27,7 +27,11 @@ export default function Hud({ snap, selected, onPick }) {
           <span>Muse incursion</span>
           <span>{snap.left} Muses left</span>
         </div>
-        <div className="wave-bar"><div style={{ width: `${Math.max(6, snap.progress * 100)}%` }} /></div>
+        <div className="wave-bar">
+          <div className="fill" style={{ width: `${Math.max(3, snap.progress * 100)}%` }} />
+          <span className={`flag${snap.progress >= snap.checkpointAt ? " passed" : ""}`} style={{ left: `${snap.checkpointAt * 100}%` }} title="Checkpoint surge">⚑</span>
+          <span className="flag final" style={{ left: "100%" }} title="Final push">⚑</span>
+        </div>
         {snap.countdown > 0 && <div className="hint">Muses arrive in {snap.countdown}s. Plant Mongo Leafs first!</div>}
       </div>
     </div>

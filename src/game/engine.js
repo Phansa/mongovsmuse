@@ -19,7 +19,8 @@ export function cellAt(x, y) {
   return { r, c };
 }
 
-export function createState(schedule = level1()) {
+export function createState(level = level1()) {
+  const schedule = level.spawns;
   return {
     time: 0,
     dew: START_DEW,
@@ -32,6 +33,8 @@ export function createState(schedule = level1()) {
     skyTimer: DEW.firstSky,
     lastLane: -1,
     totalMuses: schedule.length,
+    // checkpoint phases: pending -> warning -> surge -> done
+    checkpoint: { ...level.checkpoint, phase: "pending" },
     events: [], // sound cues for this frame, drained by the UI
   };
 }
@@ -103,6 +106,12 @@ function spawnDrop(st, x, y, restY) {
 export function update(st, dt) {
   if (st.status !== "playing") return;
   st.time += dt;
+
+  // checkpoint
+  const cp = st.checkpoint;
+  if (cp.phase === "pending" && st.time >= cp.t - cp.warn) { cp.phase = "warning"; st.events.push("warning"); }
+  if (cp.phase === "warning" && st.time >= cp.t) { cp.phase = "surge"; st.events.push("surge"); }
+  if (cp.phase === "surge" && st.time >= cp.t + cp.length) { cp.phase = "done"; st.events.push("calm"); }
 
   // spawns
   while (st.nextSpawn < st.schedule.length && st.schedule[st.nextSpawn].t <= st.time) {

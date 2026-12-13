@@ -228,7 +228,7 @@ export default function App() {
       <SideCharacter who="muse" quote="Muse is enterprise scale" line={lines.muse} />
       </div>
       <canvas ref={ghostRef} className="ghost" width={80} height={88} />
-      <footer>Keys: 1 to 6 pick plants, Esc cancels, Space pauses, M mutes, N skips the song, F toggles 2x speed. Right-click or Recall removes a plant for half its dew back.</footer>
+      <footer>Keys: 1 to 6 pick plants, Esc cancels, Space pauses, M mutes, N skips the song, F toggles 2x speed. Right-click or Recall removes a plant for half its dew back. · <a href="?editor" style={{ color: "#8fffe6" }}>🎛 Song editor</a></footer>
     </main>
   );
 }

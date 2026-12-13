@@ -16,48 +16,37 @@ let intensity = 0; // 0 calm, 1 Muses on the board
 const SURGE_BPM = 200;
 let surge = false; // overdrive mode during the checkpoint surge
 let tempoScale = 1; // 2 when the game runs at 2x
-const stepLen = () => 60 / (surge ? SURGE_BPM : TRACKS[current].bpm) / 4 / tempoScale;
+const stepLen = () => 60 / (surge ? SURGE_BPM : (editorTrack || TRACKS[current]).bpm) / 4 / tempoScale;
 export function setTempoScale(v) { tempoScale = v; }
 const BAR = 16;
 
 const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
 
-// Tracks are data for one shared breakcore-style sequencer. All written for this game.
-// roots: 4-bar chord roots (MIDI); shapes: chord intervals; sections cycle every 4 bars;
-// breaks: 16-step drum patterns (k kick, s snare, g ghost, . rest);
-// hook: 2-bar 16th-note melody as chord-tone indexes (-1 rest); vocals: formant "ah/oh" chops.
-const TRACKS = [
-  {
-    name: "Grove Overdrive", bpm: 172, vocals: false,
-    roots: [49, 45, 52, 47], // C#m A E B
-    shapes: [[0, 3, 7, 10], [0, 4, 7, 11], [0, 4, 7, 9], [0, 4, 7, 14]],
-    sections: ["drop", "drop", "chop", "break"],
-    breaks: ["k..ks.gk.kk.s.g.", "k.k.s..k..k.s.ss"],
-    hook: [3, -1, 2, 3, -1, 1, 2, -1, 0, -1, 1, 2, 3, -1, 3, 2,
-           2, -1, 1, 2, -1, 0, 1, -1, 3, 3, -1, 2, 1, -1, 0, -1],
-  },
-  {
-    name: "Web Scale", bpm: 176, vocals: true,
-    roots: [44, 49, 46, 51], // G#m C# A#m D#
-    shapes: [[0, 3, 7, 12], [0, 4, 7, 11], [0, 3, 7, 10], [0, 4, 7, 12]],
-    sections: ["chop", "drop", "drop", "break"],
-    breaks: ["k.s..ks.k.s.gks.", "k..k.s.kk..ks.g."],
-    hook: [0, 1, 2, -1, 2, -1, 3, 2, 1, -1, 0, -1, 2, 2, -1, 3,
-           3, -1, 2, -1, 1, 2, -1, 0, 0, 1, 2, 3, -1, 3, -1, -1],
-  },
-  {
-    name: "Shard Storm", bpm: 168, vocals: true,
-    roots: [50, 46, 43, 45], // Dm Bb G A
-    shapes: [[0, 3, 7, 10], [0, 4, 7, 14], [0, 4, 7, 10], [0, 4, 7, 11]],
-    sections: ["drop", "chop", "drop", "break"],
-    breaks: ["kk.s.k.gk.ks..s.", "k.ks.gk..kk.s.ss"],
-    hook: [2, -1, -1, 3, 2, -1, 1, -1, 0, 0, -1, 1, 2, -1, 1, -1,
-           3, 2, -1, 3, -1, 2, 1, 0, -1, 0, 1, -1, 2, -1, 3, 3],
-  },
-];
+import { loadTracks } from "./tracks.js";
+
+const TRACKS = loadTracks();
+let editorTrack = null; // when set, the song editor is playing this track on loop
 const BARS_PER_TRACK = 32;
 let current = 0;
 let shuffle = localStorage.getItem("mvm-shuffle") === "1";
+
+// ---- Song editor hooks ----
+export function editorPlay(track) {
+  unlock();
+  editorTrack = track;
+  step = 0;
+  if (ac) { fadeOutTrack(); nextTime = ac.currentTime + 0.05; }
+}
+export function editorUpdate(track) { if (editorTrack) editorTrack = track; }
+export function editorStop() { editorTrack = null; stopMusic(); }
+export function editorPlaying() { return !!editorTrack && musicOn; }
+// The step being heard right now (scheduling runs slightly ahead).
+export function playheadStep() {
+  if (!ac) return -1;
+  const ahead = Math.round((nextTime - ac.currentTime) / stepLen());
+  return step - ahead;
+}
+export function trackList() { return TRACKS; }
 
 export function trackName() { return TRACKS[current].name; }
 export function isShuffle() { return shuffle; }
@@ -220,7 +209,7 @@ function vox(freq, t, dur, vowel, vol = 0.12, slideTo = 0) {
 const VOWEL_SEQ = ["ah", "oh", "ah", "ee", "oo", "ah", "oh", "ee"];
 
 function scheduleStep(i, t) {
-  const T = TRACKS[current];
+  const T = editorTrack || TRACKS[current];
   const STEP = stepLen();
   const ROOTS = T.roots, SHAPES = T.shapes, SECTIONS = T.sections, HOOK = T.hook;
   const BREAK_A = T.breaks[0], BREAK_B = T.breaks[1];
@@ -305,7 +294,7 @@ function startMusic() {
     while (nextTime < ac.currentTime + 0.2) {
       scheduleStep(step, nextTime);
       step++;
-      if (step >= BARS_PER_TRACK * BAR && !surge) nextTrack();
+      if (step >= BARS_PER_TRACK * BAR && !surge && !editorTrack) nextTrack();
       nextTime += stepLen();
     }
   }, 40);

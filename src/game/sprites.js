@@ -101,11 +101,21 @@ export function drawBraceSprout(ctx, x, y, s, t, hit, firing, noPot = false) {
 export function drawTwinBrace(ctx, x, y, s, t, hit, firing) {
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
   stemAndPot(ctx, t);
+  // the two heads sway back and forth, out of step with each other
+  const swayA = Math.sin(t * 2.2) * 6, swayB = Math.sin(t * 2.2 + Math.PI * 0.8) * 6;
   ctx.strokeStyle = "#3f8f3a"; ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.moveTo(0, 10); ctx.quadraticCurveTo(-4, -2, -10, -12); ctx.moveTo(0, 10); ctx.quadraticCurveTo(6, 0, 12, -2); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(0, 10); ctx.quadraticCurveTo(-4, -2, -10 + swayA, -12);
+  ctx.moveTo(0, 10); ctx.quadraticCurveTo(6, 0, 12 + swayB, -2);
+  ctx.stroke();
   ctx.restore();
-  drawBraceSprout(ctx, x - 9 * s, y - 14 * s, 0.62 * s, t, hit, firing, true);
-  drawBraceSprout(ctx, x + 12 * s, y + 2 * s, 0.62 * s, t + 0.7, hit, firing, true);
+  const tilt = (sway, hx, hy, tt) => {
+    ctx.save(); ctx.translate(x + hx * s, y + hy * s); ctx.rotate(sway * 0.025);
+    drawBraceSprout(ctx, 0, 0, 0.62 * s, tt, hit, firing, true);
+    ctx.restore();
+  };
+  tilt(swayA, -9 + swayA, -14, t);
+  tilt(swayB, 12 + swayB, 2, t + 0.7);
 }
 
 // Replica Set Root: a gnarled root stump with Mongo's face. Before failover it

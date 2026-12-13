@@ -23,7 +23,7 @@ npm run dev      # local dev server
 npm run build    # production build into dist/
 ```
 
-Gameplay numbers are in `src/game/config.js`; the level script is `src/game/level1.js`.
+Gameplay numbers are in `src/game/config.js`; the level script is `src/game/level1.js`. Songs live in `src/game/tracks.js` and can be edited visually at `?editor` (see [MUSIC.md](MUSIC.md)).
 
 ## Deploy
 

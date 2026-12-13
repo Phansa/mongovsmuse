@@ -4,7 +4,7 @@ import {
 } from "./config.js";
 import { cellAt, cellCenter, canPlant } from "./engine.js";
 import {
-  roundRect, drawLeafPlant, drawBraceSprout, drawIndexIvy, drawShardShrub, drawMuse, drawDrop, drawDoc, drawRollback,
+  roundRect, drawLeafPlant, drawBraceSprout, drawTwinBrace, drawReplicaRoot, drawIndexIvy, drawShardShrub, drawMuse, drawDrop, drawDoc, drawRollback,
 } from "./sprites.js";
 import { SHOT_COLORS } from "./engine.js";
 
@@ -13,8 +13,11 @@ const stars = Array.from({ length: 60 }, () => ({
 }));
 
 export function drawPlant(ctx, type, x, y, s, t, opts = {}) {
-  const draw = { leaf: drawLeafPlant, brace: drawBraceSprout, ivy: drawIndexIvy, shard: drawShardShrub }[type];
-  draw(ctx, x, y, s, t, !!opts.hit, !!opts.firing);
+  const draw = {
+    leaf: drawLeafPlant, brace: drawBraceSprout, twin: drawTwinBrace, root: drawReplicaRoot,
+    ivy: drawIndexIvy, shard: drawShardShrub,
+  }[type];
+  draw(ctx, x, y, s, t, !!opts.hit, !!opts.firing, opts.plant);
 }
 
 function drawBackground(ctx, st) {
@@ -93,7 +96,7 @@ export function render(ctx, st, ui) {
       const p = st.grid[r][c];
       if (!p) continue;
       drawPlant(ctx, p.type, p.x, p.y + 2, 1, p.bob, {
-        hit: p.flash > 0.02, firing: p.firing > 0.06,
+        hit: p.flash > 0.02, firing: p.firing > 0.06, plant: p,
       });
       if (p.hp < p.maxHp) {
         ctx.fillStyle = "rgba(0,0,0,.5)"; ctx.fillRect(p.x - 22, p.y + 38, 44, 4);

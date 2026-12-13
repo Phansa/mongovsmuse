@@ -14,19 +14,26 @@ export const START_DEW = 100;
 
 export const PLANTS = {
   leaf: {
-    name: "Mongo Leaf", cost: 50, hp: 300, blurb: "Grows dew", hotkey: "1",
+    name: "Mongo Leaf", cost: 50, hp: 300, blurb: "Grows dew",
     firstDrop: 6, dropEvery: 11,
   },
   brace: {
-    name: "Brace Sprout", cost: 100, hp: 300, blurb: "Fires { } docs", hotkey: "2",
+    name: "Brace Sprout", cost: 100, hp: 300, blurb: "Fires { } docs",
     fireEvery: 1.4, damage: 20, lanes: [0],
   },
+  twin: {
+    name: "Twin Brace", cost: 200, hp: 300, blurb: "Fires 2 docs",
+    fireEvery: 1.4, damage: 20, lanes: [0], volley: 2,
+  },
+  root: {
+    name: "Replica Set Root", cost: 75, hp: 800, blurb: "Wall, fails over once",
+  },
   ivy: {
-    name: "Index Ivy", cost: 150, hp: 300, blurb: "Slows Muses", hotkey: "3",
+    name: "Index Ivy", cost: 150, hp: 300, blurb: "Slows Muses",
     fireEvery: 1.6, damage: 15, lanes: [0], slow: 3,
   },
   shard: {
-    name: "Shard Shrub", cost: 200, hp: 300, blurb: "Hits 3 lanes", hotkey: "4",
+    name: "Shard Shrub", cost: 200, hp: 300, blurb: "Hits 3 lanes",
     fireEvery: 1.6, damage: 20, lanes: [-1, 0, 1],
   },
 };

@@ -85,7 +85,7 @@ export function musesLeft(st) {
 }
 
 const plantDef = (p) => PLANTS[p.type];
-export const SHOT_COLORS = { brace: "183,255,90", ivy: "94,242,255", shard: "255,200,90" };
+export const SHOT_COLORS = { brace: "183,255,90", twin: "183,255,90", ivy: "94,242,255", shard: "255,200,90" };
 
 function spawnMuse(st, type) {
   let lane;
@@ -143,9 +143,9 @@ export function update(st, dt) {
         p.timer = d.fireEvery;
         p.firing = 0.12;
         st.events.push("shoot");
-        for (const lane of lanes) {
+        for (let v = 0; v < (d.volley || 1); v++) for (const lane of lanes) {
           st.shots.push({
-            kind: p.type, x: p.x + 26, y: p.y - 4, lane,
+            kind: p.type, x: p.x + 26 - v * 30, y: p.y - 4, lane,
             ty: cellCenter(lane, 0).y - 4, damage: d.damage, slow: d.slow || 0, spin: 0,
           });
         }
@@ -184,6 +184,13 @@ export function update(st, dt) {
       m.attacking = true;
       target.hp -= md.dps * k * dt;
       target.flash = 0.05;
+      if (target.type === "root" && !target.failedOver && target.hp <= target.maxHp / 2) {
+        // fail over: a fresh replica shell takes over at full health, once
+        target.failedOver = true;
+        target.hp = target.maxHp;
+        st.events.push("failover");
+        st.pops.push({ kind: "text", x: target.x, y: target.y - 36, text: "failover!", life: 1.2 });
+      }
       if (target.hp <= 0) { st.grid[target.r][target.c] = null; st.events.push("chomp"); }
     } else {
       m.attacking = false;

@@ -5,7 +5,7 @@
 // Browsers only allow audio after a user gesture, so call unlock() from one.
 
 let ac = null;
-let master, musicBus, padBus, sfxBus;
+let master, musicBus, trackBus, padBus, sfxBus;
 let muted = localStorage.getItem("mvm-muted") === "1";
 let musicOn = false;
 let timer = null;
@@ -15,7 +15,9 @@ let intensity = 0; // 0 calm, 1 Muses on the board
 
 const SURGE_BPM = 200;
 let surge = false; // overdrive mode during the checkpoint surge
-const stepLen = () => 60 / (surge ? SURGE_BPM : TRACKS[current].bpm) / 4;
+let tempoScale = 1; // 2 when the game runs at 2x
+const stepLen = () => 60 / (surge ? SURGE_BPM : TRACKS[current].bpm) / 4 / tempoScale;
+export function setTempoScale(v) { tempoScale = v; }
 const BAR = 16;
 
 const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
@@ -67,6 +69,10 @@ export function nextTrack() {
     current = n;
   } else current = (current + 1) % TRACKS.length;
   step = 0;
+  if (ac) {
+    fadeOutTrack();
+    nextTime = ac.currentTime + 0.05;
+  }
 }
 
 export function isMuted() { return muted; }
@@ -78,6 +84,22 @@ function crushCurve(amount) {
     c[i] = Math.tanh(x * amount);
   }
   return c;
+}
+
+// Each song plays into its own gain node, so switching songs can silence
+// everything the old one already scheduled (long pads, risers, bass tails).
+function newTrackBus() {
+  trackBus = ac.createGain(); trackBus.connect(musicBus);
+  // pads go through their own gain so the kick can pump them
+  padBus = ac.createGain(); padBus.connect(trackBus);
+}
+function fadeOutTrack() {
+  if (!trackBus) return;
+  const old = trackBus;
+  old.gain.cancelScheduledValues(ac.currentTime);
+  old.gain.setTargetAtTime(0, ac.currentTime, 0.02);
+  setTimeout(() => old.disconnect(), 400);
+  newTrackBus();
 }
 
 export function unlock() {
@@ -93,8 +115,7 @@ export function unlock() {
     drive.curve = crushCurve(2.2);
     musicBus = ac.createGain(); musicBus.gain.value = 0.26;
     musicBus.connect(drive); drive.connect(master);
-    // pads go through their own gain so the kick can pump them
-    padBus = ac.createGain(); padBus.gain.value = 1; padBus.connect(musicBus);
+    newTrackBus();
     sfxBus = ac.createGain(); sfxBus.gain.value = 0.55; sfxBus.connect(master);
   }
   if (ac.state === "suspended") ac.resume();
@@ -151,17 +172,17 @@ function noise(bus, t, dur, { vol = 0.2, freq = 6000, q = 1, sweepTo = 0 } = {})
 }
 
 function kick(t, vol = 0.9) {
-  tone(musicBus, 160, t, 0.22, { type: "sine", vol, slideTo: 38 });
+  tone(trackBus, 160, t, 0.22, { type: "sine", vol, slideTo: 38 });
   // sidechain pump on the pads
   padBus.gain.cancelScheduledValues(t);
   padBus.gain.setValueAtTime(0.15, t);
   padBus.gain.linearRampToValueAtTime(1, t + stepLen() * 3);
 }
 function snare(t, vol = 0.5) {
-  noise(musicBus, t, 0.16, { vol, freq: 2200, q: 0.7 });
-  tone(musicBus, 220, t, 0.08, { type: "triangle", vol: vol * 0.6, slideTo: 140 });
+  noise(trackBus, t, 0.16, { vol, freq: 2200, q: 0.7 });
+  tone(trackBus, 220, t, 0.08, { type: "triangle", vol: vol * 0.6, slideTo: 140 });
 }
-function hat(t, vol = 0.12) { noise(musicBus, t, 0.03, { vol, freq: 9500, q: 2 }); }
+function hat(t, vol = 0.12) { noise(trackBus, t, 0.03, { vol, freq: 9500, q: 2 }); }
 
 function supersaw(rootMidi, shape, t, dur, vol) {
   for (const iv of shape.slice(0, 3)) {
@@ -192,7 +213,7 @@ function vox(freq, t, dur, vowel, vol = 0.12, slideTo = 0) {
     const fg = ac.createGain(); fg.gain.value = [1, 0.6, 0.3][k] * 4;
     o.connect(bp); bp.connect(fg); fg.connect(g);
   });
-  g.connect(musicBus);
+  g.connect(trackBus);
   o.start(t); o.stop(t + dur + 0.02);
   vib.start(t); vib.stop(t + dur + 0.02);
 }
@@ -218,8 +239,8 @@ function scheduleStep(i, t) {
     if (s === 8) snare(t, 0.35);
     if (s % 4 === 2) hat(t, 0.08);
     if (lastBarOfPhrase && s === 0) {
-      noise(musicBus, t, STEP * 16, { vol: 0.25, freq: 400, q: 1.2, sweepTo: 9000 });
-      tone(musicBus, midi(root + 12), t, STEP * 16, { type: "sawtooth", vol: 0.06, slideTo: midi(root + 36), cutoff: 2000 });
+      noise(trackBus, t, STEP * 16, { vol: 0.25, freq: 400, q: 1.2, sweepTo: 9000 });
+      tone(trackBus, midi(root + 12), t, STEP * 16, { type: "sawtooth", vol: 0.06, slideTo: midi(root + 36), cutoff: 2000 });
     }
     return;
   }
@@ -240,13 +261,13 @@ function scheduleStep(i, t) {
     // overdrive: four-on-the-floor kicks, double-time snare and a wailing siren
     if (s % 4 === 0 && hit !== "k") kick(t, 0.8);
     if (s % 4 === 2) snare(t, 0.25);
-    if (s === 0) tone(musicBus, midi(root + 36), t, STEP * 8, { type: "sawtooth", vol: 0.05, slideTo: midi(root + 41), cutoff: 2500 });
-    if (s === 8) tone(musicBus, midi(root + 41), t, STEP * 8, { type: "sawtooth", vol: 0.05, slideTo: midi(root + 36), cutoff: 2500 });
+    if (s === 0) tone(trackBus, midi(root + 36), t, STEP * 8, { type: "sawtooth", vol: 0.05, slideTo: midi(root + 41), cutoff: 2500 });
+    if (s === 8) tone(trackBus, midi(root + 41), t, STEP * 8, { type: "sawtooth", vol: 0.05, slideTo: midi(root + 36), cutoff: 2500 });
   }
 
   // sub bass: one long gliding note per half bar
   if (s === 0 || s === 8) {
-    tone(musicBus, midi(root - 12 + (s === 8 ? 7 : 0)), t, STEP * 7, { type: "sine", vol: 0.55, slideTo: midi(root - 12 + (s === 8 ? 0 : 0)) });
+    tone(trackBus, midi(root - 12 + (s === 8 ? 7 : 0)), t, STEP * 7, { type: "sine", vol: 0.55, slideTo: midi(root - 12 + (s === 8 ? 0 : 0)) });
   }
 
   if (section === "drop") {
@@ -254,7 +275,7 @@ function scheduleStep(i, t) {
     if (s % 4 === 0) supersaw(root, shape, t, STEP * 3.5, 0.022);
     // hook chops, pitched up two octaves
     const h = HOOK[(barNo % 2) * 16 + s];
-    if (h >= 0) tone(musicBus, midi(root + 24 + shape[h]), t, STEP * 0.9, { type: "square", vol: 0.07 });
+    if (h >= 0) tone(trackBus, midi(root + 24 + shape[h]), t, STEP * 0.9, { type: "square", vol: 0.07 });
     // vocal stab on the downbeat of every other bar
     if (T.vocals && s === 0 && barNo % 2 === 0) vox(midi(root + 12 + shape[2]), t, STEP * 3, barNo % 4 ? "oh" : "ah", 0.11);
   } else if (section === "chop") {
@@ -271,8 +292,8 @@ function scheduleStep(i, t) {
       }
       return;
     }
-    tone(musicBus, midi(root + 24 + n + up), t, STEP * 0.45, { type: "triangle", vol: 0.12, slideTo: midi(root + 24 + n + up + 2) });
-    if (s % 2 === 0) tone(musicBus, midi(root + 36 + n), t + STEP / 2, STEP * 0.3, { type: "square", vol: 0.05 });
+    tone(trackBus, midi(root + 24 + n + up), t, STEP * 0.45, { type: "triangle", vol: 0.12, slideTo: midi(root + 24 + n + up + 2) });
+    if (s % 2 === 0) tone(trackBus, midi(root + 36 + n), t + STEP / 2, STEP * 0.3, { type: "square", vol: 0.05 });
   }
 }
 
@@ -293,6 +314,7 @@ function startMusic() {
 export function stopMusic() {
   musicOn = false;
   clearInterval(timer);
+  if (ac) fadeOutTrack();
 }
 
 // Sound effects, keyed by game event name.
@@ -317,6 +339,10 @@ const SFX = {
   rollback(t) {
     tone(sfxBus, 90, t, 0.6, { type: "sawtooth", vol: 0.25, slideTo: 420, cutoff: 900 });
     noise(sfxBus, t, 0.6, { vol: 0.3, freq: 500, q: 0.7 });
+  },
+  failover(t) {
+    tone(sfxBus, midi(60), t, 0.12, { type: "square", vol: 0.15 });
+    tone(sfxBus, midi(67), t + 0.1, 0.2, { type: "square", vol: 0.15 });
   },
   warning(t) {
     for (let i = 0; i < 3; i++) tone(sfxBus, 660, t + i * 0.5, 0.35, { type: "square", vol: 0.15, slideTo: 440 });

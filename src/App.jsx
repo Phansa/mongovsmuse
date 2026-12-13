@@ -7,7 +7,8 @@ import GameCanvas from "./components/GameCanvas.jsx";
 import Hud from "./components/Hud.jsx";
 import Overlay from "./components/Overlay.jsx";
 import SideCharacter from "./components/SideCharacter.jsx";
-import { unlock, isMuted, setMuted, restartMusic, trackName, nextTrack, isShuffle, setShuffle } from "./game/audio.js";
+import { MONGO_LINES, MONGO_EVENTS, MUSE_LINES, MUSE_EVENTS, pick } from "./game/quotes.js";
+import { unlock, isMuted, setMuted, restartMusic, setTempoScale, trackName, nextTrack, isShuffle, setShuffle } from "./game/audio.js";
 import "./App.css";
 
 function snapshot(st) {
@@ -33,12 +34,44 @@ export default function App() {
   const [paused, setPaused] = useState(false);
   const [muted, setMutedState] = useState(isMuted());
   const [speed, setSpeed] = useState(1);
+  useEffect(() => { setTempoScale(speed); }, [speed]);
   const [shuffle, setShuffleState] = useState(isShuffle());
   const toggleShuffle = () => { setShuffle(!isShuffle()); setShuffleState(isShuffle()); };
   const skipTrack = () => { unlock(); nextTrack(); onTick(); };
   const toggleMute = () => { setMuted(!isMuted()); setMutedState(isMuted()); };
 
   const onTick = useCallback(() => setSnap(snapshot(stateRef.current)), []);
+
+  // ---- Side characters talking ----
+  const [lines, setLines] = useState({ mongo: null, muse: null });
+  const talk = useRef({ mongo: { last: null, at: -99, timer: null }, muse: { last: null, at: -99, timer: null } });
+  const say = useCallback((who, list, { minGap = 0, hold = 3.5 } = {}) => {
+    const now = performance.now() / 1000;
+    const tk = talk.current[who];
+    if (now - tk.at < minGap) return;
+    const line = pick(list, tk.last);
+    tk.last = line; tk.at = now;
+    setLines((l) => ({ ...l, [who]: line }));
+    clearTimeout(tk.timer);
+    tk.timer = setTimeout(() => setLines((l) => ({ ...l, [who]: null })), hold * 1000);
+  }, []);
+  const onEvents = useCallback((events) => {
+    for (const e of events) {
+      if (MONGO_EVENTS[e]) say("mongo", MONGO_EVENTS[e], { hold: 4 });
+      else if (MUSE_EVENTS[e]) say("muse", MUSE_EVENTS[e], { hold: 4 });
+      else if (e === "surge") say("muse", MUSE_LINES, { hold: 3 });
+      else if (e === "poof") say("mongo", MONGO_LINES, { minGap: 7 });
+      else if (e === "plant" && Math.random() < 0.35) say("mongo", MONGO_LINES, { minGap: 10 });
+    }
+    if (events.includes("won")) say("muse", ["Escalating this to leadership..."], { hold: 6 });
+  }, [say]);
+  // during the surge (and the final push) the Muse keeps rotating through taunts
+  useEffect(() => {
+    const busy = snap.status === "playing" && (snap.phase === "surge" || snap.progress >= 0.95);
+    if (!busy) return;
+    const id = setInterval(() => say("muse", MUSE_LINES, { hold: 3 }), 3200);
+    return () => clearInterval(id);
+  }, [snap.status, snap.phase, snap.progress >= 0.95, say]);
 
   // ---- Drag and drop from the cards ----
   // Press a card and drag straight onto a tile; or tap a card, then tap a tile.
@@ -135,10 +168,7 @@ export default function App() {
       if (e.key === "n" || e.key === "N") nextTrack();
       else if (e.key === "f" || e.key === "F") setSpeed((v) => (v === 1 ? 2 : 1));
       else if (e.key === "m" || e.key === "M") { setMuted(!isMuted()); setMutedState(isMuted()); }
-      else if (e.key === "1") setSelected("leaf");
-      else if (e.key === "2") setSelected("brace");
-      else if (e.key === "3") setSelected("ivy");
-      else if (e.key === "4") setSelected("shard");
+      else if (/^[1-9]$/.test(e.key) && Object.keys(PLANTS)[e.key - 1]) setSelected(Object.keys(PLANTS)[e.key - 1]);
       else if (e.key === "Escape") setSelected(null);
       else if (e.key === "p" || e.key === " ") { e.preventDefault(); setPaused((p) => !p); }
     };
@@ -159,7 +189,7 @@ export default function App() {
         <p>Drag a Mongo plant onto a tile (or tap a card, then a tile), and tap the glowing dew drops. Don&apos;t let the Muses reach the Grove!</p>
       </header>
       <div className="stage">
-      <SideCharacter who="mongo" quote="MongoDB is web scale" />
+      <SideCharacter who="mongo" quote="MongoDB is web scale" line={lines.mongo} />
       <div className="game">
         <Hud snap={snap} selected={selected} onPick={onPick} />
         <div className={`board-wrap${snap.phase === "surge" && snap.status === "playing" ? " surging" : ""}`}>
@@ -172,6 +202,7 @@ export default function App() {
             paused={paused}
             speed={speed}
             onTick={onTick}
+            onEvents={onEvents}
           />
           {snap.status === "playing" && (snap.phase === "warning" || snap.phase === "surge") && (
             <div className={`banner ${snap.phase}`}>
@@ -194,10 +225,10 @@ export default function App() {
           <button onClick={toggleShuffle} aria-pressed={shuffle} className={shuffle ? "on" : ""}>🔀 Shuffle {shuffle ? "on" : "off"}</button>
         </div>
       </div>
-      <SideCharacter who="muse" quote="Muse is enterprise scale" />
+      <SideCharacter who="muse" quote="Muse is enterprise scale" line={lines.muse} />
       </div>
       <canvas ref={ghostRef} className="ghost" width={80} height={88} />
-      <footer>Keys: 1 to 4 pick plants, Esc cancels, Space pauses, M mutes, N skips the song, F toggles 2x speed. Right-click or Recall removes a plant for half its dew back.</footer>
+      <footer>Keys: 1 to 6 pick plants, Esc cancels, Space pauses, M mutes, N skips the song, F toggles 2x speed. Right-click or Recall removes a plant for half its dew back.</footer>
     </main>
   );
 }

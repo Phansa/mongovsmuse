@@ -22,7 +22,7 @@ export default function PlantCard({ type, def, selected, affordable, onPick }) {
     <button
       className={`card${selected ? " selected" : ""}${affordable ? "" : " poor"}`}
       onPointerDown={onPick}
-      title={`${def.name} (${def.hotkey})`}
+      title={def.name}
     >
       <canvas ref={ref} width={64} height={64} />
       <span className="card-text">

@@ -73,9 +73,9 @@ export function drawLeafPlant(ctx, x, y, s, t, hit) {
 }
 
 // Brace Sprout: Mongo's face cradled by two curled leaves shaped like { }.
-export function drawBraceSprout(ctx, x, y, s, t, hit, firing) {
+export function drawBraceSprout(ctx, x, y, s, t, hit, firing, noPot = false) {
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
-  stemAndPot(ctx, t);
+  if (!noPot) stemAndPot(ctx, t);
   ctx.translate(0, -6);
   const open = firing ? 3 : 0;
   ctx.strokeStyle = "#4fc24a"; ctx.lineWidth = 6; ctx.lineCap = "round";
@@ -94,6 +94,58 @@ export function drawBraceSprout(ctx, x, y, s, t, hit, firing) {
   leaf(ctx, 0, -18, 16, 6, -1.9, "#5cbf4a", "#2f7a2a");
   leaf(ctx, 0, -18, 16, 6, -1.2, "#7bd65a", "#2f7a2a");
   drawMongoFace(ctx, 0.95, 1.5, Math.sin(t * 1.1 + 2) > 0.97, hit);
+  ctx.restore();
+}
+
+// Twin Brace: two Brace Sprout heads sharing one stem.
+export function drawTwinBrace(ctx, x, y, s, t, hit, firing) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  stemAndPot(ctx, t);
+  ctx.strokeStyle = "#3f8f3a"; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(0, 10); ctx.quadraticCurveTo(-4, -2, -10, -12); ctx.moveTo(0, 10); ctx.quadraticCurveTo(6, 0, 12, -2); ctx.stroke();
+  ctx.restore();
+  drawBraceSprout(ctx, x - 9 * s, y - 14 * s, 0.62 * s, t, hit, firing, true);
+  drawBraceSprout(ctx, x + 12 * s, y + 2 * s, 0.62 * s, t + 0.7, hit, firing, true);
+}
+
+// Replica Set Root: a gnarled root stump with Mongo's face. Before failover it
+// carries two leafy "replica" buds; after failover it glows with a fresh shell.
+export function drawReplicaRoot(ctx, x, y, s, t, hit, firing, plant) {
+  const failed = !!plant?.failedOver;
+  const dmg = plant ? 1 - plant.hp / plant.maxHp : 0;
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.fillStyle = "rgba(0,0,0,.35)";
+  ctx.beginPath(); ctx.ellipse(0, 33, 30, 7, 0, 0, Math.PI * 2); ctx.fill();
+  // roots
+  ctx.strokeStyle = "#5a3a1e"; ctx.lineWidth = 5; ctx.lineCap = "round";
+  for (const [ax, bx] of [[-14, -30], [14, 30], [-4, -16], [6, 20]]) {
+    ctx.beginPath(); ctx.moveTo(ax, 22); ctx.quadraticCurveTo((ax + bx) / 2, 34, bx, 32); ctx.stroke();
+  }
+  // stump
+  ctx.fillStyle = hit ? "#ffffff" : failed ? "#8a6a45" : "#7a5230";
+  ctx.beginPath();
+  ctx.moveTo(-26, 26); ctx.lineTo(-28, -18); ctx.quadraticCurveTo(-24, -34, -8, -32);
+  ctx.lineTo(0, -38); ctx.lineTo(8, -32); ctx.quadraticCurveTo(24, -34, 28, -18); ctx.lineTo(26, 26); ctx.closePath(); ctx.fill();
+  // bark lines
+  ctx.strokeStyle = "#4a2f17"; ctx.lineWidth = 2;
+  for (const bx of [-18, 18]) { ctx.beginPath(); ctx.moveTo(bx, -20); ctx.quadraticCurveTo(bx * 0.8, 0, bx, 22); ctx.stroke(); }
+  // cracks as it takes damage
+  if (dmg > 0.25) {
+    ctx.strokeStyle = "#2b1a0b"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-10, -30); ctx.lineTo(-4, -20); ctx.lineTo(-12, -10); ctx.stroke();
+  }
+  ctx.save(); ctx.translate(0, 2); drawMongoFace(ctx, 0.85, 0, Math.sin(t * 0.7) > 0.97, hit); ctx.restore();
+  if (!failed) {
+    // two replica buds waiting to take over
+    leaf(ctx, -10, -34, 14, 6, -2.2, "#5cbf4a", "#2f7a2a");
+    leaf(ctx, 10, -34, 14, 6, -0.9, "#5cbf4a", "#2f7a2a");
+  } else {
+    // the fresh replica shell
+    ctx.strokeStyle = `rgba(139,224,90,${0.5 + Math.sin(t * 4) * 0.3})`; ctx.lineWidth = 3;
+    ctx.shadowColor = "#8be05a"; ctx.shadowBlur = 10;
+    ctx.beginPath(); ctx.ellipse(0, -4, 34, 40, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.shadowBlur = 0;
+  }
   ctx.restore();
 }
 

@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { drawLeafPlant, drawMuse } from "../game/sprites.js";
 
 // A big animated character beside the board with a speech bubble.
-export default function SideCharacter({ who, quote }) {
+export default function SideCharacter({ who, quote, line }) {
   const ref = useRef(null);
   useEffect(() => {
     let id;
@@ -35,7 +35,7 @@ export default function SideCharacter({ who, quote }) {
 
   return (
     <aside className={`side ${who}`}>
-      <div className="bubble">{quote}</div>
+      <div key={line || quote} className={`bubble${line ? " talking" : ""}`}>{line || quote}</div>
       <canvas ref={ref} width={220} height={300} />
     </aside>
   );

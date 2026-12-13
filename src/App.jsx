@@ -125,7 +125,9 @@ export default function App() {
       unlock();
       if (e.key === "m" || e.key === "M") { setMuted(!isMuted()); setMutedState(isMuted()); }
       else if (e.key === "1") setSelected("leaf");
-      else if (e.key === "2") setSelected("pod");
+      else if (e.key === "2") setSelected("brace");
+      else if (e.key === "3") setSelected("ivy");
+      else if (e.key === "4") setSelected("shard");
       else if (e.key === "Escape") setSelected(null);
       else if (e.key === "p" || e.key === " ") { e.preventDefault(); setPaused((p) => !p); }
     };
@@ -168,7 +170,7 @@ export default function App() {
         </div>
       </div>
       <canvas ref={ghostRef} className="ghost" width={80} height={88} />
-      <footer>Keys: 1 and 2 pick plants, Esc cancels, Space pauses, M mutes. Right-click or Recall removes a plant for half its dew back.</footer>
+      <footer>Keys: 1 to 4 pick plants, Esc cancels, Space pauses, M mutes. Right-click or Recall removes a plant for half its dew back.</footer>
     </main>
   );
 }

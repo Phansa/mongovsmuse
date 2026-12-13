@@ -1,8 +1,11 @@
 // Original music and sound effects, synthesized with the Web Audio API.
+// The soundtrack is an original hyperactive, glitchy breakcore-style loop:
+// chopped breakbeats, pumping supersaw chords, stuttering pitched-up chops
+// and abrupt switch-ups. No samples, no vocals.
 // Browsers only allow audio after a user gesture, so call unlock() from one.
 
 let ac = null;
-let master, musicBus, sfxBus;
+let master, musicBus, padBus, sfxBus;
 let muted = localStorage.getItem("mvm-muted") === "1";
 let musicOn = false;
 let timer = null;
@@ -10,27 +13,34 @@ let step = 0;
 let nextTime = 0;
 let intensity = 0; // 0 calm, 1 Muses on the board
 
-const BPM = 112;
-const STEP = 60 / BPM / 2; // eighth notes
+const BPM = 172;
+const STEP = 60 / BPM / 4; // sixteenth notes
+const BAR = 16;
 
 const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
 
-// Chords as root notes (MIDI) for 8 bars; each bar is 8 eighth-note steps.
-// D minor-ish garden groove: Dm  Bb  F  C  Dm  Gm  Bb  A
-const BASS = [38, 34, 41, 36, 38, 43, 34, 33];
-// Lead melody, 64 steps (8 bars). null = rest. Written for this game.
-const LEAD = [
-  74, null, 77, 76, 74, null, 69, null,   70, null, 74, null, 72, 70, 69, null,
-  65, null, 69, 72, 77, null, 76, 74,     72, null, 76, null, 79, null, 76, null,
-  74, null, 77, 76, 74, null, 81, null,   79, 77, 74, null, 70, null, 74, null,
-  77, null, 74, 70, 74, null, 72, 70,     69, null, 73, null, 76, null, 81, null,
-];
-// Bubbly arpeggio offsets over the bass root (minor or major chosen per bar).
-const MINOR = [12, 15, 19, 24];
-const MAJOR = [12, 16, 19, 24];
-const BAR_MAJOR = [false, true, true, true, false, false, true, true];
+// 4-bar progression (roots, MIDI) with chord shapes, written for this game.
+const ROOTS = [49, 45, 52, 47];          // C#m  A  E  B
+const SHAPES = [[0, 3, 7, 10], [0, 4, 7, 11], [0, 4, 7, 9], [0, 4, 7, 14]];
+// Sections cycle every 4 bars: drop, drop, chop, break.
+const SECTIONS = ["drop", "drop", "chop", "break"];
+// Breakbeat (k = kick, s = snare, g = ghost snare, . = rest).
+const BREAK_A = "k..ks.gk.kk.s.g.";
+const BREAK_B = "k.k.s..k..k.s.ss";
+// Hook: 16th-note chop melody over 2 bars (chord-tone indexes, -1 = rest).
+const HOOK = [3, -1, 2, 3, -1, 1, 2, -1, 0, -1, 1, 2, 3, -1, 3, 2,
+              2, -1, 1, 2, -1, 0, 1, -1, 3, 3, -1, 2, 1, -1, 0, -1];
 
 export function isMuted() { return muted; }
+
+function crushCurve(amount) {
+  const n = 1024, c = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = (i / n) * 2 - 1;
+    c[i] = Math.tanh(x * amount);
+  }
+  return c;
+}
 
 export function unlock() {
   if (!ac) {
@@ -40,7 +50,13 @@ export function unlock() {
     master = ac.createGain();
     master.gain.value = muted ? 0 : 0.8;
     master.connect(ac.destination);
-    musicBus = ac.createGain(); musicBus.gain.value = 0.32; musicBus.connect(master);
+    // music runs through a soft clipper for that blown-out sound
+    const drive = ac.createWaveShaper();
+    drive.curve = crushCurve(2.2);
+    musicBus = ac.createGain(); musicBus.gain.value = 0.26;
+    musicBus.connect(drive); drive.connect(master);
+    // pads go through their own gain so the kick can pump them
+    padBus = ac.createGain(); padBus.gain.value = 1; padBus.connect(musicBus);
     sfxBus = ac.createGain(); sfxBus.gain.value = 0.55; sfxBus.connect(master);
   }
   if (ac.state === "suspended") ac.resume();
@@ -77,16 +93,17 @@ function tone(bus, freq, t, dur, { type = "square", vol = 0.2, attack = 0.005, s
 }
 
 let noiseBuf = null;
-function noise(bus, t, dur, { vol = 0.2, freq = 6000, q = 1 } = {}) {
+function noise(bus, t, dur, { vol = 0.2, freq = 6000, q = 1, sweepTo = 0 } = {}) {
   if (!noiseBuf) {
-    noiseBuf = ac.createBuffer(1, ac.sampleRate * 0.5, ac.sampleRate);
+    noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
   const s = ac.createBufferSource();
   s.buffer = noiseBuf;
   const f = ac.createBiquadFilter();
-  f.type = "bandpass"; f.frequency.value = freq; f.Q.value = q;
+  f.type = "bandpass"; f.frequency.setValueAtTime(freq, t); f.Q.value = q;
+  if (sweepTo) f.frequency.exponentialRampToValueAtTime(sweepTo, t + dur);
   const g = ac.createGain();
   g.gain.setValueAtTime(vol, t);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
@@ -94,28 +111,81 @@ function noise(bus, t, dur, { vol = 0.2, freq = 6000, q = 1 } = {}) {
   s.start(t); s.stop(t + dur + 0.02);
 }
 
-function scheduleStep(i, t) {
-  const bar = Math.floor(i / 8) % 8;
-  const inBar = i % 8;
-  const root = BASS[bar];
-  // gritty synth bass: bouncy root/octave pattern through a squelchy filter
-  const bassNote = [0, 0, 12, 0, 0, 12, 0, 10][inBar];
-  tone(musicBus, midi(root + bassNote), t, STEP * 0.9, { type: "sawtooth", vol: 0.32, cutoff: 380 });
-  tone(musicBus, midi(root + bassNote), t, STEP * 0.9, { type: "square", vol: 0.12, cutoff: 300, detune: 9 });
-  // neon synthwave arpeggio, two octaves up and down
-  const chord = BAR_MAJOR[bar] ? MAJOR : MINOR;
-  const arp = [0, 1, 2, 3, 2, 1, 0, 1][inBar];
-  tone(musicBus, midi(root + 12 + chord[arp] + (inBar > 3 ? 12 : 0)), t, STEP * 0.6, { type: "sawtooth", vol: 0.05, cutoff: 1800 });
-  // chiptune lead, doubled with a detuned voice for width
-  const n = LEAD[i % 64];
-  if (n) {
-    tone(musicBus, midi(n), t, STEP * 1.8, { type: "square", vol: 0.07, attack: 0.01 });
-    tone(musicBus, midi(n), t, STEP * 1.8, { type: "sawtooth", vol: 0.04, attack: 0.01, detune: 12, cutoff: 2600 });
+function kick(t, vol = 0.9) {
+  tone(musicBus, 160, t, 0.22, { type: "sine", vol, slideTo: 38 });
+  // sidechain pump on the pads
+  padBus.gain.cancelScheduledValues(t);
+  padBus.gain.setValueAtTime(0.15, t);
+  padBus.gain.linearRampToValueAtTime(1, t + STEP * 3);
+}
+function snare(t, vol = 0.5) {
+  noise(musicBus, t, 0.16, { vol, freq: 2200, q: 0.7 });
+  tone(musicBus, 220, t, 0.08, { type: "triangle", vol: vol * 0.6, slideTo: 140 });
+}
+function hat(t, vol = 0.12) { noise(musicBus, t, 0.03, { vol, freq: 9500, q: 2 }); }
+
+function supersaw(rootMidi, shape, t, dur, vol) {
+  for (const iv of shape.slice(0, 3)) {
+    for (const det of [-18, -7, 0, 7, 18]) {
+      tone(padBus, midi(rootMidi + 24 + iv), t, dur, { type: "sawtooth", vol, attack: 0.01, detune: det, cutoff: 3200 });
+    }
   }
-  // drums: soft kick and hats; busier when Muses are around
-  if (inBar === 0 || inBar === 4) tone(musicBus, 120, t, 0.18, { type: "sine", vol: 0.6, slideTo: 45 });
-  if (inBar === 2 || inBar === 6) noise(musicBus, t, 0.12, { vol: 0.25, freq: 1800, q: 0.8 });
-  if (intensity > 0 || inBar % 2 === 1) noise(musicBus, t, 0.04, { vol: 0.12, freq: 8000, q: 1.5 });
+}
+
+function scheduleStep(i, t) {
+  const barNo = Math.floor(i / BAR);
+  const s = i % BAR;
+  const chordIdx = barNo % 4;
+  const section = SECTIONS[Math.floor(barNo / 4) % SECTIONS.length];
+  const root = ROOTS[chordIdx];
+  const shape = SHAPES[chordIdx];
+  const lastBarOfPhrase = chordIdx === 3;
+
+  if (section === "break") {
+    // half-time breakdown: filtered chords, sparse drums, riser into the drop
+    if (s === 0) supersaw(root, shape, t, STEP * 16, 0.018);
+    if (s === 0) kick(t, 0.7);
+    if (s === 8) snare(t, 0.35);
+    if (s % 4 === 2) hat(t, 0.08);
+    if (lastBarOfPhrase && s === 0) {
+      noise(musicBus, t, STEP * 16, { vol: 0.25, freq: 400, q: 1.2, sweepTo: 9000 });
+      tone(musicBus, midi(root + 12), t, STEP * 16, { type: "sawtooth", vol: 0.06, slideTo: midi(root + 36), cutoff: 2000 });
+    }
+    return;
+  }
+
+  // drums: chopped break, with a stutter roll at the end of each phrase
+  const pattern = barNo % 2 ? BREAK_B : BREAK_A;
+  const hit = pattern[s];
+  if (lastBarOfPhrase && s >= 12) {
+    snare(t, 0.3 + (s - 12) * 0.08);
+    snare(t + STEP / 2, 0.3 + (s - 12) * 0.08);
+  } else {
+    if (hit === "k") kick(t);
+    else if (hit === "s") snare(t);
+    else if (hit === "g") snare(t, 0.18);
+  }
+  if (s % 2 === 1 || intensity > 0) hat(t, s % 4 === 2 ? 0.16 : 0.09);
+
+  // sub bass: one long gliding note per half bar
+  if (s === 0 || s === 8) {
+    tone(musicBus, midi(root - 12 + (s === 8 ? 7 : 0)), t, STEP * 7, { type: "sine", vol: 0.55, slideTo: midi(root - 12 + (s === 8 ? 0 : 0)) });
+  }
+
+  if (section === "drop") {
+    // pumping supersaw chords on every beat
+    if (s % 4 === 0) supersaw(root, shape, t, STEP * 3.5, 0.022);
+    // hook chops, pitched up two octaves
+    const h = HOOK[(barNo % 2) * 16 + s];
+    if (h >= 0) tone(musicBus, midi(root + 24 + shape[h]), t, STEP * 0.9, { type: "square", vol: 0.07 });
+  } else if (section === "chop") {
+    // stuttering vocal-like chops: rapid retriggers that jump pitch up
+    if (s % 4 === 0) supersaw(root, shape, t, STEP * 2, 0.014);
+    const n = shape[(s * 3) % shape.length];
+    const up = s >= 8 ? 12 : 0;
+    tone(musicBus, midi(root + 24 + n + up), t, STEP * 0.45, { type: "triangle", vol: 0.12, slideTo: midi(root + 24 + n + up + 2) });
+    if (s % 2 === 0) tone(musicBus, midi(root + 36 + n), t + STEP / 2, STEP * 0.3, { type: "square", vol: 0.05 });
+  }
 }
 
 function startMusic() {
@@ -123,12 +193,12 @@ function startMusic() {
   musicOn = true;
   nextTime = ac.currentTime + 0.1;
   timer = setInterval(() => {
-    while (nextTime < ac.currentTime + 0.25) {
+    while (nextTime < ac.currentTime + 0.2) {
       scheduleStep(step, nextTime);
       step++;
       nextTime += STEP;
     }
-  }, 50);
+  }, 40);
 }
 
 export function stopMusic() {
@@ -155,6 +225,10 @@ const SFX = {
   chomp(t) { tone(sfxBus, 160, t, 0.12, { type: "sawtooth", vol: 0.15, slideTo: 70 }); },
   recall(t) { tone(sfxBus, midi(72), t, 0.15, { type: "triangle", vol: 0.3, slideTo: midi(60) }); },
   muse(t) { tone(sfxBus, midi(57), t, 0.5, { type: "sine", vol: 0.15, slideTo: midi(62) }); },
+  rollback(t) {
+    tone(sfxBus, 90, t, 0.6, { type: "sawtooth", vol: 0.25, slideTo: 420, cutoff: 900 });
+    noise(sfxBus, t, 0.6, { vol: 0.3, freq: 500, q: 0.7 });
+  },
   won(t) {
     [62, 66, 69, 74, 78, 81].forEach((n, i) => tone(sfxBus, midi(n), t + i * 0.11, 0.3, { type: "square", vol: 0.15 }));
   },

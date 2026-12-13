@@ -1,7 +1,7 @@
 // Pure game simulation: no React, no canvas. update() mutates the state object.
 import {
   ROWS, COLS, BOARD_X, BOARD_Y, CELL_W, CELL_H, BOARD_W, BOARD_H, CANVAS_W,
-  START_DEW, PLANTS, MUSES, DEW,
+  START_DEW, PLANTS, MUSES, DEW, SHOT_SPEED, SLOW_FACTOR, ROLLBACK_SPEED,
 } from "./config.js";
 import { level1 } from "./level1.js";
 
@@ -25,7 +25,9 @@ export function createState(schedule = level1()) {
     dew: START_DEW,
     status: "playing", // playing | won | lost
     grid: Array.from({ length: ROWS }, () => Array(COLS).fill(null)),
-    muses: [], seeds: [], drops: [], pops: [],
+    muses: [], shots: [], drops: [], pops: [],
+    // One Rollback hides in each row's burrow: ready -> rolling -> spent.
+    rollbacks: Array.from({ length: ROWS }, () => ({ state: "ready", x: BOARD_X - 34, spin: 0 })),
     schedule, nextSpawn: 0,
     skyTimer: DEW.firstSky,
     lastLane: -1,
@@ -79,6 +81,9 @@ export function musesLeft(st) {
   return st.totalMuses - st.nextSpawn + st.muses.length;
 }
 
+const plantDef = (p) => PLANTS[p.type];
+export const SHOT_COLORS = { brace: "183,255,90", ivy: "94,242,255", shard: "255,200,90" };
+
 function spawnMuse(st, type) {
   let lane;
   do { lane = Math.floor(Math.random() * ROWS); } while (lane === st.lastLane && Math.random() < 0.6);
@@ -121,50 +126,77 @@ export function update(st, dt) {
     if (p.type === "leaf" && p.timer <= 0) {
       p.timer = PLANTS.leaf.dropEvery;
       spawnDrop(st, p.x + 10, p.y - 20, p.y + 10);
-    } else if (p.type === "pod") {
-      const threat = st.muses.some((m) => m.lane === r && m.x > p.x - 10 && m.x < CANVAS_W + 10);
+    } else if (plantDef(p).lanes) {
+      const d = plantDef(p);
+      const lanes = d.lanes.map((o) => r + o).filter((l) => l >= 0 && l < ROWS);
+      const threat = st.muses.some((m) => lanes.includes(m.lane) && m.x > p.x - 10 && m.x < CANVAS_W + 10);
       if (threat && p.timer <= 0) {
-        p.timer = PLANTS.pod.fireEvery;
+        p.timer = d.fireEvery;
         p.firing = 0.12;
         st.events.push("shoot");
-        st.seeds.push({ x: p.x + 28, y: p.y - 2, lane: r, spin: 0 });
+        for (const lane of lanes) {
+          st.shots.push({
+            kind: p.type, x: p.x + 26, y: p.y - 4, lane,
+            ty: cellCenter(lane, 0).y - 4, damage: d.damage, slow: d.slow || 0, spin: 0,
+          });
+        }
       }
       p.firing = Math.max(0, (p.firing || 0) - dt);
     }
   }
 
-  // seeds
-  for (const s of st.seeds) {
-    s.x += PLANTS.pod.seedSpeed * dt;
-    s.spin += dt * 10;
+  // shots: fly right, gliding into their lane
+  for (const s of st.shots) {
+    s.x += SHOT_SPEED * dt;
+    s.y += (s.ty - s.y) * Math.min(1, dt * 10);
+    s.spin += dt * 6;
     const hit = st.muses.find((m) => m.lane === s.lane && m.hp > 0 && Math.abs(m.x - s.x) < 22);
     if (hit) {
-      hit.hp -= PLANTS.pod.seedDamage;
+      hit.hp -= s.damage;
       hit.flash = 0.1;
+      if (s.slow) hit.slowed = s.slow;
       s.dead = true;
       st.events.push("hit");
-      st.pops.push({ kind: "splat", x: s.x, y: s.y, life: 0.3 });
+      st.pops.push({ kind: "splat", x: s.x, y: s.y, life: 0.3, color: SHOT_COLORS[s.kind] });
     } else if (s.x > CANVAS_W + 20) s.dead = true;
   }
-  st.seeds = st.seeds.filter((s) => !s.dead);
+  st.shots = st.shots.filter((s) => !s.dead);
 
   // muses
   for (const m of st.muses) {
     m.flash = Math.max(0, m.flash - dt);
     m.phase += dt;
-    const def = MUSES[m.type];
+    const md = MUSES[m.type];
+    m.slowed = Math.max(0, (m.slowed || 0) - dt);
+    const k = m.slowed > 0 ? SLOW_FACTOR : 1;
     const c = Math.floor((m.x - 30 - BOARD_X) / CELL_W);
     const target = c >= 0 && c < COLS ? st.grid[m.lane][c] : null;
     if (target && m.x - target.x < 46) {
       m.attacking = true;
-      target.hp -= def.dps * dt;
+      target.hp -= md.dps * k * dt;
       target.flash = 0.05;
       if (target.hp <= 0) { st.grid[target.r][target.c] = null; st.events.push("chomp"); }
     } else {
       m.attacking = false;
-      m.x -= def.speed * dt;
+      m.x -= md.speed * k * dt;
     }
-    if (m.x < BOARD_X - 30 && st.status === "playing") { st.status = "lost"; st.events.push("lost"); }
+    const rb = st.rollbacks[m.lane];
+    if (m.x < BOARD_X - 5 && rb.state === "ready") {
+      rb.state = "rolling";
+      st.events.push("rollback");
+    }
+    if (m.x < BOARD_X - 30 && rb.state === "spent" && st.status === "playing") {
+      st.status = "lost"; st.events.push("lost");
+    }
+  }
+  // rollbacks sweep their whole row once
+  for (let r = 0; r < ROWS; r++) {
+    const rb = st.rollbacks[r];
+    if (rb.state !== "rolling") continue;
+    rb.x += ROLLBACK_SPEED * dt;
+    rb.spin += dt * 12;
+    for (const m of st.muses) if (m.lane === r && m.x < rb.x + 30) m.hp = 0;
+    if (rb.x > CANVAS_W + 50) rb.state = "spent";
   }
   for (const m of st.muses) {
     if (m.hp <= 0) {

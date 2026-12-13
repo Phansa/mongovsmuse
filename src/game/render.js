@@ -3,15 +3,18 @@ import {
   ROWS, COLS, BOARD_X, BOARD_Y, CELL_W, CELL_H, BOARD_W, BOARD_H, CANVAS_W, CANVAS_H, PLANTS,
 } from "./config.js";
 import { cellAt, cellCenter, canPlant } from "./engine.js";
-import { roundRect, drawLeafPlant, drawPodPlant, drawMuse, drawDrop } from "./sprites.js";
+import {
+  roundRect, drawLeafPlant, drawBraceSprout, drawIndexIvy, drawShardShrub, drawMuse, drawDrop, drawDoc, drawRollback,
+} from "./sprites.js";
+import { SHOT_COLORS } from "./engine.js";
 
 const stars = Array.from({ length: 60 }, () => ({
   x: Math.random() * CANVAS_W, y: Math.random() * CANVAS_H, s: Math.random() * 1.6 + 0.3,
 }));
 
 export function drawPlant(ctx, type, x, y, s, t, opts = {}) {
-  if (type === "leaf") drawLeafPlant(ctx, x, y, s, t, !!opts.hit);
-  else drawPodPlant(ctx, x, y, s, t, !!opts.hit, !!opts.firing);
+  const draw = { leaf: drawLeafPlant, brace: drawBraceSprout, ivy: drawIndexIvy, shard: drawShardShrub }[type];
+  draw(ctx, x, y, s, t, !!opts.hit, !!opts.firing);
 }
 
 function drawBackground(ctx, st) {
@@ -50,7 +53,9 @@ function drawBackground(ctx, st) {
     const cy = BOARD_Y + r * CELL_H + CELL_H / 2;
     ctx.fillStyle = "#08150b";
     ctx.beginPath(); ctx.ellipse(BOARD_X - 34, cy + 6, 22, 18, 0, 0, Math.PI * 2); ctx.fill();
-    if (Math.sin(st.time * 0.7 + r * 2) > -0.6) {
+    if (st.rollbacks[r].state === "ready") {
+      drawRollback(ctx, BOARD_X - 34, cy + 4, 0, st.time + r, false);
+    } else if (Math.sin(st.time * 0.7 + r * 2) > -0.6) {
       ctx.fillStyle = "#ffd27a";
       ctx.beginPath();
       ctx.arc(BOARD_X - 40, cy + 4, 2.5, 0, Math.PI * 2);
@@ -97,18 +102,15 @@ export function render(ctx, st, ui) {
     }
     for (const m of st.muses) if (m.lane === r) drawMuse(ctx, m);
   }
-  for (const s of st.seeds) {
-    ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.spin);
-    ctx.fillStyle = "#c9e86a"; ctx.shadowColor = "#b7ff5a"; ctx.shadowBlur = 8;
-    ctx.beginPath(); ctx.ellipse(0, 0, 9, 6, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.shadowBlur = 0; ctx.fillStyle = "#6b8f2a";
-    ctx.beginPath(); ctx.ellipse(-2, 0, 4, 2, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
+  for (const s of st.shots) drawDoc(ctx, s.x, s.y, s.spin, SHOT_COLORS[s.kind]);
+  for (let r = 0; r < ROWS; r++) {
+    const rb = st.rollbacks[r];
+    if (rb.state === "rolling") drawRollback(ctx, rb.x, cellCenter(r, 0).y + 6, rb.spin, st.time, true);
   }
   for (const p of st.pops) {
     if (p.kind === "splat") {
       const k = 1 - p.life / 0.3;
-      ctx.fillStyle = `rgba(183,255,90,${1 - k})`;
+      ctx.fillStyle = `rgba(${p.color || "183,255,90"},${1 - k})`;
       for (let i = 0; i < 5; i++) {
         const a = i * 1.3;
         ctx.beginPath(); ctx.arc(p.x + Math.cos(a) * k * 16, p.y + Math.sin(a) * k * 16, 3, 0, Math.PI * 2); ctx.fill();

@@ -72,24 +72,124 @@ export function drawLeafPlant(ctx, x, y, s, t, hit) {
   ctx.restore();
 }
 
-// Mongo Pod: Mongo's face on a leafy seed pod that spits seeds.
-export function drawPodPlant(ctx, x, y, s, t, hit, firing) {
+// Brace Sprout: Mongo's face cradled by two curled leaves shaped like { }.
+export function drawBraceSprout(ctx, x, y, s, t, hit, firing) {
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
   stemAndPot(ctx, t);
-  ctx.translate(0, -4);
-  // leafy hood behind the head
-  leaf(ctx, -4, -6, 28, 10, -2.3, "#2f9e5a", "#1c6b3b");
-  leaf(ctx, -4, -6, 28, 10, -1.6, "#3fb86a", "#1c6b3b");
-  leaf(ctx, -4, -6, 26, 9, 2.4, "#2f9e5a", "#1c6b3b");
-  // pod snout
-  const puff = firing ? 1.25 : 1;
-  ctx.fillStyle = "#3fb86a";
-  roundRect(ctx, 12, 0, 22 * puff, 14, 7); ctx.fill();
-  ctx.fillStyle = "#1c6b3b";
-  ctx.beginPath(); ctx.ellipse(12 + 22 * puff, 7, 4, 6, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.translate(0, -6);
+  const open = firing ? 3 : 0;
+  ctx.strokeStyle = "#4fc24a"; ctx.lineWidth = 6; ctx.lineCap = "round";
+  ctx.shadowColor = "#b7ff5a"; ctx.shadowBlur = 6;
+  for (const dir of [-1, 1]) {
+    const bx = dir * (27 + open);
+    ctx.beginPath();
+    ctx.moveTo(bx + dir * 4, -24);
+    ctx.quadraticCurveTo(bx - dir * 4, -24, bx - dir * 3, -12);
+    ctx.quadraticCurveTo(bx - dir * 2, -2, bx - dir * 9, 0);
+    ctx.quadraticCurveTo(bx - dir * 2, 2, bx - dir * 3, 12);
+    ctx.quadraticCurveTo(bx - dir * 4, 24, bx + dir * 4, 24);
+    ctx.stroke();
+  }
+  ctx.shadowBlur = 0;
+  leaf(ctx, 0, -18, 16, 6, -1.9, "#5cbf4a", "#2f7a2a");
+  leaf(ctx, 0, -18, 16, 6, -1.2, "#7bd65a", "#2f7a2a");
   drawMongoFace(ctx, 0.95, 1.5, Math.sin(t * 1.1 + 2) > 0.97, hit);
   ctx.restore();
 }
+
+// Index Ivy: a coil of teal, frosty vines around Mongo, with a little # tag.
+export function drawIndexIvy(ctx, x, y, s, t, hit, firing) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  stemAndPot(ctx, t);
+  ctx.translate(0, -6);
+  ctx.strokeStyle = "#2a9d8f"; ctx.lineWidth = 3;
+  ctx.beginPath();
+  for (let i = 0; i <= 40; i++) {
+    const a = i / 40 * Math.PI * 3.2 + t * 0.6;
+    const r = 30 - i * 0.25;
+    const px = Math.cos(a) * r, py = Math.sin(a) * r * 0.9;
+    i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+  }
+  ctx.stroke();
+  for (let i = 0; i < 7; i++) {
+    const a = i / 7 * Math.PI * 2 + t * 0.6;
+    leaf(ctx, Math.cos(a) * 26, Math.sin(a) * 23, 13, 5, a + 1.2, i % 2 ? "#5ef2c8" : "#3cc9b0", "#1c6b5e");
+  }
+  drawMongoFace(ctx, 0.92, 1.5, Math.sin(t * 0.8 + 1) > 0.97, hit);
+  // index tag
+  ctx.fillStyle = firing ? "#ffffff" : "#c9fff5";
+  roundRect(ctx, 14, -34, 16, 14, 4); ctx.fill();
+  ctx.fillStyle = "#16605a"; ctx.font = "bold 11px monospace"; ctx.textAlign = "center";
+  ctx.fillText("#", 22, -23);
+  ctx.restore();
+}
+
+// Shard Shrub: a round bush with three glowing crystal shards on top.
+export function drawShardShrub(ctx, x, y, s, t, hit, firing) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.fillStyle = "rgba(0,0,0,.35)";
+  ctx.beginPath(); ctx.ellipse(0, 33, 26, 6, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#6b4a2c";
+  ctx.beginPath(); ctx.ellipse(0, 30, 18, 5, 0, 0, Math.PI * 2); ctx.fill();
+  // bush
+  for (const [bx, by, br, col] of [[-16, 12, 14, "#2f8f45"], [16, 12, 14, "#2f8f45"], [0, 16, 16, "#37a34f"], [-12, -6, 15, "#3fb35a"], [12, -6, 15, "#3fb35a"], [0, -14, 16, "#48c265"]]) {
+    ctx.fillStyle = hit ? "#ffffff" : col;
+    ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill();
+  }
+  // shards
+  const glow = firing ? 1 : 0.5 + Math.sin(t * 3) * 0.3;
+  ctx.shadowColor = "#ffc85a"; ctx.shadowBlur = 12 * glow;
+  for (const [sx, ang] of [[-14, -0.5], [0, 0], [14, 0.5]]) {
+    ctx.save(); ctx.translate(sx, -28); ctx.rotate(ang);
+    ctx.fillStyle = `rgba(255,${190 + 40 * glow},90,1)`;
+    ctx.beginPath(); ctx.moveTo(0, -14); ctx.lineTo(5, 0); ctx.lineTo(0, 6); ctx.lineTo(-5, 0); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  ctx.shadowBlur = 0;
+  ctx.translate(0, 4);
+  drawMongoFace(ctx, 0.85, 1, Math.sin(t * 1.3 + 4) > 0.97, hit);
+  ctx.restore();
+}
+
+// A JSON document projectile: a little card with { } on it.
+export function drawDoc(ctx, x, y, spin, rgb) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(spin) * 0.25);
+  ctx.shadowColor = `rgb(${rgb})`; ctx.shadowBlur = 10;
+  ctx.fillStyle = "#0f1f17";
+  roundRect(ctx, -12, -9, 24, 18, 4); ctx.fill();
+  ctx.strokeStyle = `rgb(${rgb})`; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = `rgb(${rgb})`; ctx.font = "bold 13px monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText("{}", 0, 1);
+  ctx.textBaseline = "alphabetic";
+  ctx.restore();
+}
+
+// The Rollback: a curled-up leafy log hiding in each burrow, marked with a rewind arrow.
+export function drawRollback(ctx, x, y, spin, t, rolling) {
+  ctx.save(); ctx.translate(x, y);
+  if (rolling) {
+    ctx.fillStyle = "rgba(0,0,0,.35)";
+    ctx.beginPath(); ctx.ellipse(0, 26, 24, 6, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.rotate(rolling ? spin : Math.sin(t * 2) * 0.08);
+  ctx.fillStyle = "#7a5230";
+  ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "#a8774a"; ctx.lineWidth = 2;
+  for (const r of [16, 10]) { ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke(); }
+  for (let i = 0; i < 6; i++) leaf(ctx, Math.cos(i) * 20, Math.sin(i) * 20, 12, 5, i, "#5cbf4a", "#2f7a2a");
+  ctx.restore();
+  // rewind glyph stays upright
+  const pulse = rolling ? 1 : 0.6 + Math.sin(t * 3) * 0.4;
+  ctx.save(); ctx.translate(x, y);
+  ctx.shadowColor = "#5ef2ff"; ctx.shadowBlur = 10 * pulse;
+  ctx.fillStyle = `rgba(94,242,255,${0.6 + 0.4 * pulse})`;
+  ctx.font = "bold 20px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText("\u21BA", 0, 1);
+  ctx.textBaseline = "alphabetic";
+  ctx.restore();
+}
+
 // A Muse: a fuzzy, hooded plush critter gone cyberpunk. Neon eyes, a
 // mischievous grin, an antenna, and stubby legs that waddle toward the Grove.
 function fuzz(ctx, cx, cy, rx, ry, spikes, depth) {
@@ -108,7 +208,7 @@ export function drawMuse(ctx, m) {
   const s = def.size;
   const walk = m.attacking ? 0 : Math.sin(m.phase * 6);
   const glitch = Math.random() < 0.03 ? (Math.random() - 0.5) * 6 : 0;
-  const fur = m.flash > 0 ? "#ffffff" : def.color;
+  const fur = m.flash > 0 ? "#ffffff" : m.slowed > 0 ? "#a9e8f0" : def.color;
   const furDark = def.dark;
   ctx.save();
   ctx.translate(m.x + glitch, m.y + 4);

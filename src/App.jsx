@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { createState, musesLeft, update } from "./game/engine.js";
+import { createState, musesLeft, update, cellAt, plant, recall } from "./game/engine.js";
+import { clientToBoard } from "./game/geometry.js";
+import { drawPlant } from "./game/render.js";
+import { PLANTS } from "./game/config.js";
 import GameCanvas from "./components/GameCanvas.jsx";
 import Hud from "./components/Hud.jsx";
 import Overlay from "./components/Overlay.jsx";
@@ -27,6 +30,85 @@ export default function App() {
   const toggleMute = () => { setMuted(!isMuted()); setMutedState(isMuted()); };
 
   const onTick = useCallback(() => setSnap(snapshot(stateRef.current)), []);
+
+  // ---- Drag and drop from the cards ----
+  // Press a card and drag straight onto a tile; or tap a card, then tap a tile.
+  const canvasRef = useRef(null);
+  const pointerRef = useRef(null); // latest pointer position (client coords)
+  const ghostRef = useRef(null);
+  const drag = useRef(null);
+  const selectedRef = useRef(null);
+  selectedRef.current = selected;
+
+  const moveGhost = (x, y) => {
+    const g = ghostRef.current;
+    if (!g) return;
+    g.style.transform = `translate(${x - 40}px, ${y - 44}px)`;
+    // Over the board, the snapped preview in the tile takes over.
+    const b = clientToBoard(canvasRef.current, { x, y });
+    g.style.opacity = b && cellAt(b.x, b.y) ? "0" : "0.9";
+  };
+
+  const onPick = (e, key) => {
+    if (e.button === 2) return;
+    e.preventDefault();
+    unlock();
+    drag.current = { key, x: e.clientX, y: e.clientY, moved: false, wasSelected: selectedRef.current === key };
+    pointerRef.current = { x: e.clientX, y: e.clientY };
+    setSelected(key);
+    const g = ghostRef.current;
+    if (g) {
+      const ctx = g.getContext("2d");
+      ctx.clearRect(0, 0, g.width, g.height);
+      if (PLANTS[key]) drawPlant(ctx, key, 40, 48, 1, 0);
+      else { ctx.font = "40px sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#ffb0c8"; ctx.fillText("↩", 40, 58); }
+      g.style.display = "none";
+    }
+  };
+
+  useEffect(() => {
+    const onMove = (e) => {
+      pointerRef.current = { x: e.clientX, y: e.clientY };
+      const d = drag.current;
+      if (!d) return;
+      if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6) {
+        d.moved = true;
+        if (ghostRef.current) ghostRef.current.style.display = "block";
+      }
+      if (d.moved) moveGhost(e.clientX, e.clientY);
+    };
+    const onUp = (e) => {
+      const d = drag.current;
+      if (!d) return;
+      drag.current = null;
+      if (ghostRef.current) ghostRef.current.style.display = "none";
+      if (!d.moved) {
+        // A tap on a card: toggle it, then tap a tile to place.
+        if (d.wasSelected) setSelected(null);
+        return;
+      }
+      const b = clientToBoard(canvasRef.current, { x: e.clientX, y: e.clientY });
+      const cell = b && cellAt(b.x, b.y);
+      const st = stateRef.current;
+      if (cell) {
+        if (d.key === "recall") recall(st, cell.r, cell.c);
+        else plant(st, d.key, cell.r, cell.c);
+      }
+      setSelected(null);
+      onTick();
+    };
+    const onLeave = () => { if (!drag.current) pointerRef.current = null; };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+    document.addEventListener("pointerleave", onLeave);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      document.removeEventListener("pointerleave", onLeave);
+    };
+  }, [onTick]);
   const restart = () => {
     stateRef.current = createState();
     setSelected(null);
@@ -61,13 +143,15 @@ export default function App() {
     <main>
       <header>
         <h1><span className="mongo">MONGO</span> vs <span className="muse">MUSE</span></h1>
-        <p>Pick a Mongo plant, tap a tile to plant it, tap the glowing dew drops. Don&apos;t let the Muses reach the Grove!</p>
+        <p>Drag a Mongo plant onto a tile (or tap a card, then a tile), and tap the glowing dew drops. Don&apos;t let the Muses reach the Grove!</p>
       </header>
       <div className="game">
-        <Hud snap={snap} selected={selected} setSelected={setSelected} />
+        <Hud snap={snap} selected={selected} onPick={onPick} />
         <div className="board-wrap">
           <GameCanvas
             stateRef={stateRef}
+            canvasRef={canvasRef}
+            pointerRef={pointerRef}
             selected={selected}
             setSelected={setSelected}
             paused={paused}
@@ -83,6 +167,7 @@ export default function App() {
           <button onClick={toggleMute} aria-pressed={muted}>{muted ? "🔇 Sound off" : "🔊 Sound on"}</button>
         </div>
       </div>
+      <canvas ref={ghostRef} className="ghost" width={80} height={88} />
       <footer>Keys: 1 and 2 pick plants, Esc cancels, Space pauses, M mutes. Right-click or Recall removes a plant for half its dew back.</footer>
     </main>
   );

@@ -39,6 +39,9 @@ button:disabled { opacity: .5; cursor: default; }
   display: flex; align-items: center; gap: 4px; padding: 6px 10px 6px 4px;
   background: #1b1545; border: 1.5px solid #6d4bff88; border-radius: 12px;
 }
+.card { touch-action: none; user-select: none; -webkit-user-select: none; }
+.card canvas { pointer-events: none; }
+.ghost { position: fixed; left: 0; top: 0; pointer-events: none; display: none; z-index: 10; filter: drop-shadow(0 6px 10px rgba(0,0,0,.5)); }
 .card.selected { border: 3px solid #ffe75e; background: #3d2f8f; }
 .card.poor { opacity: .45; }
 .card-text { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.2; }
@@ -58,7 +61,7 @@ button:disabled { opacity: .5; cursor: default; }
 canvas.board {
   display: block; width: 100%; height: auto;
   border-radius: 0 0 14px 14px; box-shadow: 0 0 30px #6d4bff55;
-  touch-action: manipulation; user-select: none;
+  touch-action: none; user-select: none;
 }
 .overlay {
   position: absolute; inset: 0; border-radius: 0 0 14px 14px;

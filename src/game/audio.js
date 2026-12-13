@@ -33,12 +33,21 @@ let shuffle = localStorage.getItem("mvm-shuffle") === "1";
 // ---- Song editor hooks ----
 export function editorPlay(track) {
   unlock();
+  if (!ac) return;
+  // The studio always plays out loud, even if the game was muted.
+  master.gain.cancelScheduledValues(ac.currentTime);
+  master.gain.setTargetAtTime(0.8, ac.currentTime, 0.02);
+  if (!musicOn) startMusic();
   editorTrack = track;
   step = 0;
   if (ac) { fadeOutTrack(); nextTime = ac.currentTime + 0.05; }
 }
 export function editorUpdate(track) { if (editorTrack) editorTrack = track; }
-export function editorStop() { editorTrack = null; stopMusic(); }
+export function editorStop() {
+  editorTrack = null;
+  stopMusic();
+  if (ac && muted) master.gain.setTargetAtTime(0, ac.currentTime, 0.05);
+}
 export function editorPlaying() { return !!editorTrack && musicOn; }
 // The step being heard right now (scheduling runs slightly ahead).
 export function playheadStep() {
@@ -167,9 +176,47 @@ function kick(t, vol = 0.9) {
   padBus.gain.setValueAtTime(0.15, t);
   padBus.gain.linearRampToValueAtTime(1, t + stepLen() * 3);
 }
-function snare(t, vol = 0.5) {
-  noise(trackBus, t, 0.16, { vol, freq: 2200, q: 0.7 });
-  tone(trackBus, 220, t, 0.08, { type: "triangle", vol: vol * 0.6, slideTo: 140 });
+function snare(t, vol = 0.5, pitch = 1) {
+  noise(trackBus, t, 0.16, { vol, freq: 2200 * pitch, q: 0.7 });
+  tone(trackBus, 220 * pitch, t, 0.08, { type: "triangle", vol: vol * 0.6, slideTo: 140 * pitch });
+}
+
+// Reese bass: two detuned saws plus a sine sub, squelched by a filter and driven hard.
+let bassCurve = null;
+function reese(freq, t, dur) {
+  if (!bassCurve) bassCurve = crushCurve(4);
+  const g = ac.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.32, t + 0.006);
+  g.gain.setValueAtTime(0.32, t + dur * 0.8);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  const f = ac.createBiquadFilter();
+  f.type = "lowpass"; f.Q.value = 5;
+  f.frequency.setValueAtTime(1400, t);
+  f.frequency.exponentialRampToValueAtTime(260, t + Math.min(dur, 0.25));
+  const sh = ac.createWaveShaper(); sh.curve = bassCurve;
+  const pre = ac.createGain(); pre.gain.value = 0.5;
+  for (const det of [-16, 16]) {
+    const o = ac.createOscillator(); o.type = "sawtooth"; o.frequency.value = freq; o.detune.value = det;
+    o.connect(pre); o.start(t); o.stop(t + dur + 0.02);
+  }
+  pre.connect(f); f.connect(sh); sh.connect(g);
+  const sub = ac.createOscillator(); sub.type = "sine"; sub.frequency.value = freq;
+  const sg = ac.createGain(); sg.gain.value = 0.9;
+  sub.connect(sg); sg.connect(g); sub.start(t); sub.stop(t + dur + 0.02);
+  g.connect(trackBus);
+}
+
+// Play the track's bass line (if it has one) on this step, in every section.
+function bassStep(T, barNo, s, root, t, STEP) {
+  if (!T.bass) return false;
+  const col = (barNo % 2) * 16 + s;
+  const v = T.bass[col];
+  if (v === null || v === undefined) return true;
+  let len = 1;
+  while (len < 4 && (T.bass[(col + len) % 32] === null || T.bass[(col + len) % 32] === undefined)) len++;
+  reese(midi(root - 12 + v), t, STEP * len * 0.95);
+  return true;
 }
 function hat(t, vol = 0.12) { noise(trackBus, t, 0.03, { vol, freq: 9500, q: 2 }); }
 
@@ -220,6 +267,37 @@ function scheduleStep(i, t) {
   const root = ROOTS[chordIdx];
   const shape = SHAPES[chordIdx];
   const lastBarOfPhrase = chordIdx === 3;
+  const hasBass = bassStep(T, barNo, s, root, t, STEP);
+
+  if (section === "breakcore") {
+    // frantic chopped breaks: the pattern gets cut up, rolled and re-pitched
+    const pattern = barNo % 2 ? BREAK_B : BREAK_A;
+    const hit = pattern[s];
+    const edit = (barNo * 7 + s * 13) % 11; // deterministic "random" edits
+    const lastBar = chordIdx === 3;
+    if (s === 0) noise(trackBus, t, 0.5, { vol: 0.18, freq: 7000, q: 0.4 }); // crash
+    if (lastBar && s >= 8) {
+      // accelerating 32nd/64th snare roll that pitches up into the next phrase
+      const n = s >= 12 ? 4 : 2;
+      for (let k = 0; k < n; k++) snare(t + (STEP / n) * k, 0.22 + (s - 8) * 0.04, 1 + (s - 8) * 0.08);
+    } else if (edit === 3) {
+      snare(t, 0.35); snare(t + STEP / 2, 0.3, 1.3); // 32nd stutter
+    } else if (edit === 7 && hit !== "k") {
+      snare(t, 0.4, 0.7); // pitched-down chop
+    } else {
+      if (hit === "k") kick(t);
+      else if (hit === "s") snare(t, 0.5, s % 8 === 4 ? 1 : 1.15);
+      else if (hit === "g") snare(t, 0.2, 1.4);
+      else if (edit === 5) kick(t, 0.6);
+    }
+    hat(t, s % 2 ? 0.08 : 0.13);
+    if (s === 14 && chordIdx === 1) noise(trackBus, t, STEP * 2, { vol: 0.25, freq: 300, q: 1, sweepTo: 8000 }); // reverse swell
+    // dotted supersaw stabs
+    if (s === 0 || s === 3 || s === 6 || s === 10) supersaw(root, shape, t, STEP * 1.2, 0.02);
+    const h = HOOK[(barNo % 2) * 16 + s];
+    if (h >= 0 && s % 2 === 0) tone(trackBus, midi(root + 24 + shape[h]), t, STEP * 0.6, { type: "square", vol: 0.05 });
+    return;
+  }
 
   if (section === "break") {
     // half-time breakdown: filtered chords, sparse drums, riser into the drop
@@ -254,8 +332,8 @@ function scheduleStep(i, t) {
     if (s === 8) tone(trackBus, midi(root + 41), t, STEP * 8, { type: "sawtooth", vol: 0.05, slideTo: midi(root + 36), cutoff: 2500 });
   }
 
-  // sub bass: one long gliding note per half bar
-  if (s === 0 || s === 8) {
+  // sub bass: one long gliding note per half bar (when the track has no bass line)
+  if (!hasBass && (s === 0 || s === 8)) {
     tone(trackBus, midi(root - 12 + (s === 8 ? 7 : 0)), t, STEP * 7, { type: "sine", vol: 0.55, slideTo: midi(root - 12 + (s === 8 ? 0 : 0)) });
   }
 
@@ -370,4 +448,9 @@ export function restartMusic() {
   surge = false;
   step = 0;
   if (ac) startMusic();
+}
+
+// Debug helper for the console: window.__mvmAudio()
+if (typeof window !== "undefined") {
+  window.__mvmAudio = () => ({ state: ac?.state, master: master?.gain.value, musicOn, muted, track: (editorTrack || TRACKS[current]).name, step });
 }

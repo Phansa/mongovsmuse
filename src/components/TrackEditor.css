@@ -17,6 +17,7 @@
 .songmap .bar.sec-drop { background: #6d2bd9; }
 .songmap .bar.sec-chop { background: #c2337a; }
 .songmap .bar.sec-break { background: #1f5f7a; }
+.songmap .bar.sec-breakcore { background: linear-gradient(135deg, #ff4d6d, #b5179e); }
 .songmap .bar.now { outline: 3px solid #ffe75e; opacity: 1; }
 .songmap .sec { font-weight: bold; text-transform: uppercase; font-size: 10px; }
 .songmap .chord { font-size: 15px; font-weight: bold; }
@@ -36,3 +37,20 @@
 .cell.now { box-shadow: inset 0 0 0 2px #ffe75e; }
 .editor textarea { width: 100%; background: #0b0920; color: #b6ffd0; border: 1px solid #2c2466; border-radius: 8px; font: 12px monospace; padding: 8px; }
 @media (max-width: 800px) { .editor .cols { grid-template-columns: 1fr; } }
+
+.hero { text-align: left; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 18px 20px; margin-bottom: 14px;
+  border-radius: 16px; background: radial-gradient(ellipse at top left, #3d2f8f 0%, #120e2e 70%); border: 1px solid #2c2466; }
+.hero .kicker { font-weight: bold; letter-spacing: 2px; font-size: 13px; }
+.hero .kicker .mongo { color: #8be05a; } .hero .kicker .muse { color: #c77dff; }
+.hero h1 { font-size: 38px; margin: 2px 0 6px; background: linear-gradient(90deg, #8be05a, #5ef2ff, #c77dff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hero p { margin: 0; opacity: .8; max-width: 620px; }
+.hero .back { white-space: nowrap; }
+.editor button:not(.cell) { font-family: inherit; color: #fff; cursor: pointer; background: #2a2160; border: 1px solid #6d4bff; border-radius: 8px; padding: 6px 12px; font-size: 14px; }
+.editor button:not(.cell):hover { background: #3a2f80; }
+.editor button.play { font-size: 16px; font-weight: bold; padding: 8px 20px; background: #24502f; border-color: #8be05a; }
+.editor button.play.on { background: #6a1a3a; border-color: #ff5fa2; }
+.editor button.small { font-size: 12px; padding: 3px 8px; margin-top: 6px; opacity: .8; }
+.cell.basscell.on { background: #ff5fa2; }
+.grid.bassgrid { min-width: 900px; }
+.grid.bassgrid .cell { height: 20px; }
+@media (max-width: 700px) { .hero { flex-direction: column; } .hero h1 { font-size: 30px; } }

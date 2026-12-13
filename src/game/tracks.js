@@ -3,7 +3,8 @@
 // Tracks are data for one shared breakcore-style sequencer. All written for this game.
 // roots: 4-bar chord roots (MIDI); shapes: chord intervals; sections cycle every 4 bars;
 // breaks: 16-step drum patterns (k kick, s snare, g ghost, . rest);
-// hook: 2-bar 16th-note melody as chord-tone indexes (-1 rest); vocals: formant "ah/oh" chops.
+// hook: 2-bar 16th-note melody as chord-tone indexes (-1 rest); vocals: formant "ah/oh" chops;
+// bass (optional): 2-bar line in semitones from each chord root (null rest), plays in every section.
 export const DEFAULT_TRACKS = [
   {
     name: "Grove Overdrive", bpm: 172, vocals: false,
@@ -15,13 +16,16 @@ export const DEFAULT_TRACKS = [
            2, -1, 1, 2, -1, 0, 1, -1, 3, 3, -1, 2, 1, -1, 0, -1],
   },
   {
-    name: "Web Scale", bpm: 176, vocals: true,
+    name: "Web Scale", bpm: 180, vocals: true,
     roots: [44, 49, 46, 51], // G#m C# A#m D#
     shapes: [[0, 3, 7, 12], [0, 4, 7, 11], [0, 3, 7, 10], [0, 4, 7, 12]],
-    sections: ["chop", "drop", "drop", "break"],
+    sections: ["breakcore", "drop", "chop", "drop"],
     breaks: ["k.s..ks.k.s.gks.", "k..k.s.kk..ks.g."],
     hook: [0, 1, 2, -1, 2, -1, 3, 2, 1, -1, 0, -1, 2, 2, -1, 3,
            3, -1, 2, -1, 1, 2, -1, 0, 0, 1, 2, 3, -1, 3, -1, -1],
+    // Driving minor-pentatonic reese bass, semitones from each chord's root (null = rest).
+    bass: [0, null, 0, 12, null, 0, 10, null, 7, null, 0, null, 3, 5, 7, null,
+           0, 0, null, 12, 10, null, 7, null, 5, null, 3, null, 0, -2, -5, null],
   },
   {
     name: "Shard Storm", bpm: 168, vocals: true,

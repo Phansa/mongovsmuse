@@ -13,18 +13,40 @@ const SHAPES = {
 const shapeName = (sh) => Object.keys(SHAPES).find((k) => SHAPES[k].join() === sh.join()) || sh.join(",");
 const chordLabel = (root, sh) => NOTE_NAMES[root % 12] + (sh[1] === 3 ? "m" : "");
 const SECTION_INFO = {
+  breakcore: "Frantic chopped breaks: stutters, pitched snare edits, rolls, dotted stabs",
   drop: "Full band: breakbeat, pumping supersaws, the hook",
   chop: "Stutter chops (vocal 'ah/oh' chops if vocals are on)",
   break: "Breakdown: half-time drums, pad, riser on the last bar",
 };
 const DRUMS = [["k", "Kick"], ["s", "Snare"], ["g", "Ghost"]];
+// Bass rows: semitones above each chord's root (minor-pentatonic friendly).
+const BASS_ROWS = [[12, "Root +8va"], [10, "♭7"], [7, "5th"], [5, "4th"], [3, "♭3"], [0, "Root"], [-2, "♭7 low"], [-5, "5th low"]];
+const DEFAULT_BASS = [0, null, 0, 12, null, 0, 10, null, 7, null, 0, null, 3, 5, 7, null,
+  0, 0, null, 12, 10, null, 7, null, 5, null, 3, null, 0, -2, -5, null];
+
+// Share links carry a whole track in the URL hash.
+const encode = (t) => btoa(unescape(encodeURIComponent(JSON.stringify(t)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+function decode(str) {
+  try {
+    const b = str.replace(/-/g, "+").replace(/_/g, "/");
+    return JSON.parse(decodeURIComponent(escape(atob(b))));
+  } catch { return null; }
+}
+function sharedTrack() {
+  const m = location.hash.match(/t=([^&]+)/);
+  return m ? decode(m[1]) : null;
+}
 
 function clone(t) { return JSON.parse(JSON.stringify(t)); }
 
 export default function TrackEditor() {
   const tracks = trackList();
-  const [idx, setIdx] = useState(() => Math.max(0, tracks.findIndex((t) => t.name === "Web Scale")));
-  const [track, setTrack] = useState(() => clone(tracks[idx]));
+  const shared = sharedTrack();
+  const [idx, setIdx] = useState(() => {
+    const want = shared?.name || "Web Scale";
+    return Math.max(0, tracks.findIndex((t) => t.name === want));
+  });
+  const [track, setTrack] = useState(() => (shared && shared.roots ? { ...clone(tracks[idx]), ...shared } : clone(tracks[idx])));
   const [playing, setPlaying] = useState(false);
   const [head, setHead] = useState(-1);
   const [msg, setMsg] = useState("");
@@ -39,6 +61,17 @@ export default function TrackEditor() {
     return () => cancelAnimationFrame(id);
   }, [playing]);
   useEffect(() => () => editorStop(), []);
+  // Space toggles play
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === " " && !["INPUT", "SELECT", "TEXTAREA"].includes(e.target.tagName)) {
+        e.preventDefault();
+        document.getElementById("playbtn")?.click();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const edit = (fn) => setTrack((t) => { const n = clone(t); fn(n); return n; });
   const pickTrack = (i) => { setIdx(i); const t = clone(tracks[i]); setTrack(t); if (playing) editorPlay(t); };
@@ -50,19 +83,29 @@ export default function TrackEditor() {
   const s16 = head >= 0 ? head % 16 : -1;
   const hookCol = head >= 0 ? (Math.floor(head / 16) % 2) * 16 + (head % 16) : -1;
   const json = JSON.stringify(track, null, 2);
+  const share = () => {
+    const url = `${location.origin}${location.pathname}?editor#t=${encode(track)}`;
+    navigator.clipboard?.writeText(url);
+    history.replaceState(null, "", url);
+    flash("Share link copied. Anyone who opens it hears your version.");
+  };
 
   return (
     <div className="editor">
-      <header>
-        <h1>🎛 Song editor</h1>
-        <a href="./">← Back to the game</a>
+      <header className="hero">
+        <div>
+          <div className="kicker"><span className="mongo">MONGO</span> vs <span className="muse">MUSE</span></div>
+          <h1>Song Studio</h1>
+          <p>Every song in the game is built live in your browser from this chart. Change anything and hear it instantly.</p>
+        </div>
+        <a className="back" href="./">← Back to the game</a>
       </header>
 
       <div className="row toolbar">
         <select value={idx} onChange={(e) => pickTrack(+e.target.value)}>
           {tracks.map((t, i) => <option key={t.name} value={i}>{t.name}</option>)}
         </select>
-        {playing ? <button onClick={stop}>■ Stop</button> : <button onClick={play}>▶ Play (loops)</button>}
+        <button id="playbtn" className={`play${playing ? " on" : ""}`} onClick={playing ? stop : play}>{playing ? "■ Stop" : "▶ Play"}</button>
         <label>BPM <input type="number" min="100" max="240" value={track.bpm}
           onChange={(e) => edit((t) => { t.bpm = Math.max(60, Math.min(260, +e.target.value || 170)); })} /></label>
         <label><input type="checkbox" checked={track.vocals} onChange={(e) => edit((t) => { t.vocals = e.target.checked; })} /> Vocal chops</label>
@@ -72,11 +115,12 @@ export default function TrackEditor() {
           const d = clone(DEFAULT_TRACKS.find((t) => t.name === track.name));
           setTrack(d); flash("Reset to the original.");
         }}>↺ Reset</button>
+        <button onClick={share}>🔗 Share link</button>
         <button onClick={() => { navigator.clipboard?.writeText(json); flash("JSON copied. Paste it over this track in src/game/tracks.js."); }}>📋 Copy JSON</button>
         {msg && <span className="msg">{msg}</span>}
       </div>
 
-      <h2>Song map <small>16 bars, then it repeats. Each block of 4 bars plays one section over the 4-chord progression.</small></h2>
+      <h2>Song map <small>16 bars, then it loops. Each block of 4 bars plays one section over the 4-chord progression. Hover a block for what it does.</small></h2>
       <div className="songmap">
         {Array.from({ length: 16 }, (_, b) => {
           const sec = track.sections[Math.floor(b / 4)];
@@ -139,6 +183,25 @@ export default function TrackEditor() {
           </div>
         </div>
       ))}
+
+      <h2>Bass line <small>Two bars, plays through every section. Rows are intervals above the current chord's root; each note holds until the next one (up to a beat).</small></h2>
+      {track.bass ? (
+        <div className="grid-wrap">
+          <div className="grid bassgrid" style={{ gridTemplateColumns: `70px repeat(32, 1fr)` }}>
+            {BASS_ROWS.map(([iv, label]) => [
+              <div key={"b" + iv} className="rowlbl">{label}</div>,
+              ...track.bass.map((v, ci) => (
+                <button key={iv + "-" + ci}
+                  className={`cell basscell${v === iv ? " on" : ""}${ci % 4 === 0 ? " beat" : ""}${ci === 16 ? " barline" : ""}${hookCol === ci ? " now" : ""}`}
+                  onClick={() => edit((t) => { t.bass[ci] = t.bass[ci] === iv ? null : iv; })} />
+              )),
+            ])}
+          </div>
+          <button className="small" onClick={() => edit((t) => { delete t.bass; })}>Remove bass line</button>
+        </div>
+      ) : (
+        <button onClick={() => edit((t) => { t.bass = [...DEFAULT_BASS]; })}>＋ Add a bass line</button>
+      )}
 
       <h2>Hook <small>Two bars of 16th notes. Rows are the notes of the current chord (4 = highest). Played two octaves up in "drop" sections.</small></h2>
       <div className="grid-wrap">

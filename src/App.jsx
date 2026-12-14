@@ -507,6 +507,7 @@ export default function App() {
             <Overlay status={snap.status} paused={paused} onRestart={restart} onResume={() => setPaused(false)} stats={snap.stats} time={snap.time} stars={stars} />
           ))}
         </div>
+        {mode === "magenta" && <MagentaPanel orders={orders} setOrders={setOrders} log={mgLog} addLog={addLog} />}
         <div className="controls">
           <button onClick={() => setPaused((p) => !p)} disabled={snap.status !== "playing" || intro !== null}>
             {paused ? "Resume" : "Pause"}
@@ -530,7 +531,6 @@ export default function App() {
           <button onClick={skipTrack} title="Next track (N)">⏭ Next track</button>
           <button onClick={toggleShuffle} aria-pressed={shuffle} className={shuffle ? "on" : ""}>🔀 Shuffle {shuffle ? "on" : "off"}</button>
         </div>
-        {mode === "magenta" && <MagentaPanel orders={orders} setOrders={setOrders} log={mgLog} addLog={addLog} />}
       </div>
       <SideCharacter who="muse" quote="Muse is enterprise scale" line={lines.muse} />
       </div>

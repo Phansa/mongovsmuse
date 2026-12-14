@@ -390,26 +390,23 @@ button.on { border-color: #8be05a; background: #24502f; }
 .banner.boss.warn { animation: bosswarn .4s ease-in-out infinite alternate; }
 @keyframes bosswarn { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.06); } }
 
-/* Magenta mode */
-.magenta-panel { margin: 8px auto 0; max-width: 960px; padding: 10px 12px; border-radius: 12px; background: rgba(60, 10, 60, .55); border: 2px solid #ff5fd2; text-align: left; }
-.mg-head { font-weight: bold; color: #ff9fe8; margin-bottom: 6px; }
-.mg-groups { display: flex; flex-wrap: wrap; gap: 6px 14px; }
-.mg-group { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
-.mg-title { font-size: 12px; opacity: .8; margin-right: 2px; }
-.mg-group button { font-size: 12px; padding: 4px 9px; }
+/* Magenta mode: the gardener's orders sit right under the board */
+.magenta-panel { margin-top: 8px; width: 100%; box-sizing: border-box; padding: 8px 12px 10px; border-radius: 12px; background: rgba(60, 10, 60, .55); border: 2px solid #ff5fd2; text-align: left; }
+.mg-head { font-weight: bold; color: #ff9fe8; margin-bottom: 6px; font-size: 14px; }
+.mg-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 6px 14px; }
+.mg-group { display: flex; align-items: center; gap: 4px; }
+.mg-title { font-size: 12px; opacity: .8; width: 82px; flex: none; }
+.mg-group button { flex: 1; font-size: 12px; padding: 5px 6px; white-space: nowrap; }
 .mg-group button.on { background: #ff5fd2; color: #200018; border-color: #ff9fe8; }
 .mg-order { display: flex; gap: 6px; margin-top: 8px; }
 .mg-order input { flex: 1; min-width: 0; padding: 7px 10px; border-radius: 8px; border: 1px solid #ff9fe8; background: rgba(10, 4, 20, .8); color: #fff; font-size: 14px; }
-.mg-log { margin-top: 6px; font-size: 13px; line-height: 1.4; color: #f6dcff; min-height: 2.8em; }
-@media (max-width: 760px) { .magenta-panel { margin: 6px 4px 0; } .mg-order input { font-size: 16px; } }
-
-/* Root Access power-up */
-.root-access { flex-direction: column; justify-content: center; padding: 4px 12px; min-width: 84px; opacity: .55; }
-.root-access .ra-icon { font-size: 24px; line-height: 1; filter: grayscale(1); }
-.root-access .ra-state { font-size: 11px; color: #cfe8ff; }
-.root-access.ready { opacity: 1; border-color: #dff6ff; box-shadow: 0 0 16px #9fe8ffaa, inset 0 0 12px #9fe8ff55; animation: raPulse 1s ease-in-out infinite alternate; cursor: pointer; }
-.root-access.ready .ra-icon { filter: none; }
-.root-access.ready .ra-state { color: #fff47a; font-weight: bold; }
-.root-access.used { opacity: .35; }
-@keyframes raPulse { from { box-shadow: 0 0 8px #9fe8ff88; } to { box-shadow: 0 0 22px #e6f9ff, inset 0 0 14px #9fe8ff66; } }
-@media (max-width: 760px), (max-height: 520px) { .root-access { min-width: 0; padding: 3px 4px; } .root-access .name { font-size: 10px; } .root-access .ra-icon { font-size: 18px; } }
+.mg-log { margin-top: 6px; font-size: 13px; line-height: 1.4; color: #f6dcff; min-height: 2.8em; max-height: 5.6em; overflow: hidden; }
+@media (max-width: 760px), (max-height: 520px) {
+  .magenta-panel { margin-top: 6px; padding: 6px 8px; }
+  .mg-head { font-size: 12px; margin-bottom: 4px; }
+  .mg-groups { grid-template-columns: 1fr; gap: 4px; }
+  .mg-title { width: 64px; font-size: 11px; }
+  .mg-group button { font-size: 11px; padding: 5px 2px; }
+  .mg-order input { font-size: 16px; padding: 6px 8px; }
+  .mg-log { font-size: 12px; }
+}

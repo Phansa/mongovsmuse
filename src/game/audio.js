@@ -63,6 +63,7 @@ export function audition(kind, value, root = 45) {
   else if (kind === "s") snare(t);
   else if (kind === "g") snare(t, 0.25, 1.4);
   else if (kind === "bass") reese(midi(root - 12 + value), t, 0.3);
+  else if (kind === "vox") vox(midi(root + 12 + value.semis), t, 0.3, value.v, 0.14);
   else if (kind === "hook") tone(P.lead, midi(root + 24 + value), t, 0.25, { type: "square", vol: 0.1 });
   if (!musicOn && muted) master.gain.setTargetAtTime(0, ac.currentTime + 0.5, 0.1);
 }
@@ -259,6 +260,20 @@ function bassStep(T, barNo, s, root, t, STEP) {
   reese(midi(root - 12 + v), t, STEP * len * 0.95);
   return true;
 }
+
+// Play the track's written vocal line (if it has one). Each note is
+// { n: chord note 0-3, v: vowel, o: octave shift (optional) }.
+function voxStep(T, barNo, s, root, shape, t, STEP) {
+  if (!T.vox) return false;
+  if (T.vocals === false) return true;
+  const col = (barNo % 2) * 16 + s;
+  const note = T.vox[col];
+  if (!note) return true;
+  let len = 1;
+  while (len < 4 && !T.vox[(col + len) % 32]) len++;
+  vox(midi(root + 12 + 12 * (note.o || 0) + shape[note.n]), t, STEP * len * 0.9, note.v || "ah", 0.13);
+  return true;
+}
 function hat(t, vol = 0.12) { noise(P.hats, t, 0.03, { vol, freq: 9500, q: 2 }); }
 
 function supersaw(rootMidi, shape, t, dur, vol) {
@@ -311,6 +326,8 @@ function scheduleStep(i, t) {
   const shape = SHAPES[chordIdx];
   const lastBarOfPhrase = chordIdx === 3;
   const hasBass = bassStep(T, barNo, s, root, t, STEP);
+  const hasVox = section !== "break" && voxStep(T, barNo, s, root, shape, t, STEP);
+  const autoVox = T.vocals && !T.vox; // tracks without a written vocal line get automatic chops
 
   if (section === "breakcore") {
     // frantic chopped breaks: the pattern gets cut up, rolled and re-pitched
@@ -388,13 +405,14 @@ function scheduleStep(i, t) {
     const h = HOOK[(barNo % 2) * 16 + s];
     if (h >= 0) tone(P.lead, midi(root + 24 + shape[h]), t, STEP * 0.9, { type: "square", vol: 0.07 });
     // vocal stab on the downbeat of every other bar
-    if (T.vocals && s === 0 && barNo % 2 === 0) vox(midi(root + 12 + shape[2]), t, STEP * 3, barNo % 4 ? "oh" : "ah", 0.11);
+    if (autoVox && s === 0 && barNo % 2 === 0) vox(midi(root + 12 + shape[2]), t, STEP * 3, barNo % 4 ? "oh" : "ah", 0.11);
   } else if (section === "chop") {
     // stuttering vocal-like chops: rapid retriggers that jump pitch up
     if (s % 4 === 0) supersaw(root, shape, t, STEP * 2, 0.014);
     const n = shape[(s * 3) % shape.length];
     const up = s >= 8 ? 12 : 0;
     if (T.vocals) {
+      if (hasVox) return;
       // stuttered "ah / oh" chops that jump up at the end of the bar
       if (s % 2 === 0) {
         const stut = s >= 12 ? 0.5 : 1;

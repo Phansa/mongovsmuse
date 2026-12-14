@@ -19,6 +19,8 @@ const SECTION_INFO = {
   break: "Breakdown: half-time drums, pad, riser on the last bar",
 };
 const DRUMS = [["k", "Kick"], ["s", "Snare"], ["g", "Ghost"]];
+const VOWELS = ["ah", "oh", "ee", "oo"];
+const DEFAULT_VOX = Array.from({ length: 32 }, (_, i) => (i % 8 === 0 ? { n: 2, v: VOWELS[(i / 8) % 4] } : null));
 const PART_LABELS = {
   kick: "Kick", snare: "Snare", hats: "Hi-hats", bass: "Bass", chords: "Chords (supersaw)",
   lead: "Lead / hook", vocals: "Vocal chops", fx: "FX (risers, crashes)",
@@ -66,6 +68,8 @@ export default function TrackEditor() {
   });
   const [savedName, setSavedName] = useState(null); // name this custom track was last saved under
   const [focus, setFocus] = useState(null); // null = whole song, or section 0-3
+  const [vowel, setVowel] = useState("ah");
+  const [octUp, setOctUp] = useState(false);
   useEffect(() => { editorSetLoop(focus); }, [focus]);
   const [playing, setPlaying] = useState(false);
   const [head, setHead] = useState(-1);
@@ -287,6 +291,38 @@ export default function TrackEditor() {
         </div>
       ) : (
         <button onClick={() => edit((t) => { t.bass = [...DEFAULT_BASS]; })}>＋ Add a bass line</button>
+      )}
+
+      <h2>Vocal chops <small>Two bars of synthesized "ah / oh / ee / oo" chops (no real voices). Pick a vowel, then click a cell; click again to remove. Rows are notes of the current chord. Plays in every section except breakdowns.</small></h2>
+      {track.vox ? (
+        <div className="grid-wrap">
+          <div className="row vowelbar">
+            <span className="lbl">Vowel</span>
+            {VOWELS.map((v) => (
+              <button key={v} className={`seg${vowel === v ? " on" : ""}`} onClick={() => { setVowel(v); audition("vox", { semis: track.shapes[0][2], v }, track.roots[0]); }}>{v}</button>
+            ))}
+            <label className="oct"><input type="checkbox" checked={octUp} onChange={(e) => setOctUp(e.target.checked)} /> octave up</label>
+            {!track.vocals && <span className="hint">Vocal chops are switched off for this song: tick "Vocal chops" above to hear them.</span>}
+          </div>
+          <div className="grid voxgrid" style={{ gridTemplateColumns: `70px repeat(32, 1fr)` }}>
+            {[3, 2, 1, 0].map((tone) => [
+              <div key={"v" + tone} className="rowlbl">Note {tone + 1}</div>,
+              ...track.vox.map((nv, ci) => (
+                <button key={tone + "-" + ci}
+                  className={`cell voxcell${nv && nv.n === tone ? " on" : ""}${nv && nv.n === tone && nv.o ? " up" : ""}${ci % 4 === 0 ? " beat" : ""}${ci === 16 ? " barline" : ""}${hookCol === ci ? " now" : ""}`}
+                  onClick={() => {
+                    const c = chordFor(ci);
+                    const same = nv && nv.n === tone && nv.v === vowel && !!nv.o === octUp;
+                    if (!same) audition("vox", { semis: track.shapes[c][tone] + (octUp ? 12 : 0), v: vowel }, track.roots[c]);
+                    edit((t) => { t.vox[ci] = same ? null : { n: tone, v: vowel, ...(octUp ? { o: 1 } : {}) }; });
+                  }}>{nv && nv.n === tone ? nv.v : ""}</button>
+              )),
+            ])}
+          </div>
+          <button className="small" onClick={() => edit((t) => { delete t.vox; })}>Remove vocal line (go back to automatic chops)</button>
+        </div>
+      ) : (
+        <button onClick={() => edit((t) => { t.vox = DEFAULT_VOX.map((x) => (x ? { ...x } : null)); t.vocals = true; })}>＋ Add a vocal line</button>
       )}
 
       <h2>Hook <small>Two bars of 16th notes. Rows are the notes of the current chord (4 = highest). Played two octaves up in "drop" sections.</small></h2>

@@ -69,3 +69,9 @@
 .fader .val { font-size: 12px; text-align: right; opacity: .8; }
 .editor button.mute { padding: 2px 4px; font-size: 13px; background: transparent; border-color: #2c2466; }
 .editor button.mute.on { background: #6a1a3a; }
+
+.grid.voxgrid { min-width: 900px; }
+.cell.voxcell { font-size: 10px; color: #1b1030; font-weight: bold; }
+.cell.voxcell.on { background: #ffb347; }
+.cell.voxcell.on.up { background: #ffe75e; }
+.editor .oct { font-size: 13px; margin-left: 8px; }

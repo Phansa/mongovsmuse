@@ -5,7 +5,8 @@
 // breaks: 16-step drum patterns (k kick, s snare, g ghost, . rest);
 // hook: 2-bar 16th-note melody as chord-tone indexes (-1 rest); vocals: formant "ah/oh" chops;
 // bass (optional): 2-bar line in semitones from each chord root (null rest), plays in every section;
-// mix (optional): per-part volume, 0 = off, 1 = normal, up to 2.
+// mix (optional): per-part volume, 0 = off, 1 = normal, up to 2;
+// vox (optional): 2-bar vocal-chop line, { n: chord note 0-3, v: "ah"|"oh"|"ee"|"oo", o: octave } or null.
 export const DEFAULT_TRACKS = [
   {
     name: "Grove Overdrive", bpm: 172, vocals: false,
@@ -27,6 +28,11 @@ export const DEFAULT_TRACKS = [
     // Driving minor-pentatonic reese bass, semitones from each chord's root (null = rest).
     bass: [0, null, 0, 12, null, 0, 10, null, 7, null, 0, null, 3, 5, 7, null,
            0, 0, null, 12, 10, null, 7, null, 5, null, 3, null, 0, -2, -5, null],
+    // Vocal chops: chord note (0-3), vowel, optional octave shift; null = rest.
+    vox: [{ n: 2, v: "ah" }, null, null, { n: 3, v: "oh" }, null, null, { n: 2, v: "ah" }, null,
+          { n: 1, v: "ee" }, null, null, null, { n: 3, v: "ah" }, null, { n: 3, v: "ah", o: 1 }, null,
+          { n: 0, v: "oh" }, null, null, null, { n: 2, v: "ah" }, null, { n: 3, v: "ee" }, null,
+          null, null, { n: 1, v: "oo" }, null, { n: 2, v: "ah" }, null, { n: 3, v: "ah" }, { n: 3, v: "ah", o: 1 }],
     mix: { kick: 1, snare: 1.25, hats: 1, bass: 0.55, chords: 1, lead: 1, vocals: 1, fx: 1 },
   },
   {

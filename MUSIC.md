@@ -19,6 +19,7 @@ Open **https://phansa.github.io/mongovsmuse/?editor** (or click **🎛 Song edit
 - **Sections / Chords:** change what each 4-bar block does, and each chord's root note and type.
 - **Drums:** two one-bar patterns that alternate (A on odd bars, B on even bars). Orange = kick, cyan = snare, faint cyan = ghost snare. One hit per step.
 - **Bass line:** two bars that play through every section. Rows are intervals above the current chord's root; each note holds until the next one (up to a beat). Tracks without a bass line get a simple sub bass instead; use **＋ Add a bass line** to give one a line.
+- **Vocal chops:** synthesized "ah / oh / ee / oo" chops (no real voices). Pick a vowel (and *octave up* if you like), then click a cell; click again to remove. Rows are notes of the current chord. Songs without a vocal line use automatic chops; **＋ Add a vocal line** gives one an editable line.
 - **Hook:** two bars of 16th notes. Rows are the notes of whatever chord is playing (Note 1 = root, Note 4 = highest), so the melody follows the chords automatically.
 - **BPM / Vocal chops:** tempo and whether the chop sections use vocal-like synth chops.
 
@@ -41,6 +42,7 @@ Open **https://phansa.github.io/mongovsmuse/?editor** (or click **🎛 Song edit
   breaks: ["k.s..ks.k.s.gks.", "k..k.s.kk..ks.g."], // 16 steps: k kick, s snare, g ghost, . rest
   hook: [0, 1, 2, -1, ...], // 32 steps: chord-note index 0-3, or -1 for a rest
   bass: [0, null, 12, ...],  // optional, 32 steps: semitones above the chord root, null = rest
+  vox: [{ n: 2, v: "ah" }, null, ...], // optional, 32 steps: chord note 0-3, vowel, o: 1 for octave up
   mix: { bass: 0.55, snare: 1.25 } // optional per-part volume: 0 off, 1 normal, up to 2
 }
 ```

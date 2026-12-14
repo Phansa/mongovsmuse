@@ -401,7 +401,7 @@ export default function App() {
               <div className="tutorial">
                 <div className="tutorial-text"><b>Mongo:</b> {(touch && TUTORIAL[snap.tutorial].touchText) || TUTORIAL[snap.tutorial].text}</div>
               </div>
-              <button className="tutorial-skip" onClick={() => { endTutorial(stateRef.current); markTutorialSeen(); onTick(); }}>Skip tutorial ⏭</button>
+              {snap.tutorial !== "done" && <button className="tutorial-skip" onClick={() => { endTutorial(stateRef.current); markTutorialSeen(); onTick(); }}>Skip tutorial ⏭</button>}
             </>
           )}
           {intro === "scene" && scene && <Cutscene key={scene.id} id={scene.id} onDone={endScene} />}

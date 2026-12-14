@@ -237,7 +237,7 @@ function tutorialTick(st, dt) {
     }
   } else if (tu.step === "recall") {
     if ((st.recalls || 0) > tu.recalls0) go("done");
-  } else if (tu.step === "done" && tu.wait > 5) {
+  } else if (tu.step === "done" && tu.wait > 4) {
     endTutorial(st);
   }
 }

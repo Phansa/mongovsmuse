@@ -218,7 +218,7 @@ export default function TrackEditor() {
           <h1>Song Studio</h1>
           <p>Every song in the game is built live in your browser from this chart. Change anything and hear it instantly.</p>
         </div>
-        <a className="back" href="./">← Back to the game</a>
+        <div><a className="back" href="./">← Back to the game</a><br /><a href="?stings">🔊 Cutscene sounds</a></div>
       </header>
 
       <div className="row toolbar">

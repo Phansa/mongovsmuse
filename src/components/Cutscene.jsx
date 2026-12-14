@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { drawLeafPlant, drawMuse, drawArchitect, drawPowerAura, mouthOpen } from "../game/sprites.js";
 import { CUTSCENES, NAMES, CUTSCENE_GRAY, CUTSCENE_SKY } from "../game/cutscenes.js";
+import { stingFor } from "../game/stings.js";
+import { playSting, stopSting, wakeAudio } from "../game/audio.js";
 
 const W = 960, H = 534, GROUND = 300;
 
@@ -124,7 +126,11 @@ export default function Cutscene({ id, onDone }) {
     }
     if (beat.smog !== undefined) { smogTarget.current = beat.smog; if (i === 0) smog.current = beat.smog * 0.4; }
     setShown(0); shownRef.current = 0; fullAt.current = 0;
+    // the line's sting plays once as it appears; a new line cuts off the last one
+    const st = stingFor(beat, id, i);
+    if (st) playSting(st.emotion, st); else stopSting();
   }, [i]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => stopSting(), []);
 
   // typewriter
   useEffect(() => {
@@ -136,6 +142,7 @@ export default function Cutscene({ id, onDone }) {
   // first press finishes the line; only a later press moves on (and not a split second later)
   useEffect(() => { if (beat && shown >= beat.text.length && fullAt.current === 0 && shownRef.current >= beat.text.length) fullAt.current = performance.now(); }, [shown, beat]);
   const next = useCallback(() => {
+    wakeAudio(); // phones only let audio start (or resume) from a tap
     const b = beatRef.current;
     if (b && shownRef.current < b.text.length) { shownRef.current = b.text.length; fullAt.current = performance.now(); setShown(b.text.length); return; }
     if (performance.now() - fullAt.current < 350) return;

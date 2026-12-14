@@ -910,3 +910,140 @@ export function restartMusic() {
 if (typeof window !== "undefined") {
   window.__mvmAudio = () => ({ state: ac?.state, master: master?.gain.value, musicOn, muted, track: curTrack().name, step });
 }
+
+// ---- Cutscene stings ----
+// Short, original dramatic sounds for cutscene lines, one per emotion (see stings.js).
+// They play on the effects bus, so the effects slider and mute apply. A new sting always
+// cuts the one before it, so clicking quickly through lines never stacks them.
+let stingOut = null;
+let reverbBuf = null;
+function stingReverb() {
+  if (!reverbBuf) {
+    const len = Math.floor(ac.sampleRate * 2.2);
+    reverbBuf = ac.createBuffer(2, len, ac.sampleRate);
+    for (let c = 0; c < 2; c++) {
+      const d = reverbBuf.getChannelData(c);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+    }
+  }
+  const cv = ac.createConvolver();
+  cv.buffer = reverbBuf;
+  return cv;
+}
+// A note with vibrato, for the slower, sadder sounds.
+function vibTone(bus, freq, t, dur, { type = "triangle", vol = 0.1, attack = 0.06, rate = 5.5, depth = 8, slideTo = null } = {}) {
+  const o = ac.createOscillator(), lfo = ac.createOscillator(), lg = ac.createGain(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+  lfo.frequency.value = rate; lg.gain.value = depth; lfo.connect(lg); lg.connect(o.detune);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + attack);
+  g.gain.setTargetAtTime(0.0001, t + dur * 0.6, dur * 0.18);
+  o.connect(g); g.connect(bus);
+  o.start(t); lfo.start(t); o.stop(t + dur + 0.3); lfo.stop(t + dur + 0.3);
+}
+const STING_SOUNDS = {
+  // a soft rising major arpeggio with a little sparkle on top
+  hopeful(b, t, m) {
+    [0, 4, 7, 12, 16].forEach((n, i) => {
+      tone(b, m(72 + n), t + i * 0.09, 0.7, { type: "triangle", vol: 0.12 });
+      tone(b, m(84 + n), t + i * 0.09, 0.4, { type: "sine", vol: 0.04 });
+    });
+    tone(b, m(60), t, 1.2, { type: "sine", vol: 0.08, attack: 0.1 });
+  },
+  // brassy chord stabs: short, short, long, over a low drum
+  triumphant(b, t, m) {
+    const chord = [62, 66, 69, 74];
+    [[0, 0.12], [0.15, 0.12], [0.3, 0.95]].forEach(([at, len]) => {
+      for (const n of chord) {
+        tone(b, m(n), t + at, len, { type: "sawtooth", vol: 0.045, cutoff: 1800, detune: -8 });
+        tone(b, m(n), t + at, len, { type: "sawtooth", vol: 0.045, cutoff: 1800, detune: 8 });
+      }
+      tone(b, m(38), t + at, len * 0.8 + 0.2, { type: "sine", vol: 0.3, slideTo: m(31) });
+    });
+    tone(b, m(86), t + 0.3, 0.9, { type: "triangle", vol: 0.06 });
+  },
+  // a low, rubbing drone that swells in, with a far-off boom
+  ominous(b, t, m) {
+    tone(b, m(33), t, 2.2, { type: "sawtooth", vol: 0.12, attack: 0.9, cutoff: 260 });
+    tone(b, m(34), t, 2.2, { type: "sawtooth", vol: 0.09, attack: 1.0, cutoff: 240 });
+    tone(b, m(45), t + 0.3, 1.8, { type: "sine", vol: 0.05, attack: 0.8 });
+    tone(b, 60, t + 0.05, 1.4, { type: "sine", vol: 0.35, slideTo: 32 });
+    noise(b, t, 1.8, { vol: 0.12, freq: 180, q: 0.6 });
+  },
+  // a reversed swell that sucks in, then a sour falling chord: the knife in the back
+  betrayal(b, t, m) {
+    tone(b, m(57), t, 0.55, { type: "sawtooth", vol: 0.08, attack: 0.5, cutoff: 1400 });
+    tone(b, m(81), t, 0.55, { type: "sine", vol: 0.05, attack: 0.5, slideTo: m(93) });
+    const hit = t + 0.55;
+    for (const n of [48, 51, 54, 60]) tone(b, m(n), hit, 1.5, { type: "sawtooth", vol: 0.055, cutoff: 900, slideTo: m(n - 1.5) });
+    tone(b, 90, hit, 1.0, { type: "sine", vol: 0.4, slideTo: 30 });
+    noise(b, hit, 0.4, { vol: 0.3, freq: 600, q: 0.6 });
+  },
+  // a slide whistle up and down, then a pop
+  comic(b, t, m) {
+    tone(b, m(72), t, 0.22, { type: "sine", vol: 0.14, slideTo: m(86) });
+    tone(b, m(86), t + 0.22, 0.28, { type: "sine", vol: 0.14, slideTo: m(70) });
+    tone(b, m(79), t + 0.55, 0.07, { type: "square", vol: 0.08, slideTo: m(67) });
+    noise(b, t + 0.55, 0.05, { vol: 0.25, freq: 2200, q: 2 });
+  },
+  // two slow falling notes with a wobble, over a quiet minor pad
+  sad(b, t, m) {
+    vibTone(b, m(76), t, 0.7, { vol: 0.11 });
+    vibTone(b, m(72), t + 0.55, 1.6, { vol: 0.11, slideTo: m(71) });
+    for (const n of [57, 60, 64]) tone(b, m(n), t + 0.1, 2.0, { type: "sine", vol: 0.035, attack: 0.5 });
+  },
+  // fast tremolo pulses climbing in pitch, with a riser underneath: something is building
+  tense(b, t, m) {
+    for (let i = 0; i < 20; i++) {
+      const n = 52 + Math.floor(i * 0.6);
+      tone(b, m(n), t + i * 0.075, 0.07, { type: "sawtooth", vol: 0.035 + i * 0.002, cutoff: 1500 });
+      tone(b, m(n + 1), t + i * 0.075, 0.07, { type: "sawtooth", vol: 0.025, cutoff: 1500 });
+    }
+    noise(b, t, 1.5, { vol: 0.12, freq: 300, q: 0.8, sweepTo: 5000 });
+    tone(b, m(40), t, 1.5, { type: "sine", vol: 0.12, attack: 0.6 });
+  },
+  // a hard hit and a shrill cluster ringing out
+  shock(b, t, m) {
+    noise(b, t, 0.35, { vol: 0.5, freq: 1500, q: 0.4 });
+    tone(b, 110, t, 0.6, { type: "sine", vol: 0.45, slideTo: 35 });
+    for (const n of [83, 84, 89]) tone(b, m(n), t, 0.9, { type: "sawtooth", vol: 0.035, cutoff: 3000 });
+  },
+};
+export const STING_NAMES = Object.keys(STING_SOUNDS);
+
+// Wake the audio from a tap or key press without starting music (iPhone needs a gesture).
+export function wakeAudio() { ensureAudio(); }
+
+// Play the sting for an emotion. vol 0-2 (1 = normal), pitch in semitones.
+// loud: the review page plays out loud even when the game is muted, like the Song Studio.
+export function playSting(name, { vol = 1, pitch = 0, loud = false } = {}) {
+  const make = STING_SOUNDS[name];
+  if (!make) return;
+  ensureAudio();
+  if (!ac || (muted && !loud)) return;
+  if (loud) {
+    master.gain.cancelScheduledValues(ac.currentTime);
+    master.gain.setTargetAtTime(0.8, ac.currentTime, 0.01);
+  }
+  stopSting();
+  const t = ac.currentTime + 0.03;
+  const out = ac.createGain();
+  out.gain.value = 1.1 * vol;
+  const dry = ac.createGain(), rv = stingReverb(), wet = ac.createGain();
+  wet.gain.value = 0.35;
+  dry.connect(out); dry.connect(rv); rv.connect(wet); wet.connect(out); out.connect(sfxBus);
+  make(dry, t, (n) => midi(n + pitch));
+  stingOut = out;
+  setTimeout(() => { if (stingOut === out) stingOut = null; try { out.disconnect(); } catch { /* already gone */ } }, 5000);
+  if (loud && muted) master.gain.setTargetAtTime(0, ac.currentTime + 3, 0.2);
+}
+// Fade out whatever sting is playing.
+export function stopSting() {
+  if (!stingOut || !ac) return;
+  const old = stingOut;
+  stingOut = null;
+  old.gain.cancelScheduledValues(ac.currentTime);
+  old.gain.setTargetAtTime(0, ac.currentTime, 0.03);
+  setTimeout(() => { try { old.disconnect(); } catch { /* already gone */ } }, 300);
+}

@@ -2,6 +2,10 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.13.0
+- Cutscene sound effects: 8 emotions (Hopeful, Triumphant, Ominous, Betrayal, Comic, Sad, Tense, Shock), each with a short original synthesized sting, assigned to 24 Act I cutscene lines. A sting plays once as its line appears, a new line cuts off the last one, and the effects volume and mute apply.
+- New review page at ?stings ("Cutscene sounds" in the footer and Song Studio): hear every line with its sound, play a whole scene, change or mute any line's sting, and tune each emotion's volume and pitch. Changes are saved in the browser and used by the game there.
+
 ## 1.12.0
 - Iron Bloom (Last Light, Part II): no leitmotif now; new struck "gear bell" sound around 0:20, then at 0:30 it breaks into double-time breakcore that keeps speeding up (160 to 196 bpm) and gets grittier as the smog worsens.
 - Main Theme: the minor verse that went off key (0:14-0:27) is now played on a new in-tune FM bell.

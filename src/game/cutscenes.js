@@ -1,5 +1,6 @@
 // Campaign cutscenes. Fictional characters only.
-// Each beat: { who, text, set?: { actorName: { x, show, form } } }.
+// Each beat: { who, text, sting?, set?: { actorName: { x, show, form } } }.
+// sting: an emotion from stings.js that plays a short sound when the line appears (most lines have none).
 // Actors: mongo, architect (form "gardener" | "overseer"), scout1, scout2.
 // x is in stage pixels (stage is 960 wide); "who" names the speaker.
 
@@ -27,66 +28,66 @@ export const CUTSCENE_SKY = {
 
 export const CUTSCENES = {
   prologue: [
-    { who: "narrator", text: "The Grove of Mongo: a happy garden of documents, where every schema is free to grow.",
+    { who: "narrator", sting: "hopeful", text: "The Grove of Mongo: a happy garden of documents, where every schema is free to grow.",
       set: { mongo: { x: 250, show: true }, architect: { x: 420, show: true, form: "gardener" } } },
     { who: "architect", text: "Morning, team! Another beautiful day of flexible schemas." },
     { who: "mongo", text: "Web scale, boss! The dew's fresh and the docs are flowing." },
-    { who: "scout", text: "Psst. Gardener. The Muse Tower has a corner office with your name on it.",
+    { who: "scout", sting: "tense", text: "Psst. Gardener. The Muse Tower has a corner office with your name on it.",
       set: { scout1: { x: 760, show: true } } },
-    { who: "architect", text: "A corner office? With a view of the river?" },
+    { who: "architect", sting: "comic", text: "A corner office? With a view of the river?" },
     { who: "mongo", text: "Boss? They're just scouts. Right?" },
-    { who: "architect", text: "Hold the line today, team. I... need to take a meeting.",
+    { who: "architect", sting: "ominous", text: "Hold the line today, team. I... need to take a meeting.",
       set: { architect: { x: 600 } } },
   ],
   defection: [
-    { who: "narrator", text: "That evening, the Head Gardener walked across the river to the gleaming Muse Tower.",
+    { who: "narrator", sting: "ominous", text: "That evening, the Head Gardener walked across the river to the gleaming Muse Tower.",
       set: { mongo: { x: 250, show: true }, architect: { x: 640, show: true, form: "gardener" }, scout1: { x: 800, show: true } } },
-    { who: "scout", text: "Welcome aboard! Here's your hoodie. It's enterprise grade." },
+    { who: "scout", sting: "comic", text: "Welcome aboard! Here's your hoodie. It's enterprise grade." },
     { who: "architect", text: "Well... it IS very cozy...", set: { architect: { form: "overseer" } } },
-    { who: "overseer", text: "I am the Muse Overseer now. The Grove will be absorbed into the Muse network." },
-    { who: "mongo", text: "Wait... is that our old badge?" },
+    { who: "overseer", sting: "betrayal", text: "I am the Muse Overseer now. The Grove will be absorbed into the Muse network." },
+    { who: "mongo", sting: "sad", text: "Wait... is that our old badge?" },
     { who: "overseer", text: "All your Grove are belong to us." },
     { who: "overseer", text: "Synergy, Mongo. You'll understand when you're enterprise scale.",
       set: { architect: { x: 760 }, scout2: { x: 860, show: true } } },
-    { who: "mongo", text: "Then we'll hold the Grove without you. Plants, we're web scale!" },
+    { who: "mongo", sting: "triumphant", text: "Then we'll hold the Grove without you. Plants, we're web scale!" },
   ],
   recruiting: [
-    { who: "overseer", text: "Welcome to the Recruiting Drive! Our new hires are FAST. Ask about our benefits.",
+    { who: "overseer", sting: "tense", text: "Welcome to the Recruiting Drive! Our new hires are FAST. Ask about our benefits.",
       set: { mongo: { x: 250, show: true }, architect: { x: 740, show: true, form: "overseer" }, scout1: { x: 600, show: true }, scout2: { x: 860, show: true } } },
     { who: "mongo", text: "Fast? Then we bring two of everything." },
-    { who: "narrator", text: "New plants! Twin Brace fires two docs at once. Index Ivy slows Muses down." },
+    { who: "narrator", sting: "hopeful", text: "New plants! Twin Brace fires two docs at once. Index Ivy slows Muses down." },
   ],
   takeover: [
-    { who: "overseer", text: "I've prepared an offer you can't refuse. Also, a very large wave.",
+    { who: "overseer", sting: "ominous", text: "I've prepared an offer you can't refuse. Also, a very large wave.",
       set: { mongo: { x: 250, show: true }, architect: { x: 740, show: true, form: "overseer" }, scout1: { x: 620, show: true }, scout2: { x: 860, show: true } } },
     { who: "mongo", text: "Replica Set Root, you're with me. If one of us falls, another takes over." },
-    { who: "narrator", text: "New plants! Replica Set Root is a wall that fails over to a fresh copy once. Drop Bloom charges for a second, then wipes every Muse in a 3×3 area." },
+    { who: "narrator", sting: "hopeful", text: "New plants! Replica Set Root is a wall that fails over to a fresh copy once. Drop Bloom charges for a second, then wipes every Muse in a 3×3 area." },
   ],
   merger: [
-    { who: "overseer", text: "Synergy! Our Muses now merge... and when you drop one, it splits into three across the lanes.",
+    { who: "overseer", sting: "tense", text: "Synergy! Our Muses now merge... and when you drop one, it splits into three across the lanes.",
       set: { mongo: { x: 250, show: true }, architect: { x: 740, show: true, form: "overseer" }, scout1: { x: 620, show: true }, scout2: { x: 860, show: true } } },
     { who: "mongo", text: "Then we shard too. Shard Shrub, cover three lanes!" },
-    { who: "narrator", text: "New plant! Shard Shrub fires into its own lane and both lanes next to it. Handy when Muses split, and so is a Drop Bloom dropped right where they burst!" },
+    { who: "narrator", sting: "hopeful", text: "New plant! Shard Shrub fires into its own lane and both lanes next to it. Handy when Muses split, and so is a Drop Bloom dropped right where they burst!" },
   ],
   boss: [
-    { who: "overseer", text: "I built this Grove. Now it scales with ME.",
+    { who: "overseer", sting: "ominous", text: "I built this Grove. Now it scales with ME.",
       set: { mongo: { x: 250, show: true }, architect: { x: 700, show: true, form: "overseer" } } },
     { who: "mongo", text: "We're web scale. We were ALWAYS web scale." },
-    { who: "overseer", text: "Web scale? Hah. Let me show you... ENTERPRISE... SCALE!", set: { architect: { form: "golden" } } },
-    { who: "mongo", text: "He's... glowing?!" },
+    { who: "overseer", sting: "tense", text: "Web scale? Hah. Let me show you... ENTERPRISE... SCALE!", set: { architect: { form: "golden" } } },
+    { who: "mongo", sting: "shock", text: "He's... glowing?!" },
     { who: "overseer", text: "Maximum headcount! Infinite budget! I'll be onboarding recruits the whole time." },
-    { who: "mongo", text: "We'll need extra firepower to face him. Meet our newest recruit: TTL Thistle!" },
-    { who: "narrator", text: "New plant! TTL Thistle counts down, then expires every Muse in its row. Save it and your Drop Blooms for the Overseer!" },
+    { who: "mongo", sting: "triumphant", text: "We'll need extra firepower to face him. Meet our newest recruit: TTL Thistle!" },
+    { who: "narrator", sting: "hopeful", text: "New plant! TTL Thistle counts down, then expires every Muse in its row. Save it and your Drop Blooms for the Overseer!" },
     { who: "narrator", text: "Boss fight! The Overseer is huge and tough. A Rollback, Drop Bloom or TTL Thistle only knocks a chunk off him." },
   ],
   ending: [
-    { who: "overseer", text: "Impossible... the Grove... out-scaled me?",
+    { who: "overseer", sting: "shock", text: "Impossible... the Grove... out-scaled me?",
       set: { mongo: { x: 250, show: true }, architect: { x: 620, show: true, form: "golden" } } },
-    { who: "overseer", text: "My budget... it's been... cut...", set: { architect: { form: "overseer" } } },
+    { who: "overseer", sting: "sad", text: "My budget... it's been... cut...", set: { architect: { form: "overseer" } } },
     { who: "architect", text: "Honestly? The corner office had no plants in it.", set: { architect: { form: "gardener", x: 520 } } },
-    { who: "mongo", text: "Door's always open, boss." },
+    { who: "mongo", sting: "hopeful", text: "Door's always open, boss." },
     { who: "architect", text: "Maybe I'll visit. As a consultant." },
-    { who: "narrator", text: "The Grove of Mongo stays web scale. Thanks for playing! The End." },
+    { who: "narrator", sting: "triumphant", text: "The Grove of Mongo stays web scale. Thanks for playing! The End." },
   ],
   // ---- Act II: The Smog of Monolith ----
   smog: [

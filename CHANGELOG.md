@@ -2,6 +2,10 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.16.2
+- Fixed: Day One could get stuck. If your plants finished off the Rollback demo Muse before it reached the Rollback, the tutorial waited forever and the level never ended. Demo steps now move on, a demo Muse can't spend a real Rollback, and leftover tutorial Muses can't block the win.
+- Added automated tests for the Day One tutorial (npm test); the deploy runs them first.
+
 ## 1.16.1
 - Fixed: skipping the Day One tutorial during the Rollback demo left that row's Rollback used up (or let a leftover demo Muse spend it). Every Rollback is back when real play starts.
 

@@ -28,6 +28,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm test # a broken tutorial or game rule stops the deploy
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with:

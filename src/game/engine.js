@@ -316,6 +316,14 @@ function tutorialTick(st, dt) {
   const plants = st.grid.flat().filter(Boolean);
   const go = (step) => { tu.step = step; tu.wait = 0; tu.point = null; };
   tu.wait += dt;
+  // the demo steps run by themselves; if one ever hangs, move on instead of blocking the level
+  if ((tu.step === "shoot" || tu.step === "rollback" || tu.step === "gameover") && tu.wait > 45) {
+    st.muses = st.muses.filter((m) => !m.tutorial);
+    if (tu.rbLane !== undefined && !tu.rbRestored) restoreRollback(st, tu.rbLane);
+    tu.recalls0 = st.recalls || 0;
+    go("recall");
+    return;
+  }
   if (tu.step === "leaf") {
     if (plants.some((p) => p.type === "leaf")) {
       // drop a dew right away from the new leaf so there's something to tap
@@ -339,7 +347,9 @@ function tutorialTick(st, dt) {
       go("shoot");
     }
   } else if (tu.step === "shoot") {
-    const m = st.muses.find((x) => x.tutorial);
+    let m = st.muses.find((x) => x.tutorial);
+    // if it slips past (say the Sprout was recalled), it vanishes rather than spend a real Rollback
+    if (m && m.x < BOARD_X + 10) { st.muses = st.muses.filter((x) => x !== m); m = null; }
     tu.point = m ? { x: m.x, y: m.y - 50 } : null;
     if (!m) {
       // pick an empty row for the Rollback demo
@@ -354,7 +364,13 @@ function tutorialTick(st, dt) {
     const m = st.muses.find((x) => x.tutorial);
     tu.point = m ? { x: m.x, y: m.y - 50 } : { x: st.rollbacks[tu.rbLane].x, y: cellCenter(tu.rbLane, 0).y - 40 };
     const rb = st.rollbacks[tu.rbLane];
-    if (rb.state === "spent") {
+    if (!m && rb.state === "ready") {
+      // the player's plants got the demo Muse before it reached the Rollback: skip the demo
+      // rather than wait forever (that used to leave the tutorial, and the level, stuck)
+      tu.recalls0 = st.recalls || 0;
+      tu.rbRestored = true;
+      go("recall");
+    } else if (rb.state === "spent") {
       // now a see-through "ghost" Muse walks the unprotected row to show what happens
       spawnMuse(st, "muse", { lane: tu.rbLane, x: BOARD_X + CELL_W * 1.2 });
       const g = st.muses[st.muses.length - 1];
@@ -760,7 +776,7 @@ export function update(st, dt) {
 
   if (st.tutorial) tutorialTick(st, dt);
 
-  if (st.status === "playing" && !st.endless && !st.sandbox && st.nextSpawn >= st.schedule.length && st.muses.length === 0) {
+  if (st.status === "playing" && !st.endless && !st.sandbox && st.nextSpawn >= st.schedule.length && st.muses.every((m) => m.tutorial)) {
     st.status = "won";
     st.events.push("won");
   }

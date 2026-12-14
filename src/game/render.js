@@ -6,7 +6,7 @@ import { cellAt, cellCenter, canPlant, smogLevel, CLEARING_TIME } from "./engine
 import {
   roundRect, drawLeafPlant, drawBraceSprout, drawTwinBrace, drawReplicaRoot, drawIndexIvy, drawShardShrub, drawDropBloom, drawTTLThistle, drawThermalMoss, drawArcOrchid, drawScrubberFern, drawStormOrchid, drawCoolantLily, drawMigrationVine, drawFirewallGourd, drawFanPalm, drawKanopyLeaf, drawGroveNode, drawAllyMuse, drawMuse, drawDrop, drawDoc, drawRollback,
 } from "./sprites.js";
-import { SHOT_COLORS, ROOT_ACCESS_DUR } from "./engine.js";
+import { SHOT_COLORS, ROOT_ACCESS_DUR, HARD } from "./engine.js";
 
 const stars = Array.from({ length: 60 }, () => ({
   x: Math.random() * CANVAS_W, y: Math.random() * CANVAS_H, s: Math.random() * 1.6 + 0.3,
@@ -477,8 +477,11 @@ function renderScene(ctx, st, ui) {
         ctx.fillStyle = "rgba(150,130,110,.35)";
         for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.arc(m.x + 50 + k * 22, m.y + 26 - (k % 2) * 6, 10 + k * 3, 0, Math.PI * 2); ctx.fill(); }
       }
+      // hard mode: bigger enemies, scaled up from their feet
+      if (m.big) { ctx.save(); ctx.translate(m.x, m.y + 30); ctx.scale(HARD.size, HARD.size); ctx.translate(-m.x, -m.y - 30); }
       if (m.ghost) { ctx.save(); ctx.globalAlpha = 0.45; drawMuse(ctx, m); ctx.restore(); }
       else drawMuse(ctx, m);
+      if (m.big) ctx.restore();
     }
 
   }

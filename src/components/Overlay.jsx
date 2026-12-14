@@ -1,6 +1,7 @@
+import { AtlasBook } from "./Grove.jsx";
 // Pause and end-of-level screens. On a finished level it shows a leaf rating
 // and the run's stats as a little JSON document.
-export default function Overlay({ foe = "Muses", status, paused, onRestart, onResume, title: custom, subtitle, actions, stats, time, stars, children }) {
+export default function Overlay({ foe = "Muses", status, paused, onRestart, onResume, title: custom, subtitle, actions, stats, time, stars, grove, children }) {
   if (status === "playing" && !paused) return null;
   const title = paused && status === "playing" ? "Paused"
     : custom ? custom : status === "won" ? "The Grove is safe!" : `The ${foe} got in!`;
@@ -9,6 +10,8 @@ export default function Overlay({ foe = "Muses", status, paused, onRestart, onRe
   const doc = stats && {
     [`${foe.toLowerCase()}_dropped`]: stats.musesDropped, dew_collected: stats.dewCollected, plants_planted: stats.planted,
     plants_lost: stats.plantsLost, rollbacks_used: stats.rollbacks, time: `${mins}:${secs}`,
+    ...(grove ? { atlas_credits_earned: grove.earned } : {}),
+    ...(grove?.hard ? { hard_mode: "on" } : {}),
   };
   return (
     <div className={`overlay ${status}`}>
@@ -24,6 +27,12 @@ export default function Overlay({ foe = "Muses", status, paused, onRestart, onRe
         <pre className="stats-card">{"{\n"}{Object.entries(doc).map(([k, v], i, a) => (
           <span key={k}>  <span className="k">"{k}"</span>: <span className="v">{typeof v === "string" ? `"${v}"` : v}</span>{i < a.length - 1 ? "," : ""}{"\n"}</span>
         ))}{"}"}</pre>
+      )}
+      {done && grove && grove.gift && <div className="grove-gift">🎁 Kero the toad left you a free bowl: <b>+25 starting dew</b> every level!</div>}
+      {done && grove && (
+        <button className="grove-nudge" onClick={grove.onOpen}>
+          <AtlasBook size={18} /> +{grove.earned} Atlas credits. <b>Spend your credits for power-ups</b> in the Grove!
+        </button>
       )}
       {status === "playing"
         ? <button onClick={onResume}>Resume</button>

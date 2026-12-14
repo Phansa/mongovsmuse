@@ -23,7 +23,22 @@ export function cellAt(x, y) {
   return { r, c };
 }
 
+// Tide Noodles: seconds a landed drop waits before it flies in by itself
+export const AUTO_COLLECT_DELAY = 0.8;
+// Hard mode (Ghost Pepper Ramen): every enemy is drawn bigger and has more health
+export const HARD = { hp: 1.6, size: 1.2 };
+
 export function createState(level = level1()) {
+  const st = newState(level);
+  // Grove power-up (Sprout Dumplings): Brace Sprouts already planted in the far left column
+  for (const r of level.startBraces || []) {
+    if (!st.plants.includes("brace") || st.grid[r][0] || blockedAt(st, r, 0) || isVent(st, r, 0)) continue;
+    const { x, y } = cellCenter(r, 0), def = PLANTS.brace;
+    st.grid[r][0] = { type: "brace", r, c: 0, x, y, hp: def.hp, maxHp: def.hp, timer: 0.6, period: 0, flash: 0, bob: Math.random() * 6, preset: true };
+  }
+  return st;
+}
+function newState(level) {
   const schedule = level.spawns;
   return {
     time: 0,
@@ -53,6 +68,8 @@ export function createState(level = level1()) {
     act2: !!level.act2,
     finalWave: level.finalWave || null, // { t, warn, length }: an announced last wave after the checkpoint
     rootAccessOn: !!level.rootAccess, // only Magenta mode gets the Root Access power-up
+    autoCollect: !!level.autoCollect, // Grove power-up (Tide Noodles): drops fly in by themselves
+    hard: !!level.hard, // Grove: hard mode scales every enemy up
     // level 10: Muses on our side, marching in from the left while the boss is out
     goldenEvent: level.goldenEvent ? { ...level.goldenEvent, phase: "pending" } : null,
     allies: [], allyCfg: level.allies || null, allyTimer: 0, portrait: null, portraitAt: -99, portraitN: 0,
@@ -142,6 +159,8 @@ export function musesLeft(st) {
 const plantDef = (p) => PLANTS[p.type];
 export const SHOT_COLORS = { node: "125,255,154", lily: "140,230,255", brace: "183,255,90", twin: "183,255,90", ivy: "94,242,255", shard: "255,200,90" };
 
+// hard mode toughens every enemy, except the friendly demo ones the Day One tutorial sends
+const hardMul = (st) => (st.hard && !(st.tutorial && st.tutorial.step !== "over") ? HARD.hp : 1);
 function spawnMuse(st, type, at = {}) {
   let lane = at.lane;
   if (lane === undefined) do { lane = Math.floor(Math.random() * ROWS); } while (lane === st.lastLane && Math.random() < 0.6);
@@ -151,7 +170,7 @@ function spawnMuse(st, type, at = {}) {
   const m = MUSES[type];
   const muse = {
     type, lane, x: at.x ?? CANVAS_W + 30, y: cellCenter(lane, 0).y,
-    hp: m.hp, maxHp: m.hp, summon: m.summonEvery || 0, golden: !!(m.boss && st.goldenBoss), flash: 0, phase: Math.random() * 6, attacking: false,
+    hp: m.hp * hardMul(st), maxHp: m.hp * hardMul(st), big: hardMul(st) > 1, summon: m.summonEvery || 0, golden: !!(m.boss && st.goldenBoss), flash: 0, phase: Math.random() * 6, attacking: false,
   };
   st.muses.push(muse);
   return muse;
@@ -457,6 +476,8 @@ export function endlessWave(n) {
 
 // ---- Day One tutorial: each step waits for the player, then sets up the next ----
 export function startTutorial(st) {
+  // the tutorial teaches planting from an empty board, so the Grove's preset Sprouts sit it out
+  for (const row of st.grid) for (let c = 0; c < row.length; c++) if (row[c]?.preset) row[c] = null;
   st.tutorial = { step: "leaf", wait: 0, point: null };
 }
 export function endTutorial(st) {
@@ -1011,6 +1032,9 @@ export function update(st, dt) {
     } else {
       if (d.y < d.restY) d.y = Math.min(d.restY, d.y + 60 * dt);
       d.life -= dt;
+      // Tide Noodles: a drop that has landed flies in by itself (not while the tutorial teaches tapping)
+      if (st.autoCollect && d.y >= d.restY && (d.kind === "watt" ? WATT_LIFE : DEW.life) - d.life > AUTO_COLLECT_DELAY
+        && !(st.tutorial && st.tutorial.step !== "over")) { d.collecting = true; continue; }
       if (d.kind === "watt") {
         // demos collect their own sparks; in a real level an untapped spark fizzles out
         if (st.sandbox && d.life < WATT_LIFE - 1) d.collecting = true;

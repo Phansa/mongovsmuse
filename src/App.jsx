@@ -15,6 +15,9 @@ import Finale from "./components/Finale.jsx";
 import AllyPortrait from "./components/AllyPortrait.jsx";
 import { CAMPAIGN, campaignLevel, campaignProgress, savedProgress, devMode, setDevMode, unlockLevel, endlessLevel, endlessBest, saveEndlessBest, levelStars, saveStars, starsFor, magentaBest, saveMagentaBest, magentaRuns, saveMagentaRun, ACT2_START, ACT2_SOON } from "./game/levels.js";
 import MagentaPanel from "./components/MagentaPanel.jsx";
+import Grove, { AtlasBook } from "./components/Grove.jsx";
+import { groveSave, bankCredits, claimGift, giftLevelId, withPowerUps, CREDITS_PER_FOE, HARD_CREDITS } from "./game/grove.js";
+import { level1 } from "./game/level1.js";
 import { DEFAULT_ORDERS, gardenerTick } from "./game/gardener.js";
 import SideCharacter from "./components/SideCharacter.jsx";
 import { MUSE_LINES, TUSKER_LINES, ROOT_LINES, FOE_DEFEAT, banterFor, foeName, pick } from "./game/quotes.js";
@@ -41,7 +44,7 @@ function snapshot(st) {
     boss: st.muses.find((m) => MUSES[m.type].boss)?.type || null, // a boss on the board gets its own song
     plants: st.plants, label: st.label,
     watts: st.watts, smog: st.smogNow ?? st.smog, act2: st.vents.length > 0 || st.smog > 0,
-    rootAccess: rootAccessLeft(st), timeStop: !!st.timeStop,
+    rootAccess: rootAccessLeft(st), timeStop: !!st.timeStop, hard: !!st.hard,
     tutorial: st.tutorial && st.tutorial.step !== "over" ? st.tutorial.step : null,
     bossCast: st.bossCast && st.time < st.bossCast.until ? { id: st.bossCast.id, warn: st.time < st.bossCast.castAt } : null,
     demo: st.demo ? { id: st.demo.id, n: st.demo.i + 1, of: st.demo.list.length } : null,
@@ -81,7 +84,7 @@ export default function App() {
   const [mapPick, setMapPick] = useState(0);
   const [progress, setProgress] = useState(campaignProgress);
   const [dev, setDev] = useState(devMode);
-  const toggleDev = () => { setDevMode(!dev); setDev(!dev); setProgress(campaignProgress()); };
+  const toggleDev = () => { setDevMode(!dev); setDev(!dev); setProgress(campaignProgress()); setCredits(groveSave().credits); };
   const [scene, setScene] = useState(null); // { id, then }
   const [muted, setMutedState] = useState(isMuted());
   const [speed, setSpeed] = useState(1);
@@ -226,10 +229,35 @@ export default function App() {
       document.removeEventListener("pointerleave", onLeave);
     };
   }, [onTick]);
-  const loadLevel = (lvl) => {
+  // ---- The Grove: Atlas credits (1 per foe defeated) buy power-ups from Kero ----
+  const [credits, setCredits] = useState(() => groveSave().credits);
+  const [giftNew, setGiftNew] = useState(false);
+  const groveFrom = useRef(null);
+  // a run's defeated foes become Atlas credits once: when it ends, or when you leave it early
+  const bankRun = (st) => {
+    if (!st || st.banked || st.gardener || st.time <= 0) return;
+    st.banked = true;
+    bankCredits(st.stats.musesDropped, st.hard ? HARD_CREDITS : 1); // hard mode pays double
+    setCredits(groveSave().credits);
+  };
+  const openGrove = () => {
+    unlock();
+    groveFrom.current = introRef.current === "start" ? null : introRef.current;
+    setIntro("grove");
+  };
+  const closeGrove = () => {
+    const back = groveFrom.current;
+    setGiftNew(false);
+    setCredits(groveSave().credits);
+    if (back === null && stateRef.current.status === "playing") setPaused(true); // don't drop back into a live fight
+    setIntro(back);
+  };
+  const loadLevel = (lvl, { powerUps = true } = {}) => {
+    bankRun(stateRef.current);
     setPlaylist(lvl?.act2 ? "act2" : "main"); // Act II has its own steampunk tracks
     setMusicHold(false);
-    stateRef.current = createState(lvl);
+    // Grove power-ups (owned and switched on) apply when a level starts; never in Magenta mode
+    stateRef.current = createState(powerUps ? withPowerUps(lvl ?? level1()) : lvl);
     setSelected(null);
     setPaused(false);
     restartMusic();
@@ -284,7 +312,7 @@ export default function App() {
   }, [addLog]);
   const startMagenta = () => {
     unlock(); setMode("magenta"); setBestBefore(magentaBest());
-    loadLevel({ ...endlessLevel(), label: "Magenta", rootAccess: true }); // Root Access is a Magenta-only power-up
+    loadLevel({ ...endlessLevel(), label: "Magenta", rootAccess: true }, { powerUps: false }); // Root Access is a Magenta-only power-up
     stateRef.current.gardener = true;
     setMgLog(["Gardener: Ready! Pick a strategy or type an order. I'll handle the planting and the dew."]);
     flashStart();
@@ -333,6 +361,8 @@ export default function App() {
     unlockLevel(levelIdx + 2);
     setProgress(campaignProgress());
     saveStars(CAMPAIGN[levelIdx].id, starsFor(stateRef.current.stats));
+    // beating Day One: Kero's first bowl (+25 starting dew) is on the house
+    if (CAMPAIGN[levelIdx].id === giftLevelId && claimGift()) setGiftNew(true);
     const out = CAMPAIGN[levelIdx].outro;
     const last = !!CAMPAIGN[levelIdx].finale;
     // after the final level: ending cutscene, then the victory dance and credits
@@ -364,6 +394,9 @@ export default function App() {
 
   // the tutorial only plays by itself once
   useEffect(() => { if (snap.tutorial === "done") markTutorialSeen(); }, [snap.tutorial]);
+
+  // a finished run turns its defeated foes into Atlas credits
+  useEffect(() => { if (snap.status !== "playing") bankRun(stateRef.current); }, [snap.status]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Atlas Infinite: remember the best wave reached.
   useEffect(() => {
@@ -405,6 +438,7 @@ export default function App() {
       else if (k === "Escape") toTitle();
       return true;
     }
+    if (introRef.current === "grove") { if (k === "Escape") closeGrove(); else if (k === " ") e.preventDefault(); return true; }
     if (introRef.current) { if (k === " ") e.preventDefault(); return true; }
     return false;
   };
@@ -515,6 +549,9 @@ export default function App() {
                   </button>
                 </div>
               </div>
+              <button className="grove-entry" onClick={openGrove}>
+                <AtlasBook size={22} /> <span><b>The Grove</b> · {credits} Atlas credits<small>Spend your credits for power-ups</small></span>
+              </button>
               <div className="intro-hint">{touch ? "Tap a mode to start" : "Space to start"}</div>
               <button className={`dev-toggle${dev ? " on" : ""}`} onClick={toggleDev}>🛠 Developer mode: {dev ? "on · all levels open" : "off"}</button>
             </div>
@@ -577,7 +614,7 @@ export default function App() {
           {intro === "scene" && scene && <Cutscene key={scene.id} id={scene.id} onDone={endScene} />}
           {intro === "finale" && <Finale onDone={toTitle} />}
           {!intro && (mode === "campaign" ? (
-            <Overlay foe={foeName(snap.act2)} status={snap.status} paused={paused} onResume={() => setPaused(false)} stats={snap.stats} time={snap.time} stars={stars}
+            <Overlay foe={foeName(snap.act2)} status={snap.status} paused={paused} onResume={() => setPaused(false)} stats={snap.stats} time={snap.time} stars={stars} grove={{ earned: snap.stats.musesDropped * CREDITS_PER_FOE * (snap.hard ? HARD_CREDITS : 1), hard: snap.hard, gift: giftNew, onOpen: openGrove }}
               title={snap.status === "won" ? (CAMPAIGN[levelIdx].finale ? "The Grove is web scale!" : CAMPAIGN[levelIdx].winTitle || `${CAMPAIGN[levelIdx].title}: cleared!`) : null}
               actions={snap.status === "won"
                 ? (CAMPAIGN[levelIdx].finale ? [] : levelIdx + 1 < CAMPAIGN.length ? [{ label: "Next level ▶", onClick: () => startLevel(levelIdx + 1) }] : [{ label: "🏠 Home", onClick: toTitle }])
@@ -590,12 +627,12 @@ export default function App() {
               <MagentaHistory runs={magentaRuns()} best={magentaBest()} latest />
             </Overlay>
           ) : mode === "endless" ? (
-            <Overlay foe={foeName(snap.act2)} status={snap.status} paused={paused} onResume={() => setPaused(false)} stats={snap.stats} time={snap.time}
+            <Overlay foe={foeName(snap.act2)} status={snap.status} paused={paused} onResume={() => setPaused(false)} stats={snap.stats} time={snap.time} grove={{ earned: snap.stats.musesDropped * CREDITS_PER_FOE * (snap.hard ? HARD_CREDITS : 1), hard: snap.hard, gift: giftNew, onOpen: openGrove }}
               title={snap.status === "lost" ? `Atlas Infinite: wave ${snap.wave}` : null}
               subtitle={snap.status === "lost" ? (snap.wave > bestBefore ? "🏆 New best!" : `Best: wave ${Math.max(bestBefore, snap.wave)}`) : null}
               actions={[{ label: "Try again", onClick: startEndless }, { label: "🏠 Home", onClick: toTitle }]} />
           ) : (
-            <Overlay foe={foeName(snap.act2)} status={snap.status} paused={paused} onRestart={restart} onResume={() => setPaused(false)} stats={snap.stats} time={snap.time} stars={stars} />
+            <Overlay foe={foeName(snap.act2)} status={snap.status} paused={paused} onRestart={restart} onResume={() => setPaused(false)} stats={snap.stats} time={snap.time} stars={stars} grove={{ earned: snap.stats.musesDropped * CREDITS_PER_FOE * (snap.hard ? HARD_CREDITS : 1), hard: snap.hard, gift: giftNew, onOpen: openGrove }} />
           ))}
         </div>
         <div className="controls">
@@ -621,6 +658,9 @@ export default function App() {
           <button onClick={restart}>Restart</button>
           {mode === "campaign" && <button onClick={() => openMap()} disabled={intro === "scene"}>🗺 Levels</button>}
           <button onClick={toTitle} disabled={intro === "begin"}>🏠 Home</button>
+          <button className="grove-btn" onClick={openGrove} disabled={intro === "scene" || intro === "finale" || intro === "grove"} title="The Grove: spend your Atlas credits for power-ups">
+            <AtlasBook size={18} /> Grove · {credits}
+          </button>
           <button onClick={toggleMute} aria-pressed={muted}>{muted ? "🔇 Sound off" : "🔊 Sound on"}</button>
           <span className="volumes">
             <label title="Music volume">🎵
@@ -649,6 +689,7 @@ export default function App() {
         return <SideCharacter who={tusk ? "tusker" : "muse"} quote={tusk ? "Monolith never forgets." : "Muse is enterprise scale"} line={lines.muse} />;
       })()}
       </div>
+      {intro === "grove" && <Grove onClose={closeGrove} fresh={giftNew} />}
       {mode === "magenta" && !snap.timeStop && <div className={`magenta-tint tint-${MAGENTA_TINT}`} aria-hidden="true" />}
       <VersionTag />
       <canvas ref={ghostRef} className="ghost" width={80} height={88} />

@@ -598,3 +598,82 @@ button.on { border-color: #8be05a; background: #24502f; }
    The board grays itself in render.js (so clean-air pockets keep their colour); the rest uses
    these filters, on the pieces, not the container, so the phone's full-screen overlays keep working. */
 .stage.grayscale .hud, .stage.grayscale .ally-portrait, .stage.grayscale .banner, .stage.grayscale .controls, .stage.grayscale .side { filter: grayscale(var(--gray, 1)); transition: filter 1.5s; }
+
+/* ---- The Grove: Mossgate Village, Kero's Lily Pad Noodle Bar ---- */
+.atlas-book { vertical-align: middle; flex: none; }
+.grove-btn { display: inline-flex; align-items: center; gap: 5px; border-color: #1f8a5b; }
+.grove-entry {
+  margin-top: 12px; display: inline-flex; align-items: center; gap: 10px; text-align: left;
+  padding: 8px 16px; border-radius: 14px; border: 2px solid #f5d36b; color: #fff;
+  background: linear-gradient(90deg, rgba(31, 90, 60, .92), rgba(120, 50, 70, .9)); box-shadow: 0 0 12px rgba(245, 211, 107, .35);
+}
+.grove-entry small { display: block; font-size: 12px; font-weight: 500; color: #ffe9a8; }
+.grove-nudge {
+  margin: 4px 0 10px; display: inline-block; max-width: 92%; line-height: 1.4; font-size: 14px;
+  background: rgba(31, 90, 60, .9); border: 2px solid #f5d36b; color: #fff;
+}
+.grove-gift { margin: 2px 0 6px; padding: 6px 12px; border-radius: 10px; background: rgba(245, 211, 107, .18); color: #ffe9a8; font-size: 15px; }
+
+.grove {
+  position: fixed; inset: 0; z-index: 50; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  background: radial-gradient(ellipse at top, #3b2350 0%, #120c2a 70%);
+  padding: max(10px, env(safe-area-inset-top)) 10px max(14px, env(safe-area-inset-bottom));
+  animation: grove-in .25s ease-out;
+}
+@keyframes grove-in { from { opacity: 0; transform: scale(.98); } to { opacity: 1; transform: none; } }
+.grove-inner { max-width: 1060px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; color: #fff; }
+.grove-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding-right: 110px; }
+.grove-title { font-size: 30px; font-weight: 900; color: #ffe9a8; text-shadow: 0 0 12px #c0587a; line-height: 1.1; }
+.grove-title small { display: block; font-size: 13px; font-weight: 600; color: #8fffe6; text-shadow: none; letter-spacing: .5px; }
+.grove-credits { display: inline-flex; align-items: center; gap: 6px; font-size: 16px; padding: 6px 12px; border-radius: 999px; background: rgba(0, 0, 0, .4); border: 1px solid #f5d36b; }
+.grove-credits b { font-size: 20px; color: #f5d36b; }
+.grove-body { display: grid; grid-template-columns: 1.15fr 1fr; gap: 14px; align-items: start; }
+.grove-stage { position: relative; border-radius: 16px; overflow: hidden; border: 2px solid #5a3a24; box-shadow: 0 6px 24px rgba(0, 0, 0, .5); }
+.grove-scene { display: block; width: 100%; height: auto; }
+.grove-stage { background: rgba(255, 250, 235, .96); }
+.kero-says {
+  padding: 10px 14px; border-top: 3px solid #6f8f3a;
+  background: rgba(255, 250, 235, .94); color: #2c1a0e; font-size: 15px; line-height: 1.35;
+  animation: pop .25s ease-out; min-height: 3.2em;
+}
+.kero-says b { color: #4c6a1e; }
+.kero .lid { animation: kero-blink 4.2s infinite; }
+@keyframes kero-blink { 0%, 92%, 100% { height: 0; } 95% { height: 38px; } }
+.kero .mouth-open { opacity: 0; }
+.kero.talking .mouth-open { animation: kero-talk .22s steps(1) 9; }
+.kero.talking .mouth-shut { animation: kero-talk-shut .22s steps(1) 9; }
+@keyframes kero-talk { 0% { opacity: 1; } 50% { opacity: 0; } }
+@keyframes kero-talk-shut { 0% { opacity: 0; } 50% { opacity: 1; } }
+.grove-scene .lantern { animation: lantern-glow 2.4s ease-in-out infinite; }
+@keyframes lantern-glow { 50% { opacity: .75; } }
+.grove-scene .steam { animation: steam 2.6s ease-in-out infinite; transform-box: fill-box; transform-origin: bottom; }
+@keyframes steam { 0% { opacity: 0; transform: translateY(6px) scaleY(.8); } 40% { opacity: .75; } 100% { opacity: 0; transform: translateY(-10px) scaleY(1.1); } }
+
+.grove-menu { background: rgba(20, 14, 50, .85); border: 2px solid #6d4bff; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.menu-head { font-size: 20px; font-weight: 800; color: #ffe9a8; }
+.menu-head small { display: block; font-size: 12px; font-weight: 500; color: #c9c2ff; }
+.bowl { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 12px; background: rgba(255, 255, 255, .05); border: 2px solid rgba(255, 255, 255, .12); }
+.bowl.owned { border-color: #1f8a5b; }
+.bowl.on { background: rgba(31, 138, 91, .2); border-color: #00ed64; }
+.bowl-icon { font-size: 30px; flex: none; }
+.bowl-text { flex: 1; min-width: 0; }
+.bowl-text b { display: block; font-size: 16px; }
+.bowl-text small { display: block; font-size: 13px; opacity: .8; line-height: 1.3; }
+.bowl button { flex: none; min-width: 74px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; font-weight: 800; }
+.bowl-buy { border-color: #f5d36b; color: #ffe9a8; }
+.bowl-buy.cant { opacity: .55; }
+.bowl-toggle { border-color: #888; }
+.bowl-toggle.on { border-color: #00ed64; background: #24502f; }
+.menu-foot { font-size: 12px; opacity: .7; }
+.grove-back { align-self: center; font-size: 16px; }
+@media (max-width: 760px), (max-height: 520px) {
+  .grove-body { grid-template-columns: 1fr; }
+  .grove-head { padding-right: 0; padding-top: 10px; }
+  .grove-title { font-size: 24px; }
+  .kero-says { font-size: 13px; padding: 6px 10px; }
+  .grove-entry { margin-top: 8px; padding: 6px 12px; font-size: 14px; }
+  .grove-nudge { font-size: 12px; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .grove-body { grid-template-columns: 1fr 1fr; }
+}

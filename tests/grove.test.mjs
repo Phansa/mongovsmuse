@@ -1,0 +1,132 @@
+// The Grove: Atlas credits from defeated foes, Kero's power-ups, the free Day One bowl,
+// developer mode's own wallet, and the Tide Noodles auto-collect in the engine.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+const store = new Map();
+globalThis.localStorage = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
+const G = await import("../src/game/grove.js");
+const L = await import("../src/game/levels.js");
+const E = await import("../src/game/engine.js");
+
+const DT = 1 / 30;
+
+test("defeated foes bank as Atlas credits, 1 each, and buy bowls at 100", () => {
+  store.clear();
+  assert.equal(G.groveSave().credits, 0);
+  assert.equal(G.bankCredits(60), 60);
+  assert.equal(G.buy("tide"), false, "60 credits is not enough");
+  G.bankCredits(45);
+  assert.equal(G.groveSave().defeated, 105);
+  assert.equal(G.buy("ladle"), false, "the Second Ladle needs the broth first");
+  assert.equal(G.buy("tide"), true);
+  assert.equal(G.groveSave().credits, 5);
+  assert.equal(G.buy("tide"), false, "can't buy the same bowl twice");
+  assert.ok(G.isOn("tide"));
+});
+
+test("Day One's free bowl is +25 starting dew, and power-ups toggle", () => {
+  store.clear();
+  assert.equal(G.withPowerUps(L.campaignLevel(1)).startDew, L.CAMPAIGN[1].startDew, "nothing owned yet");
+  assert.equal(G.claimGift(), true);
+  assert.equal(G.claimGift(), false, "only once");
+  assert.equal(G.groveSave().credits, 0, "the gift costs nothing");
+  const lvl = L.campaignLevel(1);
+  assert.equal(G.withPowerUps(lvl).startDew, lvl.startDew + 25);
+  G.bankCredits(100); G.buy("ladle");
+  assert.equal(G.withPowerUps(lvl).startDew, lvl.startDew + 50, "the ladle stacks");
+  G.setPowerUp("broth", false);
+  assert.equal(G.withPowerUps(lvl).startDew, lvl.startDew + 25, "switched off bowls don't count");
+  assert.equal(E.createState(G.withPowerUps(lvl)).dew, lvl.startDew + 25, "the engine starts with the boosted dew");
+});
+
+test("players who beat Day One before the Grove opened get the free bowl", () => {
+  store.clear();
+  L.unlockLevel(2);
+  assert.ok(G.groveSave().owned.includes("broth"));
+  assert.equal(G.claimGift(), false);
+});
+
+test("developer mode has 9999 credits to spend and leaves the real wallet alone", () => {
+  store.clear();
+  G.bankCredits(30);
+  L.setDevMode(true);
+  assert.equal(G.groveSave().credits, G.DEV_CREDITS);
+  assert.equal(G.buy("tide"), true);
+  assert.equal(G.groveSave().credits, G.DEV_CREDITS, "the developer wallet never runs dry");
+  G.bankCredits(500);
+  assert.equal(G.claimGift(), false, "no gift in developer mode");
+  L.setDevMode(false);
+  const s = G.groveSave();
+  assert.equal(s.credits, 30, "real credits back when developer mode is off");
+  assert.deepEqual(s.owned, [], "bowls bought in developer mode stay there");
+});
+
+// Run a level with no planting except Mongo Leaves, never tapping a drop.
+function dewAfter(level, secs) {
+  const st = E.createState(level);
+  E.plant(st, "leaf", 0, 0); E.plant(st, "leaf", 1, 0);
+  const start = st.stats.dewCollected;
+  for (let k = 0; k < secs / DT; k++) E.update(st, DT);
+  return { st, got: st.stats.dewCollected - start };
+}
+
+test("Tide Noodles collects dew by itself, quickly", () => {
+  const lvl = L.campaignLevel(1);
+  const plain = dewAfter(lvl, 20);
+  const tide = dewAfter({ ...lvl, autoCollect: true }, 20);
+  assert.ok(tide.got > plain.got, `auto-collect gathers more dew without tapping (${tide.got} vs ${plain.got})`);
+  // a landed drop doesn't linger
+  const waiting = tide.st.drops.filter((d) => !d.collecting && d.y >= d.restY && d.kind !== "watt");
+  assert.ok(waiting.every((d) => 9 - d.life <= E.AUTO_COLLECT_DELAY + 0.1));
+});
+
+test("Tide Noodles waits while the Day One tutorial teaches tapping dew", () => {
+  const st = E.createState({ ...L.campaignLevel(0), autoCollect: true });
+  E.startTutorial(st);
+  E.plant(st, "leaf", 0, 0);
+  for (let k = 0; k < 3 / DT; k++) E.update(st, DT);
+  assert.equal(st.tutorial.step, "dew", "the tutorial still waits for a tap");
+  assert.ok(st.drops.some((d) => !d.collecting), "the drop stays for the player to tap");
+});
+
+test("Sprout Dumplings start the level with 1, 2 or 3 Brace Sprouts in the far left column", () => {
+  store.clear();
+  G.bankCredits(300);
+  const braces = () => {
+    const st = E.createState(G.withPowerUps(L.campaignLevel(1)));
+    return st.grid.map((row) => row[0]?.type || null);
+  };
+  assert.deepEqual(braces(), [null, null, null, null, null]);
+  G.buy("dumpling1"); assert.deepEqual(braces(), [null, null, "brace", null, null]);
+  G.buy("dumpling2"); assert.deepEqual(braces(), [null, "brace", null, "brace", null]);
+  G.buy("dumpling3"); assert.deepEqual(braces(), ["brace", null, "brace", null, "brace"]);
+  G.setPowerUp("dumpling3", false); assert.equal(braces().filter(Boolean).length, 2);
+  // the free Sprouts shoot like any other
+  const st = E.createState(G.withPowerUps(L.campaignLevel(1)));
+  assert.equal(st.stats.planted, 0, "they don't count as planted by you");
+  // the Day One tutorial starts from an empty board
+  const d1 = E.createState(G.withPowerUps(L.campaignLevel(0)));
+  E.startTutorial(d1);
+  assert.equal(d1.grid.flat().filter(Boolean).length, 0);
+});
+
+test("hard mode is bought in the Grove, scales every enemy up and pays double", () => {
+  store.clear();
+  const lvl = L.campaignLevel(1);
+  assert.equal(G.withPowerUps(lvl).hard, undefined, "off until bought");
+  G.bankCredits(100);
+  assert.equal(G.buy("hard"), true);
+  const hard = G.withPowerUps(lvl);
+  assert.equal(hard.hard, true);
+  assert.match(hard.label, /Hard mode/);
+  const st = E.createState(hard), easy = E.createState(lvl);
+  for (let k = 0; k < 40 / DT && (!st.muses.length || !easy.muses.length); k++) { E.update(st, DT); E.update(easy, DT); }
+  const m = st.muses[0], e = easy.muses.find((x) => x.type === m.type) || easy.muses[0];
+  assert.ok(m.big, "drawn bigger");
+  assert.equal(m.maxHp, e.maxHp * E.HARD.hp);
+  assert.equal(G.bankCredits(10, G.HARD_CREDITS), 20);
+  assert.equal(G.groveSave().defeated, 110, "foes defeated still count once");
+  G.setPowerUp("hard", false);
+  assert.ok(!G.withPowerUps(lvl).hard, "switched off");
+});

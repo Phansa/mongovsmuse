@@ -43,6 +43,7 @@ export const DEFAULT_TRACKS = [
   {
     // A stripped-back test track: just the bass line and the breaks.
     name: "Bass & Breaks", bpm: 176, vocals: false,
+    editorOnly: true, // lives in the Song Studio only, not the in-game playlist
     roots: [44, 49, 46, 51],
     shapes: [[0, 3, 7, 12], [0, 4, 7, 11], [0, 3, 7, 10], [0, 4, 7, 12]],
     sections: ["breakcore", "drop", "breakcore", "drop"],

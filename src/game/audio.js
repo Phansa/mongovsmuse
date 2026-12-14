@@ -19,7 +19,7 @@ let intensity = 0; // 0 calm, 1 Muses on the board
 const SURGE_BPM = 200;
 let surge = false; // overdrive mode during the checkpoint surge
 let tempoScale = 1; // 2 when the game runs at 2x
-const stepLen = () => 60 / (surge ? SURGE_BPM : (editorTrack || TRACKS[current]).bpm) / 4 / tempoScale;
+const stepLen = () => 60 / (surge ? SURGE_BPM : (editorTrack || PLAYLIST[current]).bpm) / 4 / tempoScale;
 export function setTempoScale(v) { tempoScale = v; }
 const BAR = 16;
 
@@ -28,6 +28,8 @@ const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
 import { loadTracks } from "./tracks.js";
 
 const TRACKS = loadTracks();
+// The in-game playlist leaves out editor-only tracks.
+const PLAYLIST = TRACKS.filter((t) => !t.editorOnly);
 let editorTrack = null; // when set, the song editor is playing this track on loop
 let editorLoop = null; // [fromStep, toStep) when the editor loops one section
 const BARS_PER_TRACK = 32;
@@ -83,15 +85,15 @@ export function playheadStep() {
 }
 export function trackList() { return TRACKS; }
 
-export function trackName() { return TRACKS[current].name; }
+export function trackName() { return PLAYLIST[current].name; }
 export function isShuffle() { return shuffle; }
 export function setShuffle(v) { shuffle = v; localStorage.setItem("mvm-shuffle", v ? "1" : "0"); }
 export function nextTrack() {
   if (shuffle) {
     let n;
-    do { n = Math.floor(Math.random() * TRACKS.length); } while (n === current);
+    do { n = Math.floor(Math.random() * PLAYLIST.length); } while (n === current);
     current = n;
-  } else current = (current + 1) % TRACKS.length;
+  } else current = (current + 1) % PLAYLIST.length;
   step = 0;
   if (ac) {
     fadeOutTrack();
@@ -118,7 +120,7 @@ function newTrackBus() {
   for (const part of PARTS) { P[part] = ac.createGain(); P[part].connect(trackBus); }
   // pads go through their own gain so the kick can pump them
   padBus = ac.createGain(); padBus.connect(P.chords);
-  applyMix(editorTrack || TRACKS[current]);
+  applyMix(editorTrack || PLAYLIST[current]);
 }
 // Apply a song's per-part volumes (0 = off, 1 = normal, up to 2).
 function applyMix(T) {
@@ -344,7 +346,7 @@ function calloutStep(T, i, t) {
 
 let s0Mix; // last mix object applied
 function scheduleStep(i, t) {
-  const T = editorTrack || TRACKS[current];
+  const T = editorTrack || PLAYLIST[current];
   const STEP = stepLen();
   if (s0Mix !== T.mix) { s0Mix = T.mix; applyMix(T); }
   calloutStep(T, i, t);
@@ -550,5 +552,5 @@ export function restartMusic() {
 
 // Debug helper for the console: window.__mvmAudio()
 if (typeof window !== "undefined") {
-  window.__mvmAudio = () => ({ state: ac?.state, master: master?.gain.value, musicOn, muted, track: (editorTrack || TRACKS[current]).name, step });
+  window.__mvmAudio = () => ({ state: ac?.state, master: master?.gain.value, musicOn, muted, track: (editorTrack || PLAYLIST[current]).name, step });
 }

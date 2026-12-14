@@ -12,7 +12,7 @@ Every push that changes the game bumps the version in the same commit and adds a
 
 ## Tests (required)
 
-Run `npm test` before every push. The tests live in `tests/` and use Node's built-in test runner (no extra packages). They drive the game engine directly, with no browser. They cover the Day One tutorial: played through, skipped at every step, and the level still reachable to victory with a clean board (no leftover tutorial Muses, every Rollback ready). The GitHub Pages workflow runs `npm test` before it builds, so a failing test blocks the deploy. When you add game rules that could break a level, add a test there too.
+Run `npm test` before every push. The tests live in `tests/` and use Node's built-in test runner (no extra packages). They drive the game engine directly, with no browser. They cover the Day One tutorial: played through, skipped at every step, and the level still reachable to victory with a clean board (no leftover tutorial Muses, every Rollback ready). The GitHub Pages workflow runs `npm test` before it builds, so a failing test blocks the deploy. When you add game rules that could break a level, add a test there too. `tests/dialogue.test.mjs` checks every cutscene, demo, tutorial and banter line against the game (speakers, plant names, smog numbers, how characters look): when you change a character's art or add a scene, plant or event line, keep it passing.
 
 ## Workflow
 

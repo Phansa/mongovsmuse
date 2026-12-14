@@ -17,7 +17,7 @@ import { CAMPAIGN, campaignLevel, campaignProgress, savedProgress, devMode, setD
 import MagentaPanel from "./components/MagentaPanel.jsx";
 import { DEFAULT_ORDERS, gardenerTick } from "./game/gardener.js";
 import SideCharacter from "./components/SideCharacter.jsx";
-import { MONGO_LINES, MONGO_EVENTS, MUSE_LINES, MUSE_EVENTS, TUSKER_LINES, TUSKER_EVENTS, ROOT_LINES, foeName, pick } from "./game/quotes.js";
+import { MUSE_LINES, TUSKER_LINES, ROOT_LINES, FOE_DEFEAT, banterFor, foeName, pick } from "./game/quotes.js";
 import { getVolumes, setMusicVolume, setMusicHold, setSfxVolume, unlock, isMuted, setMuted, restartMusic, trackName, nextTrack, playVictory, playHome, setPlaylist, playBoss, pickableTracks, playTrackNamed, isShuffle, setShuffle, isRepeat, setRepeat } from "./game/audio.js";
 import "./App.css";
 
@@ -124,16 +124,13 @@ export default function App() {
   const act2Now = () => { const st = stateRef.current; return !!st && (st.vents.length > 0 || st.smog > 0); };
   const foeLines = () => (act2Now() ? TUSKER_LINES : MUSE_LINES);
   const onEvents = useCallback((events) => {
-    const FOE_EVENTS = act2Now() ? TUSKER_EVENTS : MUSE_EVENTS;
+    const act2 = act2Now();
     for (const e of events) {
-      if (MONGO_EVENTS[e]) say("mongo", MONGO_EVENTS[e], { hold: 4, minGap: e === "gust" || e === "ally" ? 15 : 0 });
-      else if (FOE_EVENTS[e]) say("muse", FOE_EVENTS[e], { hold: 4, minGap: e === "reboot" ? 12 : 0 });
-      else if (e === "surge") say("muse", foeLines(), { hold: 3 });
-      else if (e === "poof") say("mongo", MONGO_LINES, { minGap: 7 });
-      else if (e === "plant" && Math.random() < 0.35) say("mongo", MONGO_LINES, { minGap: 10 });
+      const b = banterFor(e, act2);
+      if (b && (!b.chance || Math.random() < b.chance)) say(b.who, b.lines, b);
     }
     if (events.includes("bossWarn")) { const bc = stateRef.current.bossCast; if (bc) say("muse", [BOSS_ABILITIES[bc.id].line], { hold: 4 }); }
-    if (events.includes("won")) say("muse", act2Now() ? ["Rolling back... to 1998...", "Filing a support ticket with Monolith..."] : ["Escalating this to leadership..."], { hold: 6 });
+    if (events.includes("won")) say("muse", FOE_DEFEAT[act2 ? "tusker" : "muse"], { hold: 6 });
   }, [say]); // eslint-disable-line react-hooks/exhaustive-deps
   // during the surge (and the final push) the Muse keeps rotating through taunts
   useEffect(() => {

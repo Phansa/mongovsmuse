@@ -11,7 +11,7 @@
 export const NAMES = {
   mongo: "Mongo Leaf", architect: "The Architect", overseer: "Muse Overseer",
   scout: "Muse Scout", narrator: "", auditor: "Licence Auditor", tusker: "Tusker", belcher: "Smog Belcher", drone: "Lock Drone",
-  spare: "Hot Spare", oracle: "The Oracle", voice: "A voice from the racks",
+  spare: "Hot Spare", oracle: "The Oracle", voice: "A voice from the racks", mega: "Mega Muse",
 };
 
 // Act II cutscenes are drained of colour to match each level's smog % (the level itself then

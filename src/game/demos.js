@@ -77,7 +77,7 @@ export const DEMOS = {
   },
   rampage: {
     title: "Stampede: Rampagers", dur: 6.5,
-    text: "During stampede waves, Rampagers charge down a lane. You can't hit or stop them: when a lane flashes red, they trample everything in it for half its health, and Thermal Moss and Scrubber Fern get flattened outright. Don't put all your eggs in one row!",
+    text: "During stampede waves, Rampagers charge down a lane. You can't hit or stop them: when a lane flashes red, they trample everything in it for half its health, and Thermal Moss gets flattened outright. Don't put all your eggs in one row!",
     vents: [{ r: 2, c: 5 }],
     setup: ({ plant, muse }) => { for (const c of [0, 1, 2, 3]) plant(c ? "brace" : "leaf", 2, c); plant("moss", 2, 5); plant("brace", 1, 1); muse("rampage", 2, 9.6); },
   },

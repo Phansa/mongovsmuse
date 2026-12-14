@@ -2,6 +2,10 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.36.5
+- New dialogue tests (`tests/dialogue.test.mjs`, run by `npm test` before every deploy). They play every cutscene start to finish with tap-through (first press finishes a line, a quick second tap is ignored, the next press moves on), check every speaker is a known character standing on the stage in the right form, that lines only name plants the player has met and "New plant!" lines match each level's unlocks, that smog and power numbers match the level, that colour words describing a character match its art (this would have caught the old "gunmetal, red eyes" Tusker), and that the side characters' banter fires for real game events in each act, plus the demos, tutorial, boss taunts and level 10 ally portraits.
+- Fixed the level 6 stampede demo naming Scrubber Fern, which the player doesn't get until level 7.
+
 ## 1.36.4
 - Recolored Thermal Moss to green and added heat-up visuals: it warms from green through amber to a white-gold glow as its next Watt charges (with growing heat wisps and glowing spore tips), then cools back to green when it puffs the Watt out. The glow also brightens, so it reads in grey smog. Applies on the board, plant cards and demos.
 

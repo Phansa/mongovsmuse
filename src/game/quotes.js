@@ -70,6 +70,25 @@ export const ROOT_LINES = {
   muse: ["sudo rm -rf /muses", "Root access granted!", "Permission level: GOD MODE."],
   tusker: ["DROP TABLE tuskers;", "Root access granted!", "Lock released. Permission level: GOD MODE."],
 };
+// What the foe says beside the board when the player wins, per act.
+export const FOE_DEFEAT = {
+  muse: ["Escalating this to leadership..."],
+  tusker: ["Rolling back... to 1998...", "Filing a support ticket with Monolith..."],
+};
+
+// Which side character answers a game event (an engine event name), and with which lines:
+// { who: "mongo" | "muse", lines, hold?, minGap?, chance? } or null when nobody reacts.
+// "muse" is the foe's seat beside the board: a Muse in Act I and the other modes, a Tusker in Act II.
+export function banterFor(event, act2) {
+  if (MONGO_EVENTS[event]) return { who: "mongo", lines: MONGO_EVENTS[event], hold: 4, minGap: event === "gust" || event === "ally" ? 15 : 0 };
+  const foe = act2 ? TUSKER_EVENTS : MUSE_EVENTS;
+  if (foe[event]) return { who: "muse", lines: foe[event], hold: 4, minGap: event === "reboot" ? 12 : 0 };
+  if (event === "surge") return { who: "muse", lines: act2 ? TUSKER_LINES : MUSE_LINES, hold: 3 };
+  if (event === "poof") return { who: "mongo", lines: MONGO_LINES, minGap: 7 };
+  if (event === "plant") return { who: "mongo", lines: MONGO_LINES, minGap: 10, chance: 0.35 };
+  return null;
+}
+
 // What the enemies are called: Muses in Act I and the other modes, Tuskers in Act II.
 export const foeName = (act2, plural = true) => (act2 ? (plural ? "Tuskers" : "Tusker") : (plural ? "Muses" : "Muse"));
 

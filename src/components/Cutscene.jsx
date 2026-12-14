@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { drawLeafPlant, drawMuse, drawArchitect, drawPowerAura, mouthOpen } from "../game/sprites.js";
 import { CUTSCENES, NAMES, CUTSCENE_GRAY, CUTSCENE_SKY } from "../game/cutscenes.js";
+import { isTalking, pressLine, TYPE_MS } from "../game/dialogue.js";
 import { stingFor } from "../game/stings.js";
 import { playSting, stopSting, wakeAudio } from "../game/audio.js";
 
@@ -141,7 +142,7 @@ export default function Cutscene({ id, onDone }) {
   // typewriter
   useEffect(() => {
     if (!beat || shown >= beat.text.length) return;
-    const id = setTimeout(() => setShown((n) => Math.min(beat.text.length, n + 1)), 26);
+    const id = setTimeout(() => setShown((n) => Math.min(beat.text.length, n + 1)), TYPE_MS);
     return () => clearTimeout(id);
   }, [shown, beat]);
 
@@ -150,10 +151,13 @@ export default function Cutscene({ id, onDone }) {
   const next = useCallback(() => {
     wakeAudio(); // phones only let audio start (or resume) from a tap
     const b = beatRef.current;
-    if (b && shownRef.current < b.text.length) { shownRef.current = b.text.length; fullAt.current = performance.now(); setShown(b.text.length); return; }
-    if (performance.now() - fullAt.current < 350) return;
+    if (!b) return;
+    const now = performance.now();
+    const what = pressLine({ text: b.text, shown: shownRef.current, fullAt: fullAt.current, now, last: i + 1 >= beats.length });
+    if (what === "finish") { shownRef.current = b.text.length; fullAt.current = now; setShown(b.text.length); return; }
+    if (what === "wait") return;
     fullAt.current = Infinity; // nothing more until the next line is on screen
-    if (i + 1 >= beats.length) onDone();
+    if (what === "end") onDone();
     else setI(i + 1);
   }, [i, shown, beats.length, onDone]);
 
@@ -182,7 +186,7 @@ export default function Cutscene({ id, onDone }) {
         for (const [name, a] of Object.entries(actors.current)) {
           if (!a.show) continue;
           a.x += (a.tx - a.x) * 0.06;
-          const talking = speaker === name || (name === "architect" && (speaker === "architect" || speaker === "overseer")) || (name === "scout1" && speaker === "scout") || (name === "tusker1" && (speaker === "tusker" || speaker === "belcher")) || (name === "tusker2" && speaker === "drone") || (name === "tusker1" && speaker === "spare") || (name === "oracle" && speaker === "oracle") || (name === "mega1" && speaker === "mega");
+          const talking = isTalking(speaker, name);
           // only move the mouth while the line is still typing out
           const typing = talking && shownRef.current < (b?.text.length || 0);
           const talk = typing ? mouthOpen(t) : 0;

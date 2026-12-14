@@ -107,7 +107,7 @@ export default function Cutscene({ id, onDone }) {
           // only move the mouth while the line is still typing out
           const typing = talking && shownRef.current < (b?.text.length || 0);
           const talk = typing ? mouthOpen(t) : 0;
-          const hop = typing ? Math.abs(Math.sin(t * 6)) * 4 : 0;
+          const hop = typing ? Math.abs(Math.sin(t * 6)) * 2 : 0;
           ctx.save();
           if (name === "mongo") drawLeafPlant(ctx, a.x, GROUND - 60 - hop, 1.9, t, false, talk);
           else if (name.startsWith("scout")) {

@@ -21,7 +21,7 @@ export default function SideCharacter({ who, quote, line }) {
         ctx.save();
         const talk = t < talkUntil.current ? mouthOpen(t) : 0;
         if (who === "mongo") {
-          const bob = talk > 0 ? Math.abs(Math.sin(t * 6)) * 6 : 0;
+          const bob = talk > 0 ? Math.abs(Math.sin(t * 6)) * 2.5 : 0;
           drawLeafPlant(ctx, c.width / 2, c.height / 2 - bob, 2.6, t, false, talk);
         } else {
           // looming: slow breathing scale, occasional glitch jolt

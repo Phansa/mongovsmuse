@@ -15,7 +15,7 @@ export function roundRect(ctx, x, y, w, h, r) {
 // How open a talking mouth is at time t: quick syllables with short pauses between words.
 export function mouthOpen(t) {
   const word = Math.sin(t * 4.3) + Math.sin(t * 2.1) * 0.6 > -0.4 ? 1 : 0.15;
-  return word * (0.5 + 0.5 * Math.abs(Math.sin(t * 13)));
+  return word * (0.35 + 0.45 * Math.abs(Math.sin(t * 11)));
 }
 
 // talk: 0 = mouth closed, 1 = wide open (animated by the caller while speaking)
@@ -40,14 +40,14 @@ export function drawMongoFace(ctx, s, lookX, blink, hit, talk = 0) {
   ctx.beginPath(); ctx.ellipse(2, 4, 5, 3.6, 0, 0, Math.PI * 2); ctx.fill();
   if (talk > 0.05) {
     // open, talking mouth with a little tongue
-    const h = 1.5 + talk * 5.5, w = 4 + talk * 2;
+    const h = 1 + talk * 2.4, w = 3.2 + talk * 0.8;
     ctx.fillStyle = "#5a1f2a";
     ctx.beginPath(); ctx.ellipse(2, 11.5, w, h, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = "#f28c96";
-    ctx.beginPath(); ctx.ellipse(2, 11.5 + h * 0.45, w * 0.6, h * 0.4, 0, 0, Math.PI * 2); ctx.fill();
+    if (talk > 0.5) { ctx.beginPath(); ctx.ellipse(2, 11.5 + h * 0.45, w * 0.55, h * 0.35, 0, 0, Math.PI * 2); ctx.fill(); }
     // eyebrows lift while speaking
     ctx.strokeStyle = "#5a3a1e"; ctx.lineWidth = 1.4;
-    for (const ex of [-8, 10]) { ctx.beginPath(); ctx.moveTo(ex - 3 + lookX, -10 - talk * 2); ctx.lineTo(ex + 3 + lookX, -11 - talk * 2); ctx.stroke(); }
+    for (const ex of [-8, 10]) { ctx.beginPath(); ctx.moveTo(ex - 3 + lookX, -10 - talk * 0.8); ctx.lineTo(ex + 3 + lookX, -11 - talk * 0.8); ctx.stroke(); }
   } else {
     ctx.strokeStyle = "#5a3a1e"; ctx.lineWidth = 1.6;
     ctx.beginPath(); ctx.moveTo(-1, 11); ctx.lineTo(5, 11); ctx.stroke();
@@ -79,14 +79,14 @@ export function stemAndPot(ctx, t) {
 export function drawLeafPlant(ctx, x, y, s, t, hit, talk = 0) {
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
   stemAndPot(ctx, t);
-  ctx.translate(0, -6 - talk * 2.5);
-  ctx.rotate(Math.sin(t * 1.5) * 0.06 + (talk > 0 ? Math.sin(t * 7) * 0.05 : 0));
+  ctx.translate(0, -6 - talk * 1);
+  ctx.rotate(Math.sin(t * 1.5) * 0.06 + (talk > 0 ? Math.sin(t * 7) * 0.02 : 0));
   const glow = 0.5 + Math.sin(t * 3) * 0.5;
   ctx.shadowColor = "#b6ff7a"; ctx.shadowBlur = 8 * glow;
   for (let i = 0; i < 10; i++) {
     // leaves rustle while it talks
-    const rustle = talk > 0 ? Math.sin(t * 16 + i * 1.7) * 0.08 : 0;
-    leaf(ctx, 0, 0, 36 + talk * 3 * Math.sin(t * 12 + i), 9, (i / 10) * Math.PI * 2 + t * 0.15 + rustle, i % 2 ? "#7bd65a" : "#55b843", "#2f7a2a");
+    const rustle = talk > 0 ? Math.sin(t * 16 + i * 1.7) * 0.03 : 0;
+    leaf(ctx, 0, 0, 36 + talk * 1 * Math.sin(t * 12 + i), 9, (i / 10) * Math.PI * 2 + t * 0.15 + rustle, i % 2 ? "#7bd65a" : "#55b843", "#2f7a2a");
   }
   ctx.shadowBlur = 0;
   drawMongoFace(ctx, 1, 0, Math.sin(t * 0.9) > 0.97, hit, talk);
@@ -366,7 +366,7 @@ export function drawMuse(ctx, m) {
   }
   // grin (opens and closes while talking)
   ctx.fillStyle = def.neon;
-  if (m.talk > 0.05) { ctx.beginPath(); ctx.ellipse(-3.5, -12, 4 + m.talk, 1 + m.talk * 3.5, 0, 0, Math.PI * 2); ctx.fill(); }
+  if (m.talk > 0.05) { ctx.beginPath(); ctx.ellipse(-3.5, -12, 4 + m.talk * 0.4, 1 + m.talk * 1.6, 0, 0, Math.PI * 2); ctx.fill(); }
   else { ctx.beginPath(); ctx.arc(-3.5, -13, 4, 0, Math.PI); ctx.fill(); }
   ctx.shadowBlur = 0;
   // glitch scanline over the face
@@ -512,7 +512,7 @@ export function drawArchitect(ctx, x, y, s, t, talking = false) {
   // leafy mustache and mouth
   ctx.fillStyle = "#55b843";
   ctx.beginPath(); ctx.ellipse(-4, -23, 5, 2, 0.3, 0, Math.PI * 2); ctx.ellipse(4, -23, 5, 2, -0.3, 0, Math.PI * 2); ctx.fill();
-  if (talking) { const o = mouthOpen(t); ctx.fillStyle = "#7a2f2f"; ctx.beginPath(); ctx.ellipse(0, -20, 2.5 + o, 0.8 + o * 2.4, 0, 0, Math.PI * 2); ctx.fill(); }
+  if (talking) { const o = mouthOpen(t); ctx.fillStyle = "#7a2f2f"; ctx.beginPath(); ctx.ellipse(0, -20, 2.2 + o * 0.4, 0.7 + o * 1.2, 0, 0, Math.PI * 2); ctx.fill(); }
   // hat
   ctx.save(); ctx.translate(0, -43); drawStrawHat(ctx); ctx.restore();
   ctx.restore();

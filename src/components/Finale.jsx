@@ -130,7 +130,7 @@ export default function Finale({ onDone }) {
           <TagMuse />
           <div className="tag-quote">“The Muse Tower is hiring again. All your Grove are belong to… next quarter.”</div>
           <div className="tag-end">The End?</div>
-          <button onClick={onDone}>Back to menu</button>
+          <button onClick={onDone}>🏠 Home</button>
         </div>
       )}
       <button className="skip" onClick={onDone}>Skip ⏭</button>

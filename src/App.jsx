@@ -383,7 +383,7 @@ export default function App() {
             <Overlay status={snap.status} paused={paused} onResume={() => setPaused(false)} stats={snap.stats} time={snap.time}
               title={snap.status === "lost" ? `Atlas Infinite: wave ${snap.wave}` : null}
               subtitle={snap.status === "lost" ? (snap.wave > bestBefore ? "🏆 New best!" : `Best: wave ${Math.max(bestBefore, snap.wave)}`) : null}
-              actions={[{ label: "Try again", onClick: startEndless }, { label: "🏠 Menu", onClick: toTitle }]} />
+              actions={[{ label: "Try again", onClick: startEndless }, { label: "🏠 Home", onClick: toTitle }]} />
           ) : (
             <Overlay status={snap.status} paused={paused} onRestart={restart} onResume={() => setPaused(false)} stats={snap.stats} time={snap.time} stars={stars} />
           ))}
@@ -397,7 +397,7 @@ export default function App() {
           </button>
           <button onClick={restart}>Restart</button>
           {mode === "campaign" && <button onClick={openMap} disabled={intro === "scene"}>🗺 Levels</button>}
-          <button onClick={toTitle} disabled={intro === "begin"}>🏠 Menu</button>
+          <button onClick={toTitle} disabled={intro === "begin"}>🏠 Home</button>
           <button onClick={toggleMute} aria-pressed={muted}>{muted ? "🔇 Sound off" : "🔊 Sound on"}</button>
           <span className="volumes">
             <label title="Music volume">🎵

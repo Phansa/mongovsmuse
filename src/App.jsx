@@ -10,7 +10,7 @@ import Cutscene from "./components/Cutscene.jsx";
 import { CAMPAIGN, campaignLevel, campaignProgress, unlockLevel } from "./game/levels.js";
 import SideCharacter from "./components/SideCharacter.jsx";
 import { MONGO_LINES, MONGO_EVENTS, MUSE_LINES, MUSE_EVENTS, pick } from "./game/quotes.js";
-import { getVolumes, setMusicVolume, setSfxVolume, unlock, isMuted, setMuted, restartMusic, setTempoScale, trackName, nextTrack, isShuffle, setShuffle } from "./game/audio.js";
+import { getVolumes, setMusicVolume, setMusicHold, setSfxVolume, unlock, isMuted, setMuted, restartMusic, setTempoScale, trackName, nextTrack, isShuffle, setShuffle } from "./game/audio.js";
 import "./App.css";
 
 function snapshot(st) {
@@ -185,17 +185,20 @@ export default function App() {
     onTick();
   };
   const flashStart = () => {
+    restartMusic();
     setIntro("start");
     clearTimeout(startTimer.current);
     startTimer.current = setTimeout(() => setIntro(null), 1100);
   };
   const playScene = (id, then) => {
     if (!id) { then(); return; }
+    setMusicHold(true); // quiet during cutscenes
     setScene({ id, then });
     setIntro("scene");
   };
   const endScene = () => {
     const then = scene?.then;
+    setMusicHold(false);
     setScene(null);
     setIntro(null);
     then?.();

@@ -28,6 +28,7 @@ export const CUTSCENES = {
     { who: "architect", text: "Well... it IS very cozy...", set: { architect: { form: "overseer" } } },
     { who: "overseer", text: "I am the Muse Overseer now. The Grove will be absorbed into the Muse network." },
     { who: "mongo", text: "Wait... is that our old badge?" },
+    { who: "overseer", text: "All your Grove are belong to us." },
     { who: "overseer", text: "Synergy, Mongo. You'll understand when you're enterprise scale.",
       set: { architect: { x: 760 }, scout2: { x: 860, show: true } } },
     { who: "mongo", text: "Then we'll hold the Grove without you. Plants, we're web scale!" },

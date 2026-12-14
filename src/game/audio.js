@@ -173,9 +173,13 @@ function ensureAudio() {
   if (ac.state === "suspended") ac.resume();
 }
 
+// While held (during cutscenes) the music stays off, whatever else asks for it.
+let musicHold = false;
+export function setMusicHold(v) { musicHold = v; if (v) stopMusic(); }
+
 export function unlock() {
   ensureAudio();
-  if (ac) startMusic();
+  if (ac && !musicHold) startMusic();
 }
 
 export function setMuted(m) {
@@ -561,7 +565,7 @@ export function restartMusic() {
   stopMusic();
   surge = false;
   step = 0;
-  if (ac) startMusic();
+  if (ac && !musicHold) startMusic();
 }
 
 // Debug helper for the console: window.__mvmAudio()

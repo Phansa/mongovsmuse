@@ -21,6 +21,7 @@ export const MONGO_EVENTS = {
 };
 export const MUSE_LINES = [
   "Muse is enterprise scale.",
+  "All your Grove are belong to us.",
   "Your schema can't contain me.",
   "Prepare for a hostile takeover.",
   "We have synergy. You have documents.",

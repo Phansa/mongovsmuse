@@ -27,7 +27,7 @@ export default function Hud({ snap, selected, onPick }) {
       </div>
       <div className="wave">
         <div className="wave-labels">
-          <span>{snap.endless ? `Endless · Wave ${snap.wave}` : "Muse incursion"}</span>
+          <span>{snap.endless ? `Atlas Infinite · Wave ${snap.wave}` : "Muse incursion"}</span>
           <span>{snap.endless ? `${snap.stats.musesDropped} Muses dropped` : `${snap.left} Muses left`}</span>
         </div>
         <div className="wave-bar">

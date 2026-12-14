@@ -7,7 +7,8 @@ import GameCanvas from "./components/GameCanvas.jsx";
 import Hud from "./components/Hud.jsx";
 import Overlay from "./components/Overlay.jsx";
 import Cutscene from "./components/Cutscene.jsx";
-import { CAMPAIGN, campaignLevel, campaignProgress, unlockLevel } from "./game/levels.js";
+import Finale from "./components/Finale.jsx";
+import { CAMPAIGN, campaignLevel, campaignProgress, unlockLevel, endlessLevel, endlessBest, saveEndlessBest, levelStars, saveStars, starsFor } from "./game/levels.js";
 import SideCharacter from "./components/SideCharacter.jsx";
 import { MONGO_LINES, MONGO_EVENTS, MUSE_LINES, MUSE_EVENTS, pick } from "./game/quotes.js";
 import { getVolumes, setMusicVolume, setMusicHold, setSfxVolume, unlock, isMuted, setMuted, restartMusic, setTempoScale, trackName, nextTrack, isShuffle, setShuffle } from "./game/audio.js";
@@ -212,6 +213,8 @@ export default function App() {
     setIntro("begin");
   };
   const startClassic = () => { unlock(); setMode("classic"); loadLevel(); flashStart(); };
+  const startEndless = () => { unlock(); setMode("endless"); setBestBefore(endlessBest()); loadLevel(endlessLevel()); flashStart(); };
+  const [bestBefore, setBestBefore] = useState(endlessBest);
   const openMap = () => {
     unlock();
     const p = campaignProgress();
@@ -228,8 +231,9 @@ export default function App() {
     if (skipIntro) flashStart();
     else playScene(CAMPAIGN[i].intro, flashStart);
   };
-  const begin = () => (choice === 0 ? startClassic() : openMap());
-  const restart = () => (mode === "campaign" ? startLevel(levelIdx, { skipIntro: true }) : toTitle());
+  const begin = () => [startClassic, openMap, startEndless][choice]();
+  const restart = () => (mode === "campaign" ? startLevel(levelIdx, { skipIntro: true }) : mode === "endless" ? startEndless() : toTitle());
+  const stars = snap.status === "won" ? starsFor(snap.stats) : null;
 
   // Campaign: a win unlocks the next level and may play a cutscene.
   const handledWin = useRef(null);
@@ -238,9 +242,17 @@ export default function App() {
     handledWin.current = stateRef.current;
     unlockLevel(levelIdx + 2);
     setProgress(campaignProgress());
+    saveStars(CAMPAIGN[levelIdx].id, starsFor(stateRef.current.stats));
     const out = CAMPAIGN[levelIdx].outro;
-    if (out) setTimeout(() => playScene(out, () => {}), 1200);
+    const last = levelIdx === CAMPAIGN.length - 1;
+    // after the final level: ending cutscene, then the victory dance and credits
+    if (out) setTimeout(() => playScene(out, last ? () => { restartMusic(); setIntro("finale"); } : () => {}), 1200);
   }, [snap.status, mode, levelIdx]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Atlas Infinite: remember the best wave reached.
+  useEffect(() => {
+    if (mode === "endless" && snap.status === "lost") saveEndlessBest(snap.wave);
+  }, [snap.status, mode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Keys on the title and map screens (kept in a ref so the listener sees fresh state).
   const screenKeys = useRef(null);
@@ -248,7 +260,7 @@ export default function App() {
     const k = e.key;
     if (introRef.current === "begin") {
       if (k === " " || k === "Enter") { e.preventDefault(); begin(); }
-      else if (k === "ArrowLeft" || k === "ArrowRight" || k === "ArrowUp" || k === "ArrowDown") { e.preventDefault(); setChoice((c) => 1 - c); }
+      else if (k === "ArrowLeft" || k === "ArrowRight" || k === "ArrowUp" || k === "ArrowDown") { e.preventDefault(); setChoice((c) => (c + (k === "ArrowLeft" || k === "ArrowUp" ? 2 : 1)) % 3); }
       return true;
     }
     if (introRef.current === "map") {
@@ -324,6 +336,9 @@ export default function App() {
                 <button className={choice === 1 ? "on" : ""} onClick={openMap} onPointerEnter={() => setChoice(1)}>
                   📜 Campaign<small>5 levels with a story</small>
                 </button>
+                <button className={choice === 2 ? "on" : ""} onClick={startEndless} onPointerEnter={() => setChoice(2)}>
+                  ♾️ Atlas Infinite<small>Endless waves{endlessBest() ? ` · best: wave ${endlessBest()}` : ""}</small>
+                </button>
               </div>
               <div className="intro-hint">{touch ? "Tap a mode to start" : "Space to start"}</div>
             </div>
@@ -341,6 +356,7 @@ export default function App() {
                       <span className="lvl-num">{locked ? "🔒" : done ? "✓" : i + 1}</span>
                       <span className="lvl-title">{l.title}</span>
                       <span className="lvl-blurb">{l.blurb}</span>
+                      {done && <span className="lvl-stars">{[1, 2, 3].map((n) => <span key={n} className={n <= (levelStars()[l.id] || 0) ? "" : "off"}>🍃</span>)}</span>}
                     </button>
                   );
                 })}
@@ -356,14 +372,20 @@ export default function App() {
             </div>
           )}
           {intro === "scene" && scene && <Cutscene key={scene.id} id={scene.id} onDone={endScene} />}
+          {intro === "finale" && <Finale onDone={openMap} />}
           {!intro && (mode === "campaign" ? (
-            <Overlay status={snap.status} paused={paused} onResume={() => setPaused(false)}
+            <Overlay status={snap.status} paused={paused} onResume={() => setPaused(false)} stats={snap.stats} time={snap.time} stars={stars}
               title={snap.status === "won" ? (levelIdx === CAMPAIGN.length - 1 ? "The Grove is web scale!" : `${CAMPAIGN[levelIdx].title}: cleared!`) : null}
               actions={snap.status === "won"
                 ? [...(levelIdx + 1 < CAMPAIGN.length ? [{ label: "Next level ▶", onClick: () => startLevel(levelIdx + 1) }] : []), { label: "🗺 Level map", onClick: openMap }]
                 : [{ label: "Try again", onClick: () => startLevel(levelIdx, { skipIntro: true }) }, { label: "🗺 Level map", onClick: openMap }]} />
+          ) : mode === "endless" ? (
+            <Overlay status={snap.status} paused={paused} onResume={() => setPaused(false)} stats={snap.stats} time={snap.time}
+              title={snap.status === "lost" ? `Atlas Infinite: wave ${snap.wave}` : null}
+              subtitle={snap.status === "lost" ? (snap.wave > bestBefore ? "🏆 New best!" : `Best: wave ${Math.max(bestBefore, snap.wave)}`) : null}
+              actions={[{ label: "Try again", onClick: startEndless }, { label: "🏠 Menu", onClick: toTitle }]} />
           ) : (
-            <Overlay status={snap.status} paused={paused} onRestart={restart} onResume={() => setPaused(false)} />
+            <Overlay status={snap.status} paused={paused} onRestart={restart} onResume={() => setPaused(false)} stats={snap.stats} time={snap.time} stars={stars} />
           ))}
         </div>
         <div className="controls">

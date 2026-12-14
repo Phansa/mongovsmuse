@@ -2,6 +2,11 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.5.0
+- New Act II enemy: Rampagers. In every stampede (surge) wave two of them charge down flashing lanes; they can't be hit or stopped and trample each plant for half its max health. New demo in level 6.
+- Balance: Storm Orchid toned down (24 damage, fires every 2.8s, 18s cooldown).
+- Act II no longer has Replica Set Root: only Mongo Leaf and Brace Sprout carry over from Act I.
+
 ## 1.4.3
 - Scrubber Fern's cooldown now matches its 60-second lifetime, so only one can be alive at a time; card, demo and cutscene explain it.
 

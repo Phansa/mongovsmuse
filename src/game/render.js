@@ -385,6 +385,21 @@ function renderScene(ctx, st, ui) {
     }
     for (const m of st.muses) {
       if (m.lane !== r) continue;
+      if (m.type === "rampage" && m.warn > 0) {
+        // the lane flashes red before a Rampager charges through
+        const y = BOARD_Y + r * CELL_H, a = 0.18 + 0.14 * Math.sin(st.time * 18);
+        ctx.fillStyle = `rgba(255,50,40,${a})`; ctx.fillRect(BOARD_X, y + 3, BOARD_W, CELL_H - 6);
+        ctx.fillStyle = "#ffdddd"; ctx.font = "bold 20px Trebuchet MS"; ctx.textAlign = "right";
+        ctx.fillText("⚠ STAMPEDE ⟵", CANVAS_W - 16, y + CELL_H / 2 + 7);
+        continue;
+      }
+      if (m.type === "rampage") {
+        // dust and speed lines behind the charge
+        ctx.strokeStyle = "rgba(255,200,180,.5)"; ctx.lineWidth = 3;
+        for (let k = 0; k < 4; k++) { const yy = m.y - 20 + k * 12; ctx.beginPath(); ctx.moveTo(m.x + 40, yy); ctx.lineTo(m.x + 90 + k * 14, yy); ctx.stroke(); }
+        ctx.fillStyle = "rgba(150,130,110,.35)";
+        for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.arc(m.x + 50 + k * 22, m.y + 26 - (k % 2) * 6, 10 + k * 3, 0, Math.PI * 2); ctx.fill(); }
+      }
       if (m.ghost) { ctx.save(); ctx.globalAlpha = 0.45; drawMuse(ctx, m); ctx.restore(); }
       else drawMuse(ctx, m);
     }

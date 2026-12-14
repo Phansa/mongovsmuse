@@ -75,6 +75,11 @@ export const DEMOS = {
     text: "Save up 150 Watts for a Storm Orchid: its lightning jumps between up to 3 enemies, even across rows.",
     setup: ({ plant, muse }) => { plant("storm", 2, 1); muse("tusker", 2, 6, { speedMul: 2, hp: 100 }); muse("tusker", 1, 6.8, { speedMul: 2, hp: 100 }); muse("calf", 3, 7.2, { speedMul: 2, hp: 100 }); },
   },
+  rampage: {
+    title: "Stampede: Rampagers", dur: 6.5,
+    text: "During stampede waves, Rampagers charge down a lane. You can't hit or stop them: when a lane flashes red, they trample everything in it for half its health. Don't put all your eggs in one row!",
+    setup: ({ plant, muse }) => { for (const c of [0, 1, 2, 3]) plant(c ? "brace" : "leaf", 2, c); plant("brace", 1, 1); muse("rampage", 2, 9.6); },
+  },
   tusker: {
     title: "New enemy: Tuskers", dur: 7,
     text: "Monolith doesn't send Muses. It sends Tuskers: machine-elephants from the data center. Calves are quick, Bulls are heavy, and that trunk hits hard.",

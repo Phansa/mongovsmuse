@@ -48,10 +48,13 @@ export function createState(level = level1()) {
     smog: level.smog || 0, vents: level.vents || [], watts: level.startWatts || 0,
     // tiles you can't plant on: the polluted river (slows walkers), server racks
     blocked: level.blocked || [],
+    act2: !!level.act2,
     rootAccessOn: !!level.rootAccess, // only Magenta mode gets the Root Access power-up
   };
 }
 
+// Rampagers can't be hit or targeted by anything; tutorial ghosts neither
+export const targetable = (m) => !m.ghost && !MUSES[m.type].untargetable;
 export const isVent = (st, r, c) => st.vents.some((v) => v.r === r && v.c === c);
 export const blockedAt = (st, r, c) => (st.blocked || []).find((b) => b.r === r && b.c === c);
 // How thick the smog is right now: the level's base plus whatever the Smog Belchers pump out.
@@ -155,7 +158,7 @@ function detonate(st, p) {
     const inArea = def.bomb === "row"
       ? m.lane === p.r && m.x > BOARD_X - 40
       : Math.abs(m.lane - p.r) <= 1 && Math.abs(m.x - p.x) < CELL_W * 1.5;
-    if (!inArea) continue;
+    if (!inArea || !targetable(m)) continue;
     if (MUSES[m.type].boss) { m.hp -= BOMB_BOSS_DAMAGE; m.flash = 0.3; }
     else m.hp = 0;
   }
@@ -177,7 +180,7 @@ export function rootAccessLeft(st) {
 export function rootAccess(st) {
   if (!st.rootAccessOn || st.status !== "playing" || st.timeStop || st.demo || rootAccessLeft(st) !== 0) return false;
   st.rootAccessUsed = true;
-  const targets = st.muses.filter((m) => !m.ghost).sort((a, b) => a.x - b.x);
+  const targets = st.muses.filter(targetable).sort((a, b) => a.x - b.x);
   // each target gets poked at its own moment during the flurry
   const n = Math.max(1, targets.length);
   targets.forEach((m, i) => { m.pokeAt = 0.7 + (i / n) * 2.0; });
@@ -405,6 +408,25 @@ function demoTick(st, dt) {
   if (d.t >= def.dur) nextDemo(st);
 }
 
+// A Rampager waits off the edge while its lane flashes a warning, then charges straight through,
+// knocking half the max health off every plant it tramples. Nothing can stop it.
+function rampageTick(st, m, md, dt) {
+  if (m.warn === undefined) { m.warn = md.warn; m.trampled = new Set(); st.events.push("bossWarn"); }
+  if (m.warn > 0) { m.warn -= dt; m.attacking = true; return; }
+  m.attacking = false;
+  if (!m.charged) { m.charged = true; st.events.push("rollback"); }
+  m.x -= md.speed * dt;
+  for (const p of st.grid[m.lane]) {
+    if (!p || m.trampled.has(p) || Math.abs(p.x - m.x) > 30) continue;
+    m.trampled.add(p);
+    p.hp -= p.maxHp * md.trample; p.flash = 0.3;
+    st.pops.push({ kind: "text", x: p.x, y: p.y - 36, text: "trampled!", life: 1, color: "255,120,100" });
+    st.events.push("chomp");
+    if (p.hp <= 0) { st.grid[p.r][p.c] = null; st.stats.plantsLost++; }
+  }
+  if (m.x < BOARD_X - 80) m.gone = true;
+}
+
 function spawnDrop(st, x, y, restY) {
   st.drops.push({ x, y, restY, life: DEW.life, collecting: false, phase: Math.random() * 6 });
 }
@@ -420,7 +442,16 @@ export function update(st, dt) {
   // checkpoint
   const cp = st.checkpoint;
   if (cp.phase === "pending" && st.time >= cp.t - cp.warn) { cp.phase = "warning"; st.events.push("warning"); }
-  if (cp.phase === "warning" && st.time >= cp.t) { cp.phase = "surge"; st.events.push("surge"); }
+  if (cp.phase === "warning" && st.time >= cp.t) {
+    cp.phase = "surge"; st.events.push("surge");
+    // Act II stampede waves: Rampagers charge down two lanes, a few seconds apart
+    if (st.act2 && !st.sandbox) {
+      const lanes = [0, 1, 2, 3, 4].sort(() => Math.random() - 0.5);
+      spawnMuse(st, "rampage", { lane: lanes[0] });
+      st.pendingRampage = { at: st.time + 6, lane: lanes[1] };
+    }
+  }
+  if (st.pendingRampage && st.time >= st.pendingRampage.at) { spawnMuse(st, "rampage", { lane: st.pendingRampage.lane }); st.pendingRampage = null; }
   if (cp.phase === "surge" && st.time >= cp.t + cp.length) { cp.phase = "done"; st.events.push("calm"); }
 
   // endless: keep adding waves, each a little harder
@@ -496,14 +527,14 @@ export function update(st, dt) {
       }
     } else if (PLANTS[p.type].chain) {
       const d = PLANTS[p.type];
-      const first = st.muses.filter((m) => m.lane === r && m.x > p.x - 10 && m.x < CANVAS_W - 10 && !m.ghost).sort((a, b) => a.x - b.x)[0];
+      const first = st.muses.filter((m) => m.lane === r && m.x > p.x - 10 && m.x < CANVAS_W - 10 && targetable(m)).sort((a, b) => a.x - b.x)[0];
       if (first && p.timer <= 0) {
         // chain lightning: hits the first Muse in its row, then jumps to the nearest others (armour doesn't help)
         p.timer = d.fireEvery; p.firing = 0.2;
         const hit = [first];
         while (hit.length < d.chain) {
           const last = hit[hit.length - 1];
-          const next = st.muses.filter((m) => !hit.includes(m) && !m.ghost && Math.hypot(m.x - last.x, m.y - last.y) < d.chainRange)
+          const next = st.muses.filter((m) => !hit.includes(m) && targetable(m) && Math.hypot(m.x - last.x, m.y - last.y) < d.chainRange)
             .sort((a, b) => Math.hypot(a.x - last.x, a.y - last.y) - Math.hypot(b.x - last.x, b.y - last.y))[0];
           if (!next) break;
           hit.push(next);
@@ -518,7 +549,7 @@ export function update(st, dt) {
     } else if (plantDef(p).lanes) {
       const d = plantDef(p);
       const lanes = d.lanes.map((o) => r + o).filter((l) => l >= 0 && l < ROWS);
-      const threat = st.muses.some((m) => lanes.includes(m.lane) && m.x > p.x - 10 && m.x < CANVAS_W + 10);
+      const threat = st.muses.some((m) => lanes.includes(m.lane) && targetable(m) && m.x > p.x - 10 && m.x < CANVAS_W + 10);
       if (threat && p.timer <= 0) {
         p.timer = d.fireEvery;
         p.firing = 0.12;
@@ -539,7 +570,7 @@ export function update(st, dt) {
     s.x += SHOT_SPEED * dt;
     s.y += (s.ty - s.y) * Math.min(1, dt * 10);
     s.spin += dt * 6;
-    const hit = st.muses.find((m) => m.lane === s.lane && m.hp > 0 && Math.abs(m.x - s.x) < 22);
+    const hit = st.muses.find((m) => m.lane === s.lane && m.hp > 0 && targetable(m) && Math.abs(m.x - s.x) < 22);
     if (hit) {
       hit.hp -= s.damage * (1 - (MUSES[hit.type].armor || 0)); // armour (Licence Auditors) halves docs
       hit.flash = 0.1;
@@ -557,6 +588,7 @@ export function update(st, dt) {
     m.phase += dt;
     const md = MUSES[m.type];
     if (md.boss) bossAbilities(st, m, dt);
+    if (md.untargetable) { rampageTick(st, m, md, dt); continue; }
     if (md.belch && !m.ghost) {
       // Smog Belchers thicken the smog for good, the longer they live
       const before = Math.floor((st.smogAdd || 0) * 100);
@@ -615,7 +647,7 @@ export function update(st, dt) {
     rb.x += ROLLBACK_SPEED * dt;
     rb.spin += dt * 12;
     for (const m of st.muses) {
-      if (m.lane !== r || m.x >= rb.x + 30 || m.rolled === rb) continue;
+      if (m.lane !== r || m.x >= rb.x + 30 || m.rolled === rb || !targetable(m)) continue;
       m.rolled = rb;
       // a boss only takes a big chunk and gets pushed back
       if (MUSES[m.type].boss) { m.hp -= m.maxHp * 0.3; m.x = Math.max(m.x, rb.x + 140); m.flash = 0.3; }
@@ -624,7 +656,7 @@ export function update(st, dt) {
     if (rb.x > CANVAS_W + 50) rb.state = "spent";
   }
   for (const m of st.muses) {
-    if (m.hp <= 0) {
+    if (m.hp <= 0 && !m.gone) {
       m.dead = true;
       st.events.push("poof");
       st.stats.musesDropped++;
@@ -642,7 +674,7 @@ export function update(st, dt) {
       }
     }
   }
-  st.muses = st.muses.filter((m) => !m.dead);
+  st.muses = st.muses.filter((m) => !m.dead && !m.gone);
 
   // dew drops
   for (const d of st.drops) {

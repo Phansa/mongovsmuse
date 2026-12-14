@@ -65,7 +65,7 @@ export const PLANTS = {
   storm: {
     name: "Storm Orchid", cost: 0, wattCost: 150, hp: 300, blurb: "Chain lightning ×3",
     // the big one you save Watts for: the arc jumps to up to 3 enemies, even across rows
-    act2: true, smogProof: true, fireEvery: 2.2, damage: 34, chain: 3, chainRange: 150, cooldown: 15,
+    act2: true, smogProof: true, fireEvery: 2.8, damage: 24, chain: 3, chainRange: 150, cooldown: 18,
   },
   fern: {
     name: "Scrubber Fern", cost: 50, hp: 300, blurb: "Clean air 3×3 · one at a time",
@@ -90,6 +90,9 @@ export const MUSES = {
   // Smog Belcher: a Tusker with a smokestack on its back. Every second it lives, the level's smog
   // rises by `belch` for good (capped at BELCH_CAP extra per level), so kill it fast.
   belcher: { hp: 320, speed: 13, dps: 45, color: "#65666c", dark: "#36373d", neon: "#ff5a2a", size: 1.1, tusker: true, belch: 0.005 },
+  // Rampager: a Tusker that charges straight down one lane during stampede waves. It can't be hit,
+  // blocked or stopped; it knocks half the max health off every plant it tramples, then leaves.
+  rampage: { hp: 1, speed: 260, dps: 0, color: "#5f6068", dark: "#2e2f35", neon: "#ff3030", size: 1.2, tusker: true, untargetable: true, trample: 0.5, warn: 2.2 },
   // Licence Auditor: slow, armoured clipboard bot; { } docs only do half damage to it
   auditor: { hp: 520, speed: 9, dps: 50, color: "#8d93a3", dark: "#5c6272", neon: "#ff6b3d", size: 1.15, armor: 0.5 },
   overseer: { hp: 2800, speed: 4.5, dps: 120, color: "#9b86c9", dark: "#5e4a8a", neon: "#ffe75e", size: 1.75, boss: true, summonEvery: 14 },

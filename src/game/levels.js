@@ -80,9 +80,9 @@ export const CAMPAIGN = [
   // ---- Act II: The Smog of Monolith ----
   {
     id: "smoke", act: 2, title: "Smoke on the Horizon", blurb: "A new menace: smog drifts in from a data center upriver.",
-    // Act II only carries over Leaf, Sprout and Root; everything else is new
-    plants: ["leaf", "brace", "root", "moss", "orchid", "storm"], startDew: 225,
-    intro: "smog", unlocks: ["moss", "orchid", "storm"], demos: ["tusker", "smog", "moss", "orchid", "storm", "auditor"],
+    // Act II only carries over Mongo Leaf and Brace Sprout; everything else is new
+    plants: ["leaf", "brace", "moss", "orchid", "storm"], startDew: 225,
+    intro: "smog", unlocks: ["moss", "orchid", "storm"], demos: ["tusker", "smog", "moss", "orchid", "storm", "auditor", "rampage"],
     smog: 0.25, vents: [{ r: 0, c: 5 }, { r: 2, c: 6 }, { r: 4, c: 5 }],
     build: () => ({
       spawns: waves((add) => {
@@ -97,7 +97,7 @@ export const CAMPAIGN = [
   },
   {
     id: "river", act: 2, title: "The Oplog River", blurb: "Monolith's runoff has turned the Oplog River into a data swamp.",
-    plants: ["leaf", "brace", "root", "moss", "orchid", "storm", "fern", "lily"], startDew: 500,
+    plants: ["leaf", "brace", "moss", "orchid", "storm", "fern", "lily"], startDew: 500,
     intro: "river", unlocks: ["fern", "lily"], demos: ["river", "fern", "lily", "belcher"],
     smog: 0.5, vents: [{ r: 0, c: 3 }, { r: 2, c: 6 }, { r: 4, c: 3 }],
     blocked: [0, 1, 2, 3, 4].map((r) => ({ r, c: 4, kind: "water" })),

@@ -2,6 +2,9 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.27.1
+- Fan Palm demo fixed: the Tuskers start out of the Palm's reach, so you see it gust as they walk in and again before they arrive, instead of it getting eaten first.
+
 ## 1.27.0
 - Level 10's final fight gets a scripted event at a new gold ★ flag, three quarters of the way through: a massive herd of Tuskers stampedes onto the board, the Architect steps out of the Grove, powers back up into his golden Muse Overseer form and wipes out every enemy but the Oracle (who takes a big hit). He then stays on the board and fights the Oracle head-on, with his own portrait lines on the left.
 - The Oracle is redrawn as a robed seer: cobalt robe with gold trim floating on smog, a turning gold halo, a hooded mask with one violet eye, and a gold-caged orb (an original design, inspired by the owner's reference). Her HP goes up to 6200 since the Architect now helps.

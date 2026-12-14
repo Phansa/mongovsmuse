@@ -147,9 +147,10 @@ export const DEMOS = {
     setup: ({ plant, muse }) => { plant("orchid", 2, 1); plant("storm", 2, 2); muse("spare", 2, 6, { speedMul: 2.5, hp: 90 }); },
   },
   palm: {
-    title: "Fan Palm", card: "palm", dur: 8, smog: 0.75, label: "New plant: Fan Palm",
+    title: "Fan Palm", card: "palm", dur: 11, smog: 0.75, label: "New plant: Fan Palm",
     text: "Fan Palm runs on Watts, so smog can't slow it. Every few seconds it blasts a gust down its row that shoves every enemy back. Bosses don't budge, but it buys your shooters time.",
-    setup: ({ plant, muse }) => { plant("palm", 2, 2); plant("orchid", 2, 1); muse("tusker", 2, 5, { speedMul: 2, hp: 600 }); muse("calf", 2, 6.4, { speedMul: 2, hp: 600 }); },
+    // the enemies start out of the Palm's reach, so you see a gust as they walk in and another before they arrive
+    setup: ({ plant, muse }) => { plant("palm", 2, 1); plant("orchid", 2, 0); muse("tusker", 2, 7.4, { speedMul: 2, hp: 600 }); muse("calf", 2, 8.2, { speedMul: 2, hp: 600 }); },
   },
   kanopy: {
     title: "Kanopy Leaf", card: "kanopy", dur: 9, smog: 1, label: "New plant: Kanopy Leaf · Smog 100%",

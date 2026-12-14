@@ -49,4 +49,20 @@ export const DEMOS = {
     text: "New Muse: the Merger! Drop it and it splits into three small Muses across three lanes. Weaker, but more of them.",
     setup: ({ plant, muse }) => { plant("shard", 2, 0); plant("twin", 2, 1); muse("merger", 2, 6, { speedMul: 2, hp: 120 }); },
   },
+  moss: {
+    title: "Thermal Moss", card: "moss", dur: 6, vents: [{ r: 2, c: 4 }],
+    text: "Thermal Moss only grows on a Heat Vent. It soaks up Monolith's waste heat and turns it into Watts ⚡, smog or no smog.",
+    at: [{ t: 0.8, fn: ({ plant }) => plant("moss", 2, 4) }],
+    setup: ({ sim }) => { sim.watts = 0; },
+  },
+  orchid: {
+    title: "Arc Orchid", card: "orchid", dur: 6,
+    text: "Arc Orchid is paid for with Watts, not dew. Its lightning jumps between up to 3 Muses, even across rows.",
+    setup: ({ plant, muse }) => { plant("orchid", 2, 1); muse("muse", 2, 6, { speedMul: 2, hp: 100 }); muse("muse", 1, 6.8, { speedMul: 2, hp: 100 }); muse("muse", 3, 7.2, { speedMul: 2, hp: 100 }); },
+  },
+  auditor: {
+    title: "New Muse: Licence Auditor", dur: 7,
+    text: "New enemy: the Licence Auditor! Its armour halves damage from { } docs, but Arc Orchid lightning goes straight through.",
+    setup: ({ plant, muse }) => { plant("brace", 1, 1); plant("orchid", 3, 1); muse("auditor", 1, 6, { speedMul: 2.5, hp: 300 }); muse("auditor", 3, 6, { speedMul: 2.5, hp: 300 }); },
+  },
 };

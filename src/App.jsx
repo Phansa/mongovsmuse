@@ -10,12 +10,12 @@ import Hud from "./components/Hud.jsx";
 import Overlay from "./components/Overlay.jsx";
 import Cutscene from "./components/Cutscene.jsx";
 import Finale from "./components/Finale.jsx";
-import { CAMPAIGN, campaignLevel, campaignProgress, unlockLevel, endlessLevel, endlessBest, saveEndlessBest, levelStars, saveStars, starsFor, magentaBest, saveMagentaBest } from "./game/levels.js";
+import { CAMPAIGN, campaignLevel, campaignProgress, unlockLevel, endlessLevel, endlessBest, saveEndlessBest, levelStars, saveStars, starsFor, magentaBest, saveMagentaBest, ACT2_START, ACT2_SOON } from "./game/levels.js";
 import MagentaPanel from "./components/MagentaPanel.jsx";
 import { DEFAULT_ORDERS, gardenerTick } from "./game/gardener.js";
 import SideCharacter from "./components/SideCharacter.jsx";
 import { MONGO_LINES, MONGO_EVENTS, MUSE_LINES, MUSE_EVENTS, pick } from "./game/quotes.js";
-import { getVolumes, setMusicVolume, setMusicHold, setSfxVolume, unlock, isMuted, setMuted, restartMusic, trackName, nextTrack, playVictory, isShuffle, setShuffle } from "./game/audio.js";
+import { getVolumes, setMusicVolume, setMusicHold, setSfxVolume, unlock, isMuted, setMuted, restartMusic, trackName, nextTrack, playVictory, setPlaylist, isShuffle, setShuffle } from "./game/audio.js";
 import "./App.css";
 
 // Magenta mode tints the whole screen (light by default; ?tint=duotone or ?tint=neon to try others)
@@ -35,6 +35,7 @@ function snapshot(st) {
     surgeIn: Math.max(0, Math.ceil(st.checkpoint.t - st.time)),
     track: trackName(),
     plants: st.plants, label: st.label,
+    watts: st.watts, smog: st.smog, act2: st.vents.length > 0 || st.smog > 0,
     rootAccess: rootAccessLeft(st), timeStop: !!st.timeStop,
     tutorial: st.tutorial && st.tutorial.step !== "over" ? st.tutorial.step : null,
     bossCast: st.bossCast && st.time < st.bossCast.until ? { id: st.bossCast.id, warn: st.time < st.bossCast.castAt } : null,
@@ -207,6 +208,7 @@ export default function App() {
     };
   }, [onTick]);
   const loadLevel = (lvl) => {
+    setPlaylist(lvl?.act2 ? "act2" : "main"); // Act II has its own steampunk tracks
     setMusicHold(false);
     stateRef.current = createState(lvl);
     setSelected(null);
@@ -264,11 +266,20 @@ export default function App() {
     setMgLog(["Gardener: Ready! Pick a strategy or type an order. I'll handle the planting and the dew."]);
     flashStart();
   };
-  const openMap = () => {
+  const [mapAct, setMapAct] = useState(1);
+  const actRange = (act) => {
+    const idx = CAMPAIGN.map((l, i) => ((l.act || 1) === act ? i : -1)).filter((i) => i >= 0);
+    return [idx[0], idx[idx.length - 1]];
+  };
+  const act2Open = () => campaignProgress() > ACT2_START;
+  const openMap = (act = mode === "campaign" && CAMPAIGN[levelIdx]?.act === 2 ? 2 : 1) => {
     unlock();
+    if (act === 2 && !act2Open()) return;
     const p = campaignProgress();
     setProgress(p);
-    setMapPick(Math.min(p, CAMPAIGN.length) - 1);
+    setMapAct(act);
+    const [a, b] = actRange(act);
+    setMapPick(Math.max(a, Math.min(p - 1, b)));
     setIntro("map");
   };
   const startLevel = (i, { skipIntro = false, tutorial = false } = {}) => {
@@ -287,7 +298,7 @@ export default function App() {
     if (skipIntro) go();
     else playScene(CAMPAIGN[i].intro, go);
   };
-  const begin = () => [openMap, startClassic, startEndless, startMagenta][choice]();
+  const begin = () => [() => openMap(1), () => openMap(2), startClassic, startEndless, startMagenta][choice]();
   const restart = () => (mode === "campaign" ? startLevel(levelIdx, { skipIntro: true }) : mode === "endless" ? startEndless() : mode === "magenta" ? startMagenta() : toTitle());
   const stars = snap.status === "won" ? starsFor(snap.stats) : null;
 
@@ -300,7 +311,7 @@ export default function App() {
     setProgress(campaignProgress());
     saveStars(CAMPAIGN[levelIdx].id, starsFor(stateRef.current.stats));
     const out = CAMPAIGN[levelIdx].outro;
-    const last = levelIdx === CAMPAIGN.length - 1;
+    const last = !!CAMPAIGN[levelIdx].finale;
     // after the final level: ending cutscene, then the victory dance and credits
     if (out) setTimeout(() => playScene(out, last ? () => { playVictory({ loop: true }); setIntro("finale"); } : () => {}), 1200);
   }, [snap.status, mode, levelIdx]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -310,7 +321,7 @@ export default function App() {
     if (snap.status === "lost") setMusicHold(true);
     if (snap.status !== "won") return;
     setMusicHold(true);
-    const lastLevel = mode === "campaign" && levelIdx === CAMPAIGN.length - 1;
+    const lastLevel = mode === "campaign" && !!CAMPAIGN[levelIdx].finale;
     if (lastLevel) return; // the ending cutscene stays quiet; the finale plays the full theme
     const id = setTimeout(() => { if (introRef.current !== "scene") playVictory(); }, 1400);
     return () => clearTimeout(id);
@@ -343,14 +354,28 @@ export default function App() {
     const k = e.key;
     if (introRef.current === "begin") {
       if (k === " " || k === "Enter") { e.preventDefault(); begin(); }
-      else if (k === "ArrowLeft" || k === "ArrowRight" || k === "ArrowUp" || k === "ArrowDown") { e.preventDefault(); setChoice((c) => (c + (k === "ArrowLeft" || k === "ArrowUp" ? 3 : 1)) % 4); }
+      else if (k.startsWith("Arrow")) {
+        e.preventDefault();
+        // home screen grid: [Act I, Act II] / [Quick Battle] / [Atlas Infinite, Magenta]
+        const ROWS_ = [[0, 1], [2], [3, 4]];
+        setChoice((c) => {
+          let r = ROWS_.findIndex((row) => row.includes(c)), col = ROWS_[r].indexOf(c);
+          if (k === "ArrowLeft") col = Math.max(0, col - 1);
+          if (k === "ArrowRight") col = Math.min(ROWS_[r].length - 1, col + 1);
+          if (k === "ArrowUp") r = Math.max(0, r - 1);
+          if (k === "ArrowDown") r = Math.min(ROWS_.length - 1, r + 1);
+          const next = ROWS_[r][Math.min(col, ROWS_[r].length - 1)];
+          return next === 1 && !act2Open() ? c : next;
+        });
+      }
       return true;
     }
     if (introRef.current === "map") {
-      const max = Math.min(progress, CAMPAIGN.length) - 1;
+      const [a, b] = actRange(mapAct);
+      const max = Math.min(progress - 1, b);
       if (k === " " || k === "Enter") { e.preventDefault(); startLevel(mapPick); }
       else if (k === "ArrowRight" || k === "ArrowDown") { e.preventDefault(); setMapPick((m) => Math.min(max, m + 1)); }
-      else if (k === "ArrowLeft" || k === "ArrowUp") { e.preventDefault(); setMapPick((m) => Math.max(0, m - 1)); }
+      else if (k === "ArrowLeft" || k === "ArrowUp") { e.preventDefault(); setMapPick((m) => Math.max(a, m - 1)); }
       else if (k === "Escape") toTitle();
       return true;
     }
@@ -427,27 +452,37 @@ export default function App() {
             <div className="intro begin">
               <div className="intro-word">Begin?</div>
               <div className="modes">
-                <button className={choice === 0 ? "on" : ""} onClick={openMap} onPointerEnter={() => setChoice(0)}>
-                  📜 Campaign<small>5 levels with a story</small>
-                </button>
-                <button className={choice === 1 ? "on" : ""} onClick={startClassic} onPointerEnter={() => setChoice(1)}>
-                  ⚔️ Quick Battle<small>One classic level</small>
-                </button>
-                <button className={choice === 2 ? "on" : ""} onClick={startEndless} onPointerEnter={() => setChoice(2)}>
-                  ♾️ Atlas Infinite<small>Endless waves{endlessBest() ? ` · best: wave ${endlessBest()}` : ""}</small>
-                </button>
-                <button className={choice === 3 ? "on" : ""} onClick={startMagenta} onPointerEnter={() => setChoice(3)}>
-                  🤖 Magenta<small>Command an AI gardener{magentaBest() ? ` · best: wave ${magentaBest()}` : ""}</small>
-                </button>
+                <div className="mode-row">
+                  <button className={choice === 0 ? "on" : ""} onClick={() => openMap(1)} onPointerEnter={() => setChoice(0)}>
+                    📜 Campaign Act I<small>The Grove vs the Muses · 5 levels</small>
+                  </button>
+                  <button className={`act2${choice === 1 ? " on" : ""}`} disabled={!act2Open()} onClick={() => openMap(2)} onPointerEnter={() => act2Open() && setChoice(1)}>
+                    🏭 Campaign Act II<small>{act2Open() ? "The Smog of Monolith · new!" : "🔒 Beat Act I to unlock"}</small>
+                  </button>
+                </div>
+                <div className="mode-row">
+                  <button className={choice === 2 ? "on" : ""} onClick={startClassic} onPointerEnter={() => setChoice(2)}>
+                    ⚔️ Quick Battle<small>One classic level</small>
+                  </button>
+                </div>
+                <div className="mode-row">
+                  <button className={choice === 3 ? "on" : ""} onClick={startEndless} onPointerEnter={() => setChoice(3)}>
+                    ♾️ Atlas Infinite<small>Endless waves{endlessBest() ? ` · best: wave ${endlessBest()}` : ""}</small>
+                  </button>
+                  <button className={choice === 4 ? "on" : ""} onClick={startMagenta} onPointerEnter={() => setChoice(4)}>
+                    🤖 Magenta<small>Command an AI gardener{magentaBest() ? ` · best: wave ${magentaBest()}` : ""}</small>
+                  </button>
+                </div>
               </div>
               <div className="intro-hint">{touch ? "Tap a mode to start" : "Space to start"}</div>
             </div>
           )}
           {intro === "map" && (
             <div className="intro map">
-              <div className="map-title">📜 The Grove of Mongo</div>
+              <div className="map-title">{mapAct === 2 ? "🏭 Act II: The Smog of Monolith" : "📜 Act I: The Grove of Mongo"}</div>
               <div className="levels">
                 {CAMPAIGN.map((l, i) => {
+                  if ((l.act || 1) !== mapAct) return null;
                   const locked = i + 1 > progress, done = i + 1 < progress;
                   return (
                     <button key={l.id} disabled={locked}
@@ -456,11 +491,17 @@ export default function App() {
                       <span className="lvl-num">{locked ? "🔒" : done ? "✓" : i + 1}</span>
                       <span className="lvl-title">{l.title}</span>
                       <span className="lvl-blurb">{l.blurb}</span>
-                      
                       {done && <span className="lvl-stars">{[1, 2, 3].map((n) => <span key={n} className={n <= (levelStars()[l.id] || 0) ? "" : "off"}>🍃</span>)}</span>}
                     </button>
                   );
                 })}
+                {mapAct === 2 && ACT2_SOON.map((title, k) => (
+                  <button key={title} disabled className="level locked soon">
+                    <span className="lvl-num">🔒</span>
+                    <span className="lvl-title">{ACT2_START + 2 + k}. {title}</span>
+                    <span className="lvl-blurb">Coming soon</span>
+                  </button>
+                ))}
               </div>
               <div className="intro-hint">{touch ? "Tap a level to play" : "Space to play · Esc to go back"}</div>
               <button className="back" onClick={toTitle}>← Back</button>
@@ -493,10 +534,10 @@ export default function App() {
           {intro === "finale" && <Finale onDone={toTitle} />}
           {!intro && (mode === "campaign" ? (
             <Overlay status={snap.status} paused={paused} onResume={() => setPaused(false)} stats={snap.stats} time={snap.time} stars={stars}
-              title={snap.status === "won" ? (levelIdx === CAMPAIGN.length - 1 ? "The Grove is web scale!" : `${CAMPAIGN[levelIdx].title}: cleared!`) : null}
+              title={snap.status === "won" ? (CAMPAIGN[levelIdx].finale ? "The Grove is web scale!" : `${CAMPAIGN[levelIdx].title}: cleared!`) : null}
               actions={snap.status === "won"
-                ? (levelIdx + 1 < CAMPAIGN.length ? [{ label: "Next level ▶", onClick: () => startLevel(levelIdx + 1) }] : [])
-                : [{ label: "Try again", onClick: () => startLevel(levelIdx, { skipIntro: true }) }, { label: "🗺 Level map", onClick: openMap }]} />
+                ? (CAMPAIGN[levelIdx].finale ? [] : levelIdx + 1 < CAMPAIGN.length ? [{ label: "Next level ▶", onClick: () => startLevel(levelIdx + 1) }] : [{ label: "🗺 Level map", onClick: () => openMap() }])
+                : [{ label: "Try again", onClick: () => startLevel(levelIdx, { skipIntro: true }) }, { label: "🗺 Level map", onClick: () => openMap() }]} />
           ) : mode === "magenta" ? (
             <Overlay status={snap.status} paused={paused} onResume={() => setPaused(false)} stats={snap.stats} time={snap.time}
               title={snap.status === "lost" ? `Magenta: wave ${snap.wave}` : null}
@@ -519,7 +560,7 @@ export default function App() {
             {speed === 2 ? "⏩ 2x" : "▶ 1x"}
           </button>
           <button onClick={restart}>Restart</button>
-          {mode === "campaign" && <button onClick={openMap} disabled={intro === "scene"}>🗺 Levels</button>}
+          {mode === "campaign" && <button onClick={() => openMap()} disabled={intro === "scene"}>🗺 Levels</button>}
           <button onClick={toTitle} disabled={intro === "begin"}>🏠 Home</button>
           <button onClick={toggleMute} aria-pressed={muted}>{muted ? "🔇 Sound off" : "🔊 Sound on"}</button>
           <span className="volumes">

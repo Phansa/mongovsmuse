@@ -27,7 +27,7 @@ export default function PlantCard({ type, def, selected, affordable, cooldown, h
       {hotkey && <span className="hotkey" aria-hidden="true">{hotkey}</span>}
       <canvas ref={ref} width={64} height={64} />
       <span className="card-text">
-        <span className="cost">{def.cost}</span>
+        <span className={`cost${def.wattCost ? " watt-cost" : ""}`}>{def.wattCost ? `⚡${def.wattCost}` : def.cost}</span>
         <span className="name">{def.name}</span>
         <span className="blurb">{def.blurb}</span>
       </span>

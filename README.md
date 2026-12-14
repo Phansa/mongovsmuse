@@ -4,7 +4,7 @@ An original lane defense game made with React and Vite. Plant Mongo plants in th
 
 **Play:** https://phansa.github.io/mongovsmuse/
 
-Modes: **Campaign** (5 levels with cutscenes and a boss), **Quick Battle**, **Atlas Infinite** (endless waves), and **Magenta** (an AI gardener plants for you while you give it orders: strategy buttons, priority rows, or typed orders like "wall off row 3").
+Modes: **Campaign Act I** (5 levels with cutscenes and a boss), **Campaign Act II** (The Smog of Monolith: smog, Heat Vents, Watts; level 6 so far), **Quick Battle**, **Atlas Infinite** (endless waves), and **Magenta** (an AI gardener plants for you while you give it orders: strategy buttons, priority rows, or typed orders like "wall off row 3").
 
 ## Found a bug?
 

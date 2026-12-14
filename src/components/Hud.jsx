@@ -9,6 +9,15 @@ export default function Hud({ snap, selected, onPick, highlight, onRootAccess })
         <span className="drop" />
         <span className="dew-count">{snap.dew}</span>
       </div>
+      {snap.act2 && (
+        <div className="act2-meters">
+          <div className="watts" title="Watts: made by Thermal Moss on Heat Vents">⚡ <b>{snap.watts}</b></div>
+          <div className="smog" title={`Smog: Mongo Leafs grow dew ${Math.round(snap.smog * 100)}% slower`}>
+            <span>Smog {Math.round(snap.smog * 100)}%</span>
+            <span className="smog-bar"><span style={{ width: `${snap.smog * 100}%` }} /></span>
+          </div>
+        </div>
+      )}
       <div className="cards">
       {Object.entries(PLANTS).filter(([key]) => !snap.plants || snap.plants.includes(key)).map(([key, def], i) => (
         <PlantCard
@@ -16,7 +25,7 @@ export default function Hud({ snap, selected, onPick, highlight, onRootAccess })
           type={key}
           def={def}
           selected={selected === key}
-          affordable={snap.dew >= def.cost}
+          affordable={snap.dew >= def.cost && (snap.watts ?? 0) >= (def.wattCost || 0)}
           cooldown={snap.cooldowns?.[key]}
           hotkey={i < 9 ? i + 1 : null}
           highlight={highlight === key}

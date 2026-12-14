@@ -1,7 +1,7 @@
 // Pure game simulation: no React, no canvas. update() mutates the state object.
 import {
   ROWS, COLS, BOARD_X, BOARD_Y, CELL_W, CELL_H, BOARD_W, BOARD_H, CANVAS_W,
-  START_DEW, PLANTS, MUSES, BOMB_BOSS_DAMAGE, DEW, SHOT_SPEED, SLOW_FACTOR, ROLLBACK_SPEED,
+  START_DEW, PLANTS, MUSES, BOMB_BOSS_DAMAGE, BASE_PLANTS, DEW, SHOT_SPEED, SLOW_FACTOR, ROLLBACK_SPEED,
 } from "./config.js";
 import { level1 } from "./level1.js";
 import { DEMOS } from "./demos.js";
@@ -26,7 +26,7 @@ export function createState(level = level1()) {
   return {
     time: 0,
     dew: level.startDew ?? START_DEW,
-    plants: level.plants || Object.keys(PLANTS), // plant types allowed in this level
+    plants: level.plants || BASE_PLANTS, // plant types allowed in this level
     status: "playing", // playing | won | lost
     grid: Array.from({ length: ROWS }, () => Array(COLS).fill(null)),
     muses: [], shots: [], drops: [], pops: [],
@@ -44,11 +44,17 @@ export function createState(level = level1()) {
     label: level.label || null, // shown on the board, e.g. "Level 1: Day One"
     goldenBoss: !!level.goldenBoss, // the final boss fights in his max-power form
     endless: !!level.endless, wave: level.endless ? 1 : 0,
+    // Act II: smog slows dew; Heat Vents feed Thermal Moss, which makes Watts
+    smog: level.smog || 0, vents: level.vents || [], watts: level.startWatts || 0,
   };
 }
 
+export const isVent = (st, r, c) => st.vents.some((v) => v.r === r && v.c === c);
+export const affordable = (st, type) => st.dew >= PLANTS[type].cost && st.watts >= (PLANTS[type].wattCost || 0);
 export function canPlant(st, type, r, c) {
-  return st.status === "playing" && !st.demo && st.plants.includes(type) && !st.grid[r][c] && st.dew >= PLANTS[type].cost && cooldownLeft(st, type) <= 0;
+  // Heat Vents only take Thermal Moss, and Thermal Moss only grows on vents
+  if (!!PLANTS[type].ventOnly !== isVent(st, r, c)) return false;
+  return st.status === "playing" && !st.demo && st.plants.includes(type) && !st.grid[r][c] && affordable(st, type) && cooldownLeft(st, type) <= 0;
 }
 
 // Seconds until this plant type can be planted again (0 = ready).
@@ -61,12 +67,13 @@ export function plant(st, type, r, c) {
   const def = PLANTS[type];
   const { x, y } = cellCenter(r, c);
   st.dew -= def.cost;
+  st.watts -= def.wattCost || 0;
   if (def.cooldown) st.readyAt[type] = st.time + def.cooldown;
   st.events.push("plant");
   st.stats.planted++;
   st.grid[r][c] = {
     type, r, c, x, y, hp: def.hp, maxHp: def.hp,
-    timer: type === "leaf" ? def.firstDrop : def.fuse || 0.6,
+    timer: type === "leaf" ? def.firstDrop : type === "moss" ? def.wattEvery : def.fuse || 0.6,
     period: type === "leaf" ? def.firstDrop : 0, // full charge time, for the glow-up
     flash: 0, bob: Math.random() * 6,
   };
@@ -79,6 +86,7 @@ export function recall(st, r, c) {
   st.grid[r][c] = null;
   const refund = Math.floor(PLANTS[p.type].cost / 2);
   st.dew += refund;
+  st.watts += Math.floor((PLANTS[p.type].wattCost || 0) / 2);
   st.recalls = (st.recalls || 0) + 1;
   st.events.push("recall");
   st.pops.push({ kind: "text", x: p.x, y: p.y - 30, text: "+" + refund, life: 1 });
@@ -356,11 +364,11 @@ function nextDemo(st) {
   d.i++;
   if (d.i >= d.list.length) { st.demo = null; return; }
   const def = DEMOS[d.list[d.i]];
-  const sim = createState({ spawns: [{ t: 1e9, type: "muse" }], checkpoint: { t: 1e9, warn: 0, length: 0 }, startDew: 1e6, label: def.card ? `New plant: ${def.title}` : def.title });
+  const sim = createState({ spawns: [{ t: 1e9, type: "muse" }], checkpoint: { t: 1e9, warn: 0, length: 0 }, startDew: 1e6, vents: def.vents, startWatts: 1e6, label: def.card ? `New plant: ${def.title}` : def.title });
   sim.sandbox = true;
   const api = {
     sim,
-    plant: (type, r, c) => { sim.readyAt = {}; plant(sim, type, r, c); },
+    plant: (type, r, c) => { sim.readyAt = {}; sim.plants = Object.keys(PLANTS); plant(sim, type, r, c); },
     muse: (type, lane, col, o = {}) => Object.assign(spawnMuse(sim, type, { lane, x: BOARD_X + col * CELL_W }), o.hp ? { hp: o.hp, maxHp: o.hp } : {}, { speedMul: o.speedMul, dpsMul: o.dpsMul }),
   };
   def.setup(api);
@@ -421,7 +429,7 @@ export function update(st, dt) {
     spawnMuse(st, st.schedule[st.nextSpawn].type);
     st.nextSpawn++;
   }
-  st.skyTimer -= dt;
+  st.skyTimer -= dt * (1 - st.smog);
   if (st.skyTimer <= 0 && !st.sandbox && st.time >= (st.dewFrozenUntil || 0)) {
     st.skyTimer = DEW.skyEvery;
     const x = BOARD_X + 40 + Math.random() * (BOARD_W - 80);
@@ -438,11 +446,39 @@ export function update(st, dt) {
     // a plant being chewed on works at half speed
     p.hijacked = Math.max(0, (p.hijacked || 0) - dt);
     if (p.hijacked > 0 || (p.type === "leaf" && st.time < (st.dewFrozenUntil || 0))) continue; // frozen or taken over: does nothing
-    p.timer -= p.chewed > 0 && !PLANTS[p.type].bomb ? dt * CHEWED_RATE : dt;
+    // smog chokes the Mongo Leafs: at 25% smog they grow dew 25% slower
+    const smogK = p.type === "leaf" ? 1 - st.smog : 1;
+    p.timer -= (p.chewed > 0 && !PLANTS[p.type].bomb ? dt * CHEWED_RATE : dt) * smogK;
     if (p.type === "leaf" && p.timer <= 0) {
       p.timer = PLANTS.leaf.dropEvery;
       p.period = PLANTS.leaf.dropEvery;
       spawnDrop(st, p.x + 10, p.y - 20, p.y + 10);
+    } else if (p.type === "moss") {
+      if (p.timer <= 0) {
+        p.timer = PLANTS.moss.wattEvery;
+        st.watts += PLANTS.moss.watts;
+        st.events.push("watt");
+        st.pops.push({ kind: "text", x: p.x, y: p.y - 34, text: `+⚡${PLANTS.moss.watts}`, life: 1, color: "255,214,90" });
+      }
+    } else if (p.type === "orchid") {
+      const d = PLANTS.orchid;
+      const first = st.muses.filter((m) => m.lane === r && m.x > p.x - 10 && m.x < CANVAS_W - 10 && !m.ghost).sort((a, b) => a.x - b.x)[0];
+      if (first && p.timer <= 0) {
+        // chain lightning: hits the first Muse in its row, then jumps to the nearest others (armour doesn't help)
+        p.timer = d.fireEvery; p.firing = 0.2;
+        const hit = [first];
+        while (hit.length < d.chain) {
+          const last = hit[hit.length - 1];
+          const next = st.muses.filter((m) => !hit.includes(m) && !m.ghost && Math.hypot(m.x - last.x, m.y - last.y) < d.chainRange)
+            .sort((a, b) => Math.hypot(a.x - last.x, a.y - last.y) - Math.hypot(b.x - last.x, b.y - last.y))[0];
+          if (!next) break;
+          hit.push(next);
+        }
+        for (const m of hit) { m.hp -= d.damage; m.flash = 0.12; }
+        st.pops.push({ kind: "zap", pts: [{ x: p.x, y: p.y - 30 }, ...hit.map((m) => ({ x: m.x, y: m.y - 10 }))], life: 0.3, seed: Math.random() * 100 });
+        st.events.push("zap");
+      }
+      p.firing = Math.max(0, (p.firing || 0) - dt);
     } else if (PLANTS[p.type].bomb) {
       if (p.timer <= 0) detonate(st, p);
     } else if (plantDef(p).lanes) {
@@ -471,7 +507,7 @@ export function update(st, dt) {
     s.spin += dt * 6;
     const hit = st.muses.find((m) => m.lane === s.lane && m.hp > 0 && Math.abs(m.x - s.x) < 22);
     if (hit) {
-      hit.hp -= s.damage;
+      hit.hp -= s.damage * (1 - (MUSES[hit.type].armor || 0)); // armour (Licence Auditors) halves docs
       hit.flash = 0.1;
       if (s.slow) hit.slowed = s.slow;
       s.dead = true;

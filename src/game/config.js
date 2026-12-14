@@ -46,7 +46,18 @@ export const PLANTS = {
     name: "TTL Thistle", cost: 125, hp: 300, blurb: "Expires its whole row",
     fuse: 1.5, bomb: "row", cooldown: 35,
   },
+  // ---- Act II: the smog. Watts come from Heat Vents ----
+  moss: {
+    name: "Thermal Moss", cost: 50, hp: 300, blurb: "On a vent: makes ⚡",
+    act2: true, ventOnly: true, wattEvery: 4, watts: 10, cooldown: 5,
+  },
+  orchid: {
+    name: "Arc Orchid", cost: 0, wattCost: 60, hp: 300, blurb: "Chain lightning",
+    act2: true, fireEvery: 2, damage: 34, chain: 3, chainRange: 150, cooldown: 8,
+  },
 };
+// Plants for Quick Battle, Atlas Infinite and Magenta (Act II plants need vents).
+export const BASE_PLANTS = Object.keys(PLANTS).filter((k) => !PLANTS[k].act2);
 
 export const MUSES = {
   muse: { hp: 200, speed: 17, dps: 45, color: "#d9cdbd", dark: "#a8997f", neon: "#5ef2ff", size: 1 },
@@ -56,6 +67,8 @@ export const MUSES = {
   // a big merged Muse: when it drops it splits into 3 weak splinters (its lane and both neighbours)
   merger: { hp: 380, speed: 13, dps: 55, color: "#e8c9a6", dark: "#b08f6a", neon: "#ffd35e", size: 1.3, splitsInto: "splinter" },
   splinter: { hp: 55, speed: 20, dps: 22, color: "#f0dcc2", dark: "#c4a582", neon: "#ffd35e", size: 0.7 },
+  // Licence Auditor: slow, armoured clipboard bot; { } docs only do half damage to it
+  auditor: { hp: 520, speed: 9, dps: 50, color: "#8d93a3", dark: "#5c6272", neon: "#ff6b3d", size: 1.15, armor: 0.5 },
   overseer: { hp: 2800, speed: 4.5, dps: 120, color: "#9b86c9", dark: "#5e4a8a", neon: "#ffe75e", size: 1.75, boss: true, summonEvery: 14 },
 };
 

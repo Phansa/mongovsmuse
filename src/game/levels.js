@@ -67,7 +67,7 @@ export const CAMPAIGN = [
   {
     id: "enterprise", title: "Enterprise Scale", blurb: "Boss fight: the Muse Overseer. TTL Thistle joins.",
     plants: ["leaf", "brace", "twin", "ivy", "root", "shard", "drop", "ttl"], startDew: 400,
-    intro: "boss", unlocks: ["ttl"], demos: ["ttl"], outro: "ending", goldenBoss: true,
+    intro: "boss", unlocks: ["ttl"], demos: ["ttl"], outro: "ending", goldenBoss: true, finale: true,
     build: () => ({
       spawns: waves((add) => {
         add(18, "muse"); add(30, "scout", 2, 3); add(44, "merger"); add(56, "muse", 3, 2);
@@ -77,7 +77,27 @@ export const CAMPAIGN = [
       checkpoint: { t: 72, warn: 6, length: 15 },
     }),
   },
+  // ---- Act II: The Smog of Monolith ----
+  {
+    id: "smoke", act: 2, title: "Smoke on the Horizon", blurb: "25% smog. Heat Vents, Thermal Moss, Arc Orchid, and Licence Auditors.",
+    plants: ["leaf", "brace", "twin", "ivy", "root", "shard", "drop", "ttl", "moss", "orchid"], startDew: 225,
+    intro: "smog", unlocks: ["moss", "orchid"], demos: ["moss", "orchid", "auditor"],
+    smog: 0.25, vents: [{ r: 0, c: 5 }, { r: 2, c: 6 }, { r: 4, c: 5 }],
+    build: () => ({
+      spawns: waves((add) => {
+        add(22, "muse"); add(36, "auditor"); add(50, "muse", 2, 3); add(62, "scout", 2, 2);
+        add(78, "auditor"); add(84, "muse", 2, 3);
+        add(100, "merger"); add(104, "scout", 4, 0.7); add(108, "auditor", 2, 2.5); add(112, "muse", 4, 1); // checkpoint surge
+        add(135, "auditor"); add(140, "mega"); add(150, "merger", 2, 4);
+        add(168, "auditor", 2, 3); add(172, "scout", 4, 0.8); add(176, "muse", 4, 1.2);
+      }),
+      checkpoint: { t: 100, warn: 5, length: 15 },
+    }),
+  },
 ];
+// Act II levels still to come (shown locked on the map).
+export const ACT2_SOON = ["The Dying River", "Vendor Lock-In", "The Server Farm", "The Oracle"];
+export const ACT2_START = CAMPAIGN.findIndex((l) => l.act === 2);
 
 // Endless mode: every plant, waves forever. The engine adds waves as it goes.
 export function endlessLevel() {
@@ -100,7 +120,8 @@ export const starsFor = (stats) => 1 + (stats.rollbacks === 0 ? 1 : 0) + (stats.
 
 export function campaignLevel(i) {
   const def = CAMPAIGN[i];
-  return { ...def.build(), plants: def.plants, startDew: def.startDew, goldenBoss: !!def.goldenBoss, label: `Level ${i + 1}: ${def.title}` };
+  return { ...def.build(), plants: def.plants, startDew: def.startDew, goldenBoss: !!def.goldenBoss, label: `Level ${i + 1}: ${def.title}`,
+    smog: def.smog || 0, vents: def.vents || [], act2: def.act === 2 };
 }
 
 // Saved progress: how many levels are unlocked (at least 1).

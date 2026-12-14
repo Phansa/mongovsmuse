@@ -4,6 +4,29 @@ import { CUTSCENES, NAMES } from "../game/cutscenes.js";
 
 const W = 960, H = 534, GROUND = 300;
 
+// Act II: Monolith's data center on the far horizon, pouring smog into the sky.
+function drawSmogStage(ctx, t, smog) {
+  if (smog <= 0.01) return;
+  ctx.save();
+  ctx.globalAlpha = Math.min(1, smog * 2);
+  ctx.fillStyle = "#26232a";
+  ctx.fillRect(250, GROUND - 120, 300, 114);
+  ctx.fillRect(300, GROUND - 160, 160, 40);
+  for (const sx of [320, 380, 440, 500]) ctx.fillRect(sx, GROUND - 230, 18, 110);
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 12; c++) {
+    ctx.fillStyle = Math.sin(t * 3 + r * 5 + c * 2) > 0.2 ? "#ff8a3d" : "#4a3a32";
+    ctx.fillRect(262 + c * 24, GROUND - 108 + r * 24, 12, 4);
+  }
+  ctx.restore();
+  // smoke rising from the stacks and a grey haze over everything
+  for (const sx of [329, 389, 449, 509]) for (let k = 0; k < 6; k++) {
+    const ph = (t * 0.25 + k / 6 + sx * 0.01) % 1;
+    ctx.fillStyle = `rgba(110,104,98,${0.5 * (1 - ph) * smog})`;
+    ctx.beginPath(); ctx.arc(sx + ph * 120 + Math.sin(t + k) * 10, GROUND - 235 - ph * 200, 16 + ph * 50, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.fillStyle = `rgba(80,74,66,${0.35 * smog})`; ctx.fillRect(0, 0, W, H);
+}
+
 function drawStage(ctx, t) {
   const sky = ctx.createLinearGradient(0, 0, 0, H);
   sky.addColorStop(0, "#1a1040"); sky.addColorStop(1, "#2b1b5c");
@@ -51,6 +74,7 @@ export default function Cutscene({ id, onDone }) {
   const beatRef = useRef(null);
   const shownRef = useRef(0);
   const fullAt = useRef(0); // when the current line finished showing
+  const smog = useRef(0), smogTarget = useRef(0); // Act II haze, eased toward the beat's level
   const beat = beats[i];
   beatRef.current = beat;
   shownRef.current = shown;
@@ -66,6 +90,7 @@ export default function Cutscene({ id, onDone }) {
       if (d.show !== undefined) a.show = d.show;
       if (d.form && d.form !== a.form) { a.prevForm = a.form; a.form = d.form; a.morphAt = now; }
     }
+    if (beat.smog !== undefined) { smogTarget.current = beat.smog; if (i === 0) smog.current = beat.smog * 0.4; }
     setShown(0); shownRef.current = 0; fullAt.current = 0;
   }, [i]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -104,6 +129,8 @@ export default function Cutscene({ id, onDone }) {
       if (ctx) {
         const t = ms / 1000;
         drawStage(ctx, t);
+        smog.current += (smogTarget.current - smog.current) * 0.02;
+        drawSmogStage(ctx, t, smog.current);
         const b = beatRef.current;
         const speaker = b?.who;
         for (const [name, a] of Object.entries(actors.current)) {
@@ -116,7 +143,10 @@ export default function Cutscene({ id, onDone }) {
           const hop = typing ? Math.abs(Math.sin(t * 6)) * 2 : 0;
           ctx.save();
           if (name === "mongo") drawLeafPlant(ctx, a.x, GROUND - 60 - hop, 1.9, t, false, talk);
-          else if (name.startsWith("scout")) {
+          else if (name === "auditor") {
+            ctx.translate(a.x, GROUND - 56 - hop); ctx.scale(1.5, 1.5);
+            drawMuse(ctx, { type: "auditor", x: 0, y: 0, hp: 1, maxHp: 1, flash: 0, phase: t, attacking: typing, slowed: 0, noBar: true });
+          } else if (name.startsWith("scout")) {
             ctx.translate(a.x, GROUND - 52 - hop); ctx.scale(1.5, 1.5);
             drawMuse(ctx, { type: "scout", x: 0, y: 0, hp: 1, maxHp: 1, flash: 0, phase: t + (name === "scout2" ? 1 : 0), attacking: false, slowed: 0, talk });
           } else if (name === "architect") {

@@ -41,7 +41,17 @@ import { loadTracks } from "./tracks.js";
 
 const TRACKS = loadTracks();
 // The in-game playlist leaves out editor-only tracks.
-const PLAYLIST = TRACKS.filter((t) => !t.editorOnly && !t.victory);
+const MAIN_LIST = TRACKS.filter((t) => !t.editorOnly && !t.victory && !t.act2);
+const ACT2_LIST = TRACKS.filter((t) => t.act2);
+let PLAYLIST = MAIN_LIST;
+// Act II levels play only the steampunk tracks; everything else plays the main list.
+export function setPlaylist(kind) {
+  const next = kind === "act2" && ACT2_LIST.length ? ACT2_LIST : MAIN_LIST;
+  if (next === PLAYLIST) return;
+  PLAYLIST = next;
+  current = Math.floor(Math.random() * PLAYLIST.length);
+  step = 0;
+}
 const VICTORY = TRACKS.find((t) => t.victory);
 let special = null; // the victory theme, when it has taken over from the playlist
 let specialBars = 0; // stop after this many bars (0 = loop forever)
@@ -376,12 +386,24 @@ function calloutStep(T, i, t) {
   }
 }
 
+// Steampunk colour for the Act II tracks: clanking pipes, steam hiss, a wheezing organ.
+function steamStep(T, i, t, STEP) {
+  const st = T.steam, s = i % BAR, barNo = Math.floor(i / BAR);
+  const root = T.roots[barNo % 4], shape = T.shapes[barNo % 4];
+  const c = st.clank?.[s];
+  if (c === "x") { tone(P.hats, 1250, t, 0.06, { type: "square", vol: 0.05 }); tone(P.hats, 1873, t, 0.05, { type: "square", vol: 0.035 }); }
+  if (c === "o") { tone(P.fx, 420, t, 0.22, { type: "triangle", vol: 0.16, slideTo: 380 }); tone(P.fx, 633, t, 0.18, { type: "square", vol: 0.04 }); }
+  if (st.hiss && s === 0 && barNo % 2 === 0) noise(P.fx, t, STEP * 6, { vol: 0.1, freq: 5000, q: 0.3, sweepTo: 1500 });
+  if (st.organ && s === 0) for (const n of shape.slice(0, 3)) tone(P.chords, midi(root + 12 + n), t, STEP * 15, { type: "sawtooth", vol: 0.02, attack: STEP * 3, cutoff: 900, detune: 14 });
+}
+
 let s0Mix; // last mix object applied
 function scheduleStep(i, t) {
   const T = curTrack();
   const STEP = stepLen();
   if (s0Mix !== T.mix) { s0Mix = T.mix; applyMix(T); }
   calloutStep(T, i, t);
+  if (T.steam) steamStep(T, i, t, STEP);
   const ROOTS = T.roots, SHAPES = T.shapes, SECTIONS = T.sections, HOOK = T.hook;
   const BREAK_A = T.breaks[0], BREAK_B = T.breaks[1];
   const barNo = Math.floor(i / BAR);
@@ -472,7 +494,10 @@ function scheduleStep(i, t) {
     if (s % 4 === 0) supersaw(root, shape, t, STEP * 3.5, 0.022);
     // hook chops, pitched up two octaves
     const h = HOOK[(barNo % 2) * 16 + s];
-    if (h >= 0) tone(P.lead, midi(root + 24 + shape[h]), t, STEP * 0.9, { type: "square", vol: 0.07 });
+    if (h >= 0) {
+      if (T.steam?.musicbox) tone(P.lead, midi(root + 36 + shape[h]), t, STEP * 1.8, { type: "triangle", vol: 0.1, detune: 22 });
+      else tone(P.lead, midi(root + 24 + shape[h]), t, STEP * 0.9, { type: "square", vol: 0.07 });
+    }
     // vocal stab on the downbeat of every other bar
     if (autoVox && s === 0 && barNo % 2 === 0) vox(midi(root + 12 + shape[2]), t, STEP * 3, barNo % 4 ? "oh" : "ah", 0.11);
   } else if (section === "chop") {

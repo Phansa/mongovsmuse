@@ -219,7 +219,14 @@ button.on { border-color: #8be05a; background: #24502f; }
 
 /* Title screen modes and campaign map */
 .intro.begin { cursor: default; }
-.modes { display: flex; gap: 14px; margin-top: 16px; }
+.modes { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 14px; }
+.mode-row { display: flex; gap: 14px; justify-content: center; width: 100%; }
+.mode-row + .mode-row { padding-top: 12px; border-top: 1px solid rgba(143,255,230,.18); }
+.modes .mode-row button { width: 250px; }
+.modes button.act2 { border-color: #a07a50; }
+.modes button.act2.on { border-color: #ffb070; box-shadow: 0 0 16px #ff8a3d; background: #3a2a1a; }
+.modes button:disabled { opacity: .5; cursor: default; }
+.levels .level.soon { opacity: .35; }
 .modes button, .levels .level {
   display: flex; flex-direction: column; align-items: center; gap: 2px;
   font-size: 20px; font-weight: 800; padding: 12px 20px; border-radius: 14px;
@@ -315,8 +322,10 @@ button.on { border-color: #8be05a; background: #24502f; }
   .intro.start .intro-word { font-size: 40px; }
   .intro-level { font-size: 15px; }
   .intro-hint { font-size: 16px; }
-  .modes { flex-direction: column; width: min(320px, 100%); }
-  .modes button { width: 100%; }
+  .modes { width: min(340px, 100%); gap: 8px; }
+  .mode-row { gap: 8px; }
+  .mode-row + .mode-row { padding-top: 8px; }
+  .modes .mode-row button { width: auto; flex: 1; min-width: 0; }
   .intro.map { justify-content: flex-start; }
   .map-title { font-size: 24px; }
   .levels { grid-template-columns: 1fr; width: min(420px, 100%); }
@@ -416,3 +425,12 @@ button.on { border-color: #8be05a; background: #24502f; }
 .magenta-tint.tint-light { background: #ff2bd6; mix-blend-mode: color; opacity: .35; }
 .magenta-tint.tint-duotone { background: #ff00c8; mix-blend-mode: color; opacity: .8; }
 .magenta-tint.tint-neon { background: linear-gradient(135deg, #ff00b4, #b400ff); mix-blend-mode: hard-light; opacity: .5; }
+
+/* Act II: Watts and the smog meter */
+.act2-meters { display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 6px 10px; border-radius: 12px; background: rgba(40, 30, 20, .55); border: 1px solid #7a5a3a; min-width: 92px; }
+.act2-meters .watts { color: #ffd65a; font-size: 18px; white-space: nowrap; }
+.act2-meters .smog { font-size: 11px; color: #d8cfc4; display: flex; flex-direction: column; gap: 2px; }
+.smog-bar { display: block; height: 6px; border-radius: 3px; background: rgba(0,0,0,.5); overflow: hidden; }
+.smog-bar span { display: block; height: 100%; background: linear-gradient(90deg, #8a8070, #5c5448); }
+.cost.watt-cost { color: #ffd65a; }
+@media (max-width: 760px), (max-height: 520px) { .act2-meters { min-width: 0; padding: 3px 6px; } .act2-meters .watts { font-size: 14px; } }

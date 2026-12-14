@@ -4,7 +4,7 @@ import {
 } from "./config.js";
 import { cellAt, cellCenter, canPlant } from "./engine.js";
 import {
-  roundRect, drawLeafPlant, drawBraceSprout, drawTwinBrace, drawReplicaRoot, drawIndexIvy, drawShardShrub, drawDropBloom, drawTTLThistle, drawMuse, drawDrop, drawDoc, drawRollback,
+  roundRect, drawLeafPlant, drawBraceSprout, drawTwinBrace, drawReplicaRoot, drawIndexIvy, drawShardShrub, drawDropBloom, drawTTLThistle, drawThermalMoss, drawArcOrchid, drawMuse, drawDrop, drawDoc, drawRollback,
 } from "./sprites.js";
 import { SHOT_COLORS, ROOT_ACCESS_DUR } from "./engine.js";
 
@@ -16,6 +16,7 @@ export function drawPlant(ctx, type, x, y, s, t, opts = {}) {
   const draw = {
     leaf: drawLeafPlant, brace: drawBraceSprout, twin: drawTwinBrace, root: drawReplicaRoot,
     ivy: drawIndexIvy, shard: drawShardShrub, drop: drawDropBloom, ttl: drawTTLThistle,
+    moss: drawThermalMoss, orchid: drawArcOrchid,
   }[type];
   draw(ctx, x, y, s, t, !!opts.hit, !!opts.firing, opts.plant);
 }
@@ -41,6 +42,8 @@ function drawBackground(ctx, st) {
     ctx.strokeStyle = "rgba(94,242,255,.15)";
     ctx.beginPath(); ctx.moveTo(BOARD_X, y + CELL_H - 1); ctx.lineTo(CANVAS_W, y + CELL_H - 1); ctx.stroke();
   }
+  // Act II: Heat Vents (grates that breathe out waste heat)
+  for (const v of st.vents || []) drawVent(ctx, v, st.time, !!st.grid[v.r][v.c]);
   // the Grove: a mossy hedge with burrows on the left edge
   const g = ctx.createLinearGradient(0, 0, BOARD_X, 0);
   g.addColorStop(0, "#0f2a18"); g.addColorStop(1, "#1f4a2a");
@@ -72,6 +75,63 @@ function drawBackground(ctx, st) {
   ctx.shadowColor = "#00ed64"; ctx.shadowBlur = 6;
   ctx.fillText(`THE GROVE · ${where}`, 14, BOARD_Y + BOARD_H + 21);
   ctx.shadowBlur = 0;
+}
+
+function drawVent(ctx, v, t, covered) {
+  const x = BOARD_X + v.c * CELL_W, y = BOARD_Y + v.r * CELL_H;
+  ctx.save();
+  const g = ctx.createRadialGradient(x + CELL_W / 2, y + CELL_H / 2, 4, x + CELL_W / 2, y + CELL_H / 2, CELL_W / 2);
+  g.addColorStop(0, `rgba(255,120,40,${0.45 + 0.15 * Math.sin(t * 3 + v.c)})`); g.addColorStop(1, "rgba(255,80,30,.08)");
+  ctx.fillStyle = g; roundRect(ctx, x + 6, y + 6, CELL_W - 12, CELL_H - 12, 10); ctx.fill();
+  ctx.strokeStyle = "#5a3a2a"; ctx.lineWidth = 4;
+  for (let i = 0; i < 5; i++) { const gy = y + 22 + i * 12; ctx.beginPath(); ctx.moveTo(x + 18, gy); ctx.lineTo(x + CELL_W - 18, gy); ctx.stroke(); }
+  ctx.strokeStyle = "#ffb070"; ctx.lineWidth = 2; roundRect(ctx, x + 10, y + 10, CELL_W - 20, CELL_H - 20, 8); ctx.stroke();
+  if (!covered) {
+    // heat shimmer and a small label
+    ctx.strokeStyle = "rgba(255,200,140,.45)"; ctx.lineWidth = 2;
+    for (let i = 0; i < 3; i++) {
+      const ph = (t * 0.8 + i / 3) % 1, wx = x + 26 + i * 20;
+      ctx.beginPath(); ctx.moveTo(wx, y + CELL_H - 20 - ph * 50);
+      ctx.quadraticCurveTo(wx + 6, y + CELL_H - 30 - ph * 50, wx, y + CELL_H - 40 - ph * 50); ctx.stroke();
+    }
+    ctx.fillStyle = "#ffd6a8"; ctx.font = "bold 11px Trebuchet MS"; ctx.textAlign = "center";
+    ctx.fillText("HEAT VENT", x + CELL_W / 2, y + CELL_H - 8);
+  }
+  ctx.restore();
+}
+
+// Drifting smog over the board; thicker the higher the smog level.
+const smogPuffs = Array.from({ length: 14 }, (_, i) => ({ x: (i * 173) % 1000, y: 40 + ((i * 97) % 440), r: 90 + (i * 37) % 80, sp: 6 + (i % 4) * 3 }));
+function drawSmog(ctx, st) {
+  if (!st.smog) return;
+  ctx.save();
+  ctx.fillStyle = `rgba(70,64,58,${0.45 * st.smog + 0.05})`; ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+  for (const p of smogPuffs) {
+    const x = ((p.x + st.time * p.sp) % (CANVAS_W + 300)) - 150;
+    const g = ctx.createRadialGradient(x, p.y, 10, x, p.y, p.r);
+    g.addColorStop(0, `rgba(130,122,110,${0.6 * st.smog + 0.08})`); g.addColorStop(1, "rgba(120,112,100,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawZap(ctx, p) {
+  ctx.save();
+  ctx.lineJoin = "round";
+  for (const [w, col] of [[7, `rgba(140,120,255,${p.life * 1.6})`], [2.5, `rgba(235,250,255,${p.life * 3})`]]) {
+    ctx.strokeStyle = col; ctx.lineWidth = w;
+    ctx.beginPath();
+    for (let i = 0; i < p.pts.length - 1; i++) {
+      const a = p.pts[i], b = p.pts[i + 1];
+      if (i === 0) ctx.moveTo(a.x, a.y);
+      for (let k = 1; k <= 6; k++) {
+        const f = k / 6, j = k === 6 ? 0 : Math.sin(p.seed + i * 7 + k * 3.1 + p.life * 40) * 12;
+        ctx.lineTo(a.x + (b.x - a.x) * f + j, a.y + (b.y - a.y) * f - j * 0.6);
+      }
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 function drawPreview(ctx, st, ui) {
@@ -265,6 +325,7 @@ function renderScene(ctx, st, ui) {
     const rb = st.rollbacks[r];
     if (rb.state === "rolling") drawRollback(ctx, rb.x, cellCenter(r, 0).y + 6, rb.spin, st.time, true);
   }
+  drawSmog(ctx, st);
   // tutorial pointer: a bouncing arrow over whatever to look at
   const tp = st.tutorial?.point;
   if (tp) {
@@ -275,6 +336,7 @@ function renderScene(ctx, st, ui) {
     ctx.fill(); ctx.stroke(); ctx.restore();
   }
   for (const p of st.pops) {
+    if (p.kind === "zap") { drawZap(ctx, p); continue; }
     if (p.kind === "splat") {
       const k = 1 - p.life / 0.3;
       ctx.fillStyle = `rgba(${p.color || "183,255,90"},${1 - k})`;

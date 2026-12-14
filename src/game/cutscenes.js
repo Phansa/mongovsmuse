@@ -5,7 +5,7 @@
 
 export const NAMES = {
   mongo: "Mongo Leaf", architect: "The Architect", overseer: "Muse Overseer",
-  scout: "Muse Scout", narrator: "",
+  scout: "Muse Scout", narrator: "", auditor: "Licence Auditor",
 };
 
 export const CUTSCENES = {
@@ -70,5 +70,21 @@ export const CUTSCENES = {
     { who: "mongo", text: "Door's always open, boss." },
     { who: "architect", text: "Maybe I'll visit. As a consultant." },
     { who: "narrator", text: "The Grove of Mongo stays web scale. Thanks for playing! The End." },
+  ],
+  // ---- Act II: The Smog of Monolith ----
+  smog: [
+    { who: "narrator", text: "A season later, the Grove is thriving again. The Architect is back on the team, the dew is flowing... and then a grey haze rolls down the river.",
+      smog: 0.15, set: { mongo: { x: 230, show: true }, architect: { x: 420, show: true, form: "gardener" } } },
+    { who: "mongo", text: "Boss? Why does the dew taste like burnt toner?" },
+    { who: "architect", text: "That smell... I know it. That's legacy infrastructure.", smog: 0.35 },
+    { who: "narrator", text: "Upriver hums Monolith: an ancient relational empire and its endless data center. Its smokestacks pour waste heat and smog into the sky, day and night.", smog: 0.6 },
+    { who: "architect", text: "Monolith never deletes anything. It just builds another server hall and vents the heat downstream." },
+    { who: "mongo", text: "Our Leafs are coughing! Smog is at 25%. They're growing dew slower." },
+    { who: "auditor", text: "Greetings. This Grove is running unlicensed photosynthesis. Please stand by for an audit.",
+      set: { auditor: { x: 780, show: true } } },
+    { who: "architect", text: "Licence Auditors. Slow, armoured, and they never, ever leave." },
+    { who: "architect", text: "But all that waste heat comes out of Heat Vents. Mongo Labs grew something for exactly this." },
+    { who: "narrator", text: "New plants! Thermal Moss grows only on Heat Vents and turns waste heat into Watts ⚡. Arc Orchid spends Watts on chain lightning that ignores armour." },
+    { who: "mongo", text: "Smog or not, we're still web scale. Let's clear the air!" },
   ],
 };

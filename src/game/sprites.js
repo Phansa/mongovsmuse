@@ -326,6 +326,7 @@ function fuzz(ctx, cx, cy, rx, ry, spikes, depth) {
 }
 
 export function drawMuse(ctx, m) {
+  if (m.type === "auditor") return drawAuditorWithBar(ctx, m);
   const def = MUSES[m.type];
   const s = def.size;
   const walk = m.attacking ? 0 : Math.sin(m.phase * 6);
@@ -633,4 +634,106 @@ export function drawTTLThistle(ctx, x, y, s, t, hit, firing, plant) {
   ctx.stroke(); ctx.shadowBlur = 0;
   drawMongoFace(ctx, 0.7, 0, Math.sin(t * 0.9 + 2) > 0.97, hit);
   ctx.restore();
+}
+
+// ---- Act II ----
+// Thermal Moss: a low cushion of orange-red moss that soaks up vent heat; glows as it charges.
+export function drawThermalMoss(ctx, x, y, s, t, hit, firing, plant) {
+  const charge = plant ? 1 - Math.max(0, plant.timer) / 4 : 0.5 + 0.5 * Math.sin(t * 2);
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(0, 30, 30, 7, 0, 0, Math.PI * 2); ctx.fill();
+  const glow = ctx.createRadialGradient(0, 10, 4, 0, 10, 44);
+  glow.addColorStop(0, `rgba(255,170,60,${0.25 + 0.45 * charge})`); glow.addColorStop(1, "rgba(255,120,40,0)");
+  ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0, 10, 44, 0, Math.PI * 2); ctx.fill();
+  // moss cushion: overlapping bumps
+  const bumps = [[-20, 18, 13], [20, 18, 13], [-9, 10, 15], [10, 10, 15], [0, 20, 16]];
+  for (const [bx, by, br] of bumps) {
+    ctx.fillStyle = hit ? "#fff" : "#c8532a";
+    ctx.beginPath(); ctx.arc(bx, by + Math.sin(t * 2 + bx) * 0.8, br, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.fillStyle = "#e8843c";
+  for (let i = 0; i < 14; i++) { const a = i * 2.4; ctx.beginPath(); ctx.arc(Math.cos(a) * 22, 14 + Math.sin(a) * 8, 2.4, 0, Math.PI * 2); ctx.fill(); }
+  // rising heat wisps
+  ctx.strokeStyle = `rgba(255,220,120,${0.35 + 0.4 * charge})`; ctx.lineWidth = 2;
+  for (let i = -1; i <= 1; i++) {
+    const ph = (t * 1.5 + i * 0.7) % 1;
+    ctx.beginPath(); ctx.moveTo(i * 14, -4 - ph * 20);
+    ctx.bezierCurveTo(i * 14 + 6, -10 - ph * 20, i * 14 - 6, -16 - ph * 20, i * 14, -22 - ph * 20); ctx.stroke();
+  }
+  ctx.translate(0, 4); ctx.scale(0.72, 0.72);
+  drawMongoFace(ctx, 1, 0, Math.sin(t * 0.9 + 2) > 0.97, hit);
+  ctx.restore();
+}
+
+// Arc Orchid: a tall violet orchid whose petals crackle with electricity.
+export function drawArcOrchid(ctx, x, y, s, t, hit, firing, plant) {
+  const zap = plant ? Math.min(1, (plant.firing || 0) / 0.2) : firing ? 1 : 0;
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  stemAndPot(ctx, t);
+  ctx.translate(0, -8);
+  for (let i = 0; i < 5; i++) {
+    const a = -Math.PI / 2 + (i - 2) * 0.62 + Math.sin(t * 2 + i) * 0.04;
+    ctx.save(); ctx.rotate(a + Math.PI / 2);
+    const g = ctx.createLinearGradient(0, 0, 0, -32);
+    g.addColorStop(0, "#7a3cff"); g.addColorStop(1, zap ? "#e8f6ff" : "#c9a2ff");
+    ctx.fillStyle = hit ? "#fff" : g;
+    ctx.beginPath(); ctx.ellipse(0, -20, 10, 19, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  // little sparks
+  ctx.strokeStyle = `rgba(160,230,255,${0.4 + 0.6 * zap})`; ctx.lineWidth = 1.6;
+  for (let i = 0; i < 3; i++) {
+    const a = t * 3 + i * 2.1, r = 30;
+    ctx.beginPath(); ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r - 10);
+    ctx.lineTo(Math.cos(a + 0.2) * (r + 6), Math.sin(a + 0.2) * (r + 6) - 14);
+    ctx.lineTo(Math.cos(a + 0.35) * (r + 2), Math.sin(a + 0.35) * (r + 2) - 18); ctx.stroke();
+  }
+  drawMongoFace(ctx, 0.9, 1, Math.sin(t * 0.8 + 3) > 0.97, hit);
+  // watt badge
+  ctx.fillStyle = "#ffd65a"; roundRect(ctx, 14, -38, 16, 15, 4); ctx.fill();
+  ctx.fillStyle = "#4a3000"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center"; ctx.fillText("⚡", 22, -26);
+  ctx.restore();
+}
+
+// Licence Auditor: a boxy grey clipboard bot in a tie, armoured, plodding.
+export function drawAuditor(ctx, m) {
+  const def = MUSES.auditor;
+  const walk = m.attacking ? 0 : Math.sin(m.phase * 4);
+  const body = m.flash > 0 ? "#ffffff" : m.slowed > 0 ? "#a9e8f0" : def.color;
+  ctx.save(); ctx.translate(m.x, m.y + 4); ctx.scale(def.size, def.size);
+  ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(0, 34, 22, 6, 0, 0, Math.PI * 2); ctx.fill();
+  // treads
+  ctx.fillStyle = "#3b3f4a"; roundRect(ctx, -20, 22 + walk, 40, 12, 5); ctx.fill();
+  ctx.fillStyle = "#6b7080"; for (let i = -15; i <= 15; i += 10) { ctx.beginPath(); ctx.arc(i, 28 + walk, 3, 0, Math.PI * 2); ctx.fill(); }
+  // armoured body
+  ctx.fillStyle = body; ctx.strokeStyle = def.dark; ctx.lineWidth = 3;
+  roundRect(ctx, -20, -10, 40, 34, 6); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(-14, -4); ctx.lineTo(14, -4); ctx.moveTo(-14, 16); ctx.lineTo(14, 16); ctx.stroke();
+  // tie
+  ctx.fillStyle = "#b8322a"; ctx.beginPath(); ctx.moveTo(-3, -8); ctx.lineTo(3, -8); ctx.lineTo(5, 10); ctx.lineTo(0, 15); ctx.lineTo(-5, 10); ctx.closePath(); ctx.fill();
+  // head: a monitor with a stern visor
+  ctx.fillStyle = body; ctx.strokeStyle = def.dark; ctx.lineWidth = 3;
+  roundRect(ctx, -17, -40, 34, 28, 5); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#1a1c24"; roundRect(ctx, -12, -34, 24, 12, 3); ctx.fill();
+  ctx.fillStyle = def.neon; ctx.fillRect(-9, -30 + (m.attacking ? Math.sin(m.phase * 20) : 0), 7, 3); ctx.fillRect(2, -30, 7, 3);
+  ctx.strokeStyle = def.dark; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, -40); ctx.lineTo(0, -48); ctx.stroke();
+  ctx.fillStyle = def.neon; ctx.beginPath(); ctx.arc(0, -49, 3, 0, Math.PI * 2); ctx.fill();
+  // clipboard held out front (stamps you when it attacks)
+  const stamp = m.attacking ? Math.abs(Math.sin(m.phase * 10)) * 6 : 0;
+  ctx.save(); ctx.translate(-24, 2 - stamp); ctx.rotate(-0.15);
+  ctx.fillStyle = "#a6713c"; roundRect(ctx, -10, -14, 20, 26, 3); ctx.fill();
+  ctx.fillStyle = "#f4f1e6"; ctx.fillRect(-7, -10, 14, 19);
+  ctx.fillStyle = "#9aa0ad"; for (let i = 0; i < 4; i++) ctx.fillRect(-5, -7 + i * 4, 10, 1.5);
+  ctx.fillStyle = "#c9ccd4"; ctx.fillRect(-4, -16, 8, 4);
+  ctx.restore();
+  ctx.restore();
+}
+
+function drawAuditorWithBar(ctx, m) {
+  drawAuditor(ctx, m);
+  if (m.hp < m.maxHp && !m.noBar) {
+    ctx.fillStyle = "rgba(0,0,0,.5)"; ctx.fillRect(m.x - 22, m.y - 62, 44, 4);
+    ctx.fillStyle = "#ff6b3d"; ctx.fillRect(m.x - 22, m.y - 62, 44 * Math.max(0, m.hp / m.maxHp), 4);
+  }
 }

@@ -8,6 +8,9 @@
 // mix (optional): per-part volume, 0 = off, 1 = normal, up to 2;
 // callouts (optional): spoken words, { bar: 0-15 in the 16-bar loop, step: 0-15, text };
 // vox (optional): 2-bar vocal-chop line, { n: chord note 0-3, v: "ah"|"oh"|"ee"|"oo", o: octave } or null.
+// act2 (optional): only plays on Act II levels (6-10), which play nothing else.
+// steam (optional): steampunk colour: { clank: 16-step "x" metal / "o" pipe hits, hiss: steam bursts,
+//   organ: wheezing organ pad, musicbox: detuned music-box lead }.
 export const DEFAULT_TRACKS = [
   {
     name: "Grove Overdrive", bpm: 172, vocals: false,
@@ -53,6 +56,46 @@ export const DEFAULT_TRACKS = [
     bass: [0, null, 0, null, 7, null, 0, null, 12, null, 7, null, 5, null, 7, null,
            0, null, 0, 12, null, 7, null, 0, 5, null, 7, null, 12, 7, 5, 4],
     mix: { kick: 1, snare: 1, hats: 0.9, bass: 0.6, chords: 1.15, lead: 1.2, vocals: 0.8, fx: 0.9 },
+  },
+  // ---- Act II: bleak steampunk, for the smog levels ----
+  {
+    name: "Ashen Gears", bpm: 84, vocals: false, act2: true,
+    roots: [50, 46, 43, 45], // Dm Bb Gm A: slow and mournful
+    shapes: [[0, 3, 7, 12], [0, 4, 7, 11], [0, 3, 7, 10], [0, 4, 7, 10]],
+    sections: ["break", "drop", "break", "chop"],
+    breaks: ["k.......s.......", "k......kk...s..g"],
+    hook: [2, -1, -1, -1, 1, -1, -1, 0, -1, -1, -1, -1, 1, -1, 2, -1,
+           3, -1, -1, 2, -1, -1, 1, -1, 0, -1, -1, -1, -1, -1, -1, -1],
+    bass: [0, null, null, null, null, null, null, null, -5, null, null, null, -2, null, null, null,
+           0, null, null, null, null, null, 3, null, -5, null, null, null, -7, null, null, null],
+    steam: { clank: "....o.......o...", hiss: true, organ: true },
+    mix: { kick: 0.9, snare: 0.7, hats: 0.5, bass: 0.7, chords: 1.3, lead: 0.8, vocals: 0, fx: 1 },
+  },
+  {
+    name: "Piston March", bpm: 104, vocals: false, act2: true,
+    roots: [48, 44, 41, 43], // Cm Ab Fm G: mechanical, marching
+    shapes: [[0, 3, 7, 12], [0, 4, 7, 12], [0, 3, 7, 12], [0, 4, 7, 10]],
+    sections: ["drop", "drop", "chop", "break"],
+    breaks: ["k...s.k.k...s...", "k...s.k.k.k.s.ss"],
+    hook: [0, -1, 0, -1, 2, -1, -1, -1, 1, -1, 1, -1, 3, -1, -1, -1,
+           0, -1, 0, -1, 2, -1, 1, -1, 0, -1, -1, -1, -1, -1, -1, -1],
+    bass: [0, null, 0, null, 7, null, 0, null, 0, null, 0, null, 7, null, 5, null,
+           0, null, 0, null, 7, null, 0, null, 3, null, 2, null, 0, null, -5, null],
+    steam: { clank: "x.x.x.x.x.x.x.x.", hiss: true },
+    mix: { kick: 1.1, snare: 0.9, hats: 0.6, bass: 0.65, chords: 0.9, lead: 0.9, vocals: 0, fx: 0.9 },
+  },
+  {
+    name: "Soot Lullaby", bpm: 96, vocals: false, act2: true,
+    roots: [52, 48, 45, 47], // Em C Am B: tense and smoky
+    shapes: [[0, 3, 7, 12], [0, 4, 7, 11], [0, 3, 7, 10], [0, 4, 7, 10]],
+    sections: ["drop", "chop", "drop", "break"],
+    breaks: ["k.....g.s.....g.", "k..k..g.s...k.g."],
+    hook: [3, -1, 2, -1, 1, -1, 2, -1, 0, -1, -1, -1, 1, -1, -1, -1,
+           3, -1, 2, -1, 1, -1, 0, -1, 1, -1, 2, -1, 1, -1, -1, -1],
+    bass: [0, 0, null, 0, null, 1, 0, null, 0, 0, null, 3, null, 1, 0, null,
+           0, 0, null, 0, null, 1, 0, null, -1, -1, null, -1, -2, null, -1, null],
+    steam: { clank: "..x...x...x..x..", musicbox: true },
+    mix: { kick: 0.9, snare: 0.8, hats: 0.5, bass: 0.9, chords: 0.7, lead: 1.1, vocals: 0, fx: 0.8 },
   },
   {
     // A stripped-back test track: just the bass line and the breaks.

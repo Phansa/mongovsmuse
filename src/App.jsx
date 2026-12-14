@@ -21,7 +21,7 @@ import { level1 } from "./game/level1.js";
 import { DEFAULT_ORDERS, gardenerTick } from "./game/gardener.js";
 import SideCharacter from "./components/SideCharacter.jsx";
 import { MUSE_LINES, TUSKER_LINES, ROOT_LINES, FOE_DEFEAT, banterFor, foeName, pick } from "./game/quotes.js";
-import { getVolumes, setMusicVolume, setMusicHold, setSfxVolume, unlock, isMuted, setMuted, restartMusic, trackName, nextTrack, playVictory, playHome, setPlaylist, playBoss, pickableTracks, playTrackNamed, isShuffle, setShuffle, isRepeat, setRepeat } from "./game/audio.js";
+import { getVolumes, setMusicVolume, setMusicHold, setSfxVolume, unlock, isMuted, setMuted, restartMusic, trackName, nextTrack, playVictory, playHome, playGrove, setPlaylist, playBoss, pickableTracks, playTrackNamed, isShuffle, setShuffle, isRepeat, setRepeat } from "./game/audio.js";
 import "./App.css";
 
 // Magenta mode tints the whole screen (light by default; ?tint=duotone or ?tint=neon to try others)
@@ -244,7 +244,8 @@ export default function App() {
     const back = groveFrom.current;
     setGiftNew(false);
     setCredits(groveSave().credits);
-    if (back === null && stateRef.current.status === "playing") setPaused(true); // don't drop back into a live fight
+    if (back === null && stateRef.current.status === "playing") { setPaused(true); restartMusic(); } // don't drop back into a live fight
+    else if (back === null) setMusicHold(true); // back to a finished level's end screen: quiet
     setIntro(back);
   };
   const loadLevel = (lvl, { powerUps = true } = {}) => {
@@ -283,6 +284,8 @@ export default function App() {
   useEffect(() => { if (snap.status === "playing") playBoss(snap.boss); }, [snap.boss, snap.status]);
   // The home screen and level map play the main theme's home-screen arrangement.
   useEffect(() => { if (intro === "begin" || intro === "map") playHome(); }, [intro]);
+  // the Grove plays Kero's shop song while it's open
+  useEffect(() => { if (intro === "grove") playGrove(); }, [intro]);
   const toTitle = () => {
     clearTimeout(startTimer.current);
     setMode("classic");

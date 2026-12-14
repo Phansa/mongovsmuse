@@ -33,6 +33,11 @@ const THEME = [[0, 16, 3], [3, 19, 3], [6, 21, 2], [8, 19, 3], [11, 16, 1], [12,
 // Root Note Showdown's riff and the sing-off phrases (semitones above A, see lines).
 const RIFF = [[0, 19, 2], [2, 16, 1], [3, 19, 2], [6, 21, 2], [8, 19, 1], [9, 16, 1], [10, 12, 2], [12, 16, 3], [15, 14, 1],
   [16, 14, 2], [18, 11, 1], [19, 14, 2], [22, 16, 2], [24, 19, 3], [27, 21, 1], [28, 23, 2], [30, 19, 2]];
+// The Grove shop song's theme (semitones above F, an octave up): Fmaj7 Dm7 Gm7 C7.
+const GROVE_THEME = [[0, 12, 3], [3, 11, 1], [4, 12, 2], [6, 16, 2], [8, 14, 2], [10, 12, 2], [12, 9, 4],
+  [16, 9, 2], [18, 12, 2], [20, 14, 2], [22, 16, 4], [26, 14, 2], [28, 12, 4],
+  [32, 14, 3], [35, 12, 1], [36, 14, 2], [38, 17, 2], [40, 19, 4], [44, 17, 2], [46, 14, 2],
+  [48, 11, 2], [50, 14, 2], [52, 16, 2], [54, 17, 2], [56, 19, 6]];
 // Chord shapes for the boss songs' bar-by-bar progressions.
 const AM = [0, 3, 7, 12], MIN8 = [0, 3, 7, 12], MIN7 = [0, 3, 7, 10], MAJ7 = [0, 4, 7, 11], MAJ8 = [0, 4, 7, 12], DOM7 = [0, 4, 7, 10];
 // The Overseer's riffs (semitones above A, an octave up): a 3-3-2 jab over Am then F, and a climb over Dm then G.
@@ -360,6 +365,50 @@ export const DEFAULT_TRACKS = [
     breaks: ["k.......k.......", "k.......k......."],
     hook: Array(32).fill(-1),
     mix: { kick: 0.8, snare: 0.8, hats: 0.7, bass: 0, chords: 0.9, lead: 1.3, vocals: 0, fx: 0.7 },
+  },
+  {
+    // The Grove's shop song: Kero's Lily Pad Noodle Bar. An upbeat, laid-back shop tune in the
+    // spirit of video game shop music (style cues only, all original): one steady 116 bpm with a
+    // swing, F major with jazzy sevenths, a soft walking bass, rim clicks and brushes, offbeat
+    // marimba comping, a shop doorbell on the way in, and Kero croaking "ribbit" (synthesized)
+    // at the end of phrases. 24 bars, about 50 seconds, then it loops.
+    // Bars 1-4: the theme on kalimba. 5-8: the answer on steel pan. 9-12: a flute bridge over
+    // Bb C Am Dm, brushes only, and two frogs croaking back and forth. 13-16: the sung hook
+    // (formant chops) with Kero answering. 17-20: the theme again on music box (other voices on
+    // later passes). 21-24: the closing line and a kalimba pickup that rolls back into bar 1.
+    name: "Lily Pad Noodle Bar (Grove Shop)", bpm: 116, vocals: false, bars: 24, grove: true, swing: 0.3,
+    aliases: ["grove", "groveshop", "lilypad"],
+    roots: [53, 50, 55, 48], // Fmaj7 Dm7 Gm7 C7 (see prog)
+    shapes: [MAJ7, MIN7, MIN7, DOM7],
+    prog: [
+      [53, MAJ7], [50, MIN7], [55, MIN7], [48, DOM7], [57, MIN7], [50, MIN7], [55, MIN7], [48, DOM7],
+      [46, MAJ7], [48, DOM7], [57, MIN7], [50, MIN7], [55, MIN7], [48, DOM7], [53, [0, 4, 7, 9]], [48, DOM7],
+      [53, MAJ7], [50, MIN7], [55, MIN7], [48, DOM7], [46, MAJ7], [48, DOM7], [53, [0, 4, 7, 9]], [48, DOM7],
+    ],
+    sections: ["shop", "shop", "shop", "shop", "shop", "shop"],
+    // melodies in semitones above F (an octave up), all in F major
+    lines: [
+      { bar: 0, inst: "kalimba", alt: ["kalimba", "marimba", "kalimba"], notes: GROVE_THEME },
+      { bar: 4, inst: "pan", alt: ["pan", "flute", "pan"], notes: [[0, 16, 2], [2, 19, 2], [4, 23, 3], [7, 21, 1], [8, 19, 4], [12, 16, 4],
+        [16, 21, 2], [18, 12, 2], [20, 16, 2], [22, 9, 2], [24, 16, 6], [30, 19, 2],
+        [32, 17, 3], [35, 14, 1], [36, 17, 2], [38, 21, 2], [40, 19, 6], [46, 17, 2],
+        [48, 16, 2], [50, 14, 2], [52, 11, 2], [54, 7, 2], [56, 9, 2], [58, 11, 2], [60, 14, 4]] },
+      { bar: 8, inst: "flute", notes: [[0, 17, 6], [6, 16, 2], [8, 14, 4], [12, 12, 4], [16, 11, 6], [22, 12, 2], [24, 14, 4], [28, 16, 4],
+        [32, 19, 8], [40, 16, 4], [44, 14, 4], [48, 12, 4], [52, 9, 4], [56, 12, 4], [60, 14, 4]] },
+      { bar: 12, inst: ["voice", "pan"], notes: [[0, 14, 2, "oh"], [2, 17, 2, "ee"], [4, 19, 4, "ah"], [10, 17, 2, "oh"], [12, 14, 4, "ee"],
+        [16, 16, 2, "oh"], [18, 19, 2, "ee"], [20, 21, 4, "ah"], [26, 19, 2, "oh"], [28, 16, 4, "ee"],
+        [32, 12, 4, "ah"], [36, 16, 2, "oh"], [38, 19, 2, "ee"], [40, 21, 6, "ah"], [56, 16, 2, "oo"], [58, 19, 6, "ah"]] },
+      { bar: 16, inst: ["musicbox", "bell"], alt: [["musicbox", "bell"], ["pan", "kalimba"], ["flute", "bell"]], notes: GROVE_THEME },
+      { bar: 20, inst: ["kalimba", "bell"], notes: [[0, 21, 2], [2, 17, 2], [4, 14, 2], [6, 17, 2], [8, 21, 4], [12, 19, 4],
+        [16, 16, 2], [18, 19, 2], [20, 21, 2], [22, 19, 2], [24, 16, 4], [28, 14, 4],
+        [32, 12, 4], [36, 16, 4], [40, 19, 4], [44, 21, 4], [48, 19, 2], [50, 16, 2], [52, 14, 2], [54, 11, 2], [56, 7, 8]] },
+    ],
+    // Kero's croaks: [bar, step, pitch], placed at the ends of phrases
+    ribbits: [[3, 12, 1], [7, 12, 1.06], [10, 8, 0.85], [10, 12, 1.15], [11, 8, 0.85], [11, 12, 1.15], [14, 12, 1], [15, 0, 1.08], [15, 6, 0.94],
+      [19, 12, 1], [23, 2, 1.05], [23, 6, 0.9]],
+    breaks: ["k.......k.......", "k.......k.....k."],
+    hook: Array(32).fill(-1),
+    mix: { kick: 0.6, snare: 0.8, hats: 0.8, bass: 0.45, chords: 0.9, lead: 1.15, vocals: 1, fx: 1 },
   },
   // ---- Boss fights: twice as long (about 2 minutes), a chord in every bar ----
   {

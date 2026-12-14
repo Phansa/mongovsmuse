@@ -2,6 +2,9 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.39.0
+- New song: "Lily Pad Noodle Bar (Grove Shop)" plays in the Grove. It's an upbeat, swung shop tune (116 bpm, F major, about 50 seconds, then it loops). A doorbell dings as you walk in, then a walking bass, rim clicks and marimba comping play under a kalimba theme, a steel-pan answer, a flute bridge, a sung synth hook and the theme on music box. Kero the toad croaks "ribbit" (synthesized) at the ends of phrases. Open it in the Song Studio at `?editor/grove`.
+
 ## 1.38.0
 - After you beat Day One for the first time, Kero the toad hops onto the win screen, introduces the Grove and Atlas credits, and a yellow arrow points at the Grove button. In the Grove, a second arrow points at his starter bowl.
 - The starter bowl (Morning Dew Broth, +25 starting dew) now costs 10 credits instead of being free. Beating Day One always earns at least that, since every Muse in it has to be dropped. New integration tests play Day One to a win (tutorial played, or skipped at every step), bank the run as the game does and buy the bowl.

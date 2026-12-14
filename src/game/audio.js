@@ -44,7 +44,7 @@ import { MAX_BARS } from "./songLength.js";
 
 const TRACKS = loadTracks();
 // The in-game playlist leaves out editor-only tracks.
-const MAIN_LIST = TRACKS.filter((t) => !t.editorOnly && !t.victory && !t.act2 && !t.boss);
+const MAIN_LIST = TRACKS.filter((t) => !t.editorOnly && !t.victory && !t.act2 && !t.boss && !t.grove);
 const ACT2_LIST = TRACKS.filter((t) => t.act2 && !t.boss);
 let PLAYLIST = MAIN_LIST;
 // Act II levels play only the steampunk tracks; everything else plays the main list.
@@ -62,6 +62,7 @@ function randomStart(except = -1) {
 }
 const VICTORY = TRACKS.find((t) => t.victory);
 const HOME = TRACKS.find((t) => t.home);
+const GROVE = TRACKS.find((t) => t.grove); // the Grove's shop song, while the shop is open
 let special = null; // the victory theme, when it has taken over from the playlist
 let specialBars = 0; // stop after this many bars (0 = loop forever)
 const curTrack = () => editorTrack || special || PLAYLIST[current];
@@ -222,6 +223,14 @@ export function playHome() {
   bossSong = null; special = HOME; specialBars = 0; surge = false; step = 0;
   if (ac) { applyMix(curTrack()); startMusic(); }
 }
+// The Grove (Kero's noodle bar) plays its own shop song on loop while it is open.
+export function playGrove() {
+  if (!GROVE || (special === GROVE && musicOn)) return;
+  musicHold = false;
+  stopMusic();
+  bossSong = null; special = GROVE; specialBars = 0; surge = false; step = 0;
+  if (ac) { applyMix(curTrack()); startMusic(); }
+}
 current = randomStart(); // start on a random song each visit
 // Repeat: stay on the current song instead of moving on through the playlist.
 let repeat = localStorage.getItem("mvm-repeat") === "1";
@@ -233,10 +242,11 @@ export function setShuffle(v) { shuffle = v; localStorage.setItem("mvm-shuffle",
 // steampunk tracks only), plus the home-screen theme while it is playing.
 export function pickableTracks() {
   const names = PLAYLIST.map((t) => t.name);
-  return special === HOME && HOME ? [HOME.name, ...names] : names;
+  return special && (special === HOME || special === GROVE) ? [special.name, ...names] : names;
 }
 export function playTrackNamed(name) {
   if (HOME && name === HOME.name) { playHome(); return; }
+  if (GROVE && name === GROVE.name) { playGrove(); return; }
   const i = PLAYLIST.findIndex((t) => t.name === name);
   if (i < 0) return;
   unlock();
@@ -676,6 +686,10 @@ export function motifNote(inst, freq, t, dur, bus) {
     // steel pan: a round, slightly hollow FM tone with a strong octave
     gearBell(freq, t, Math.max(dur * 1.4, 0.45), 0.07, { ratio: 2, depth: 0.9, bus: b });
     tone(b, freq * 2, t, Math.max(dur, 0.25), { type: "sine", vol: 0.03 });
+  } else if (inst === "kalimba") {
+    kalimba(freq * 2, t, 0.065);
+  } else if (inst === "marimba") {
+    marimba(freq * 2, t, 0.075);
   } else if (inst === "flute") {
     // breathy flute: a sine with gentle vibrato, a touch of triangle and a puff of air
     vibTone(b, freq, t, dur, { type: "sine", vol: 0.075, attack: 0.05, rate: 5, depth: 9 });
@@ -749,6 +763,7 @@ function scheduleStep(i, t) {
   if (T.lines) lineStep(T, i, t, STEP);
   if (T.grit) gritStep(T, i, t, STEP);
   if (T.sections.includes("sunrise")) return sunriseStep(T, i, t, STEP);
+  if (T.sections.includes("shop")) return shopStep(T, i, t, STEP);
   if (T.sections.includes("battle")) return battleStep(T, i, t, STEP);
   if (T.risers) riserStep(T, i, t, STEP);
   const ROOTS = T.roots, SHAPES = T.shapes, SECTIONS = T.sections, HOOK = T.hook;
@@ -1088,9 +1103,11 @@ function lineStep(T, i, t, STEP) {
     if (at < 0) continue;
     const inst = L.alt && !editorTrack ? L.alt[Math.floor(Math.floor(i / BAR) / songBars(T)) % L.alt.length] : L.inst;
     const key = (L.key ?? T.roots[0]) + 12 * (L.oct ?? 1);
+    // a swung song plays its off-beat eighths late
+    const tt = T.swing && at % 4 === 2 ? t + STEP * T.swing * 2 : t;
     for (const [st, n, len, vowel] of L.notes) if (st === at) for (const v of [].concat(inst)) {
-      if (v === "voice" && vowel) voiceNote(midi(key + n), t, STEP * len * 0.95, vowel);
-      else motifNote(v, midi(key + n), t, STEP * len * 0.95);
+      if (v === "voice" && vowel) voiceNote(midi(key + n), tt, STEP * len * 0.95, vowel);
+      else motifNote(v, midi(key + n), tt, STEP * len * 0.95);
     }
   }
 }
@@ -1265,6 +1282,78 @@ function sunriseStep(T, i, t, STEP) {
   }
   // birds never quite leave: a call now and then over the band too
   if (blk === 1 && s === 13) birdsong(i, t, 0.3);
+}
+
+// ---- "shop": the Grove's noodle-bar shop song, one section for the whole song ----
+// A laid-back, swung shop groove under the track's written lines: soft kick on 1 and 3, rim
+// clicks on 2 and 4, swung shaker, a walking bass, offbeat marimba-and-keys comping, and Kero's
+// croaks (track.ribbits). Bars 9-12 are the bridge (brushes only, a sustained pad); the last bar
+// drops out under a kalimba pickup into the top. Chords come from track.prog.
+// A frog's "ribbit": two buzzy, pulsed syllables (a croak is lots of quick glottal pulses),
+// through a nasal formant, the second dipping in pitch. Synthesized, no samples.
+function ribbit(t, pitch = 1, vol = 1) {
+  for (const [dt, dur, f0, f1, n] of [[0, 0.075, 190, 240, 5], [0.12, 0.1, 250, 175, 7]]) {
+    for (let k = 0; k < n; k++) {
+      const tt = t + dt + (k * dur) / n, f = (f0 + ((f1 - f0) * k) / n) * pitch;
+      tone(P.fx, f, tt, dur / n * 0.8, { type: "sawtooth", vol: 0.11 * vol, cutoff: 1300, attack: 0.002 });
+    }
+    vox(((f0 + f1) / 2) * pitch * 2, t + dt, dur, dt ? "oh" : "ee", 0.05 * vol);
+    noise(P.fx, t + dt, 0.02, { vol: 0.05 * vol, freq: 1100 * pitch, q: 3 });
+  }
+}
+// The shop door's bell as you walk in: two bright dings.
+function doorbell(t) {
+  for (const [dt, n] of [[0, 96], [0.16, 91]]) {
+    gearBell(midi(n), t + dt, 1.1, 0.05, { ratio: 2.76, depth: 1.4, bus: P.fx });
+    tone(P.fx, midi(n + 12), t + dt, 0.4, { type: "sine", vol: 0.012 });
+  }
+}
+function shopStep(T, i, t, STEP) {
+  const barNo = Math.floor(i / BAR), s = i % BAR, lb = barNo % songBars(T);
+  const [root, shape] = chordAt(T, barNo), [nextRoot] = chordAt(T, barNo + 1);
+  const sw = s % 4 === 2 ? STEP * (T.swing || 0) * 2 : 0; // swung off-beat eighths
+  const bridge = lb >= 8 && lb < 12, last = lb === songBars(T) - 1 && s >= 8;
+  if (lb === 0 && s === 0 && (editorTrack || barNo === 0)) doorbell(t); // walking in
+  for (const [b, st, pitch] of T.ribbits || []) if (b === lb && st === s) ribbit(t, pitch, b === 10 || b === 11 ? 0.8 : 1);
+
+  // ---- drums: soft and swung ----
+  if (!last) {
+    if (!bridge && (s === 0 || s === 8 || (s === 14 && barNo % 2))) tone(P.kick, 100, t, 0.16, { type: "sine", vol: 0.55, slideTo: 48 });
+    if (bridge && s === 0) tone(P.kick, 90, t, 0.2, { type: "sine", vol: 0.4, slideTo: 45 });
+    if (s === 4 || s === 12) { // rim click (a brush swish in the bridge)
+      if (bridge) noise(P.snare, t, 0.16, { vol: 0.08, freq: 3000, q: 0.5 });
+      else { noise(P.snare, t, 0.025, { vol: 0.22, freq: 1800, q: 6 }); tone(P.snare, 1650, t, 0.02, { type: "square", vol: 0.03 }); }
+    }
+    if (s % 2 === 0) noise(P.hats, t + sw, 0.035, { vol: s % 4 === 2 ? 0.05 : 0.03, freq: 8000, q: 2.5 }); // shaker
+    if (!bridge && s === 15 && rnd(i, 61) < 0.3) noise(P.snare, t, 0.03, { vol: 0.1, freq: 1800, q: 6 }); // a stray rim
+  } else if (s === 8) noise(P.fx, t, 0.5, { vol: 0.04, freq: 7000, q: 0.5 }); // a little cymbal swell into the top
+
+  // ---- walking bass: root, chord tones, then a step toward the next chord ----
+  if (s % 4 === 0 && !last) {
+    const beat = s / 4, toward = nextRoot > root ? -2 : 2;
+    const walk = bridge ? [0, null, 7, null] : [0, shape[1], shape[2], nextRoot - root + toward];
+    let n = walk[beat];
+    if (n !== null) {
+      while (root - 12 + n < 36) n += 12;
+      while (root - 12 + n > 52) n -= 12;
+      // an upright-style walking bass: round sine with a soft triangle edge and a little pluck
+      const f = midi(root - 12 + n), len = STEP * (bridge ? 6 : 3.4), v = bridge ? 0.6 : 0.85;
+      tone(P.bass, f, t, len, { type: "sine", vol: 0.3 * v, attack: 0.008 });
+      tone(P.bass, f * 2, t, Math.min(len, 0.25), { type: "triangle", vol: 0.04 * v, attack: 0.004 });
+      noise(P.bass, t, 0.02, { vol: 0.03 * v, freq: 900, q: 1.5 });
+    }
+  }
+
+  // ---- comping: keys on the beat, marimba on the swung off-beats ----
+  const tri = shape.slice(1, 4);
+  if (bridge) {
+    if (s === 0) for (const iv of shape) tone(P.chords, midi(root + 12 + iv), t, STEP * 16, { type: "triangle", vol: 0.022, attack: STEP * 3 });
+  } else if (!last) {
+    if (s === 0 || s === 8) for (const iv of tri) tone(P.chords, midi(root + 12 + iv), t, STEP * 1.5, { type: "triangle", vol: 0.03 });
+    if (s === 6 || s === 14) for (const iv of tri) marimba(midi(root + 12 + iv), t + sw, 0.028);
+  }
+  if (last && s >= 8 && s % 2 === 0) kalimba(midi(root + 24 + shape[(s - 8) / 2]), t + sw, 0.06); // pickup into bar 1
+  if (lb === 15 && s === 0) choir(root, shape.slice(0, 3), t, STEP * 12, "oo", 0.02);
 }
 
 // ---- "battle": Act I's rhythm-battle band, one section for the whole song ----

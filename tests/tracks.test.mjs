@@ -83,3 +83,21 @@ test("the boss songs are about 2 minutes, one tempo, and in key", async () => {
   assert.ok(oracle.motif.some((m) => m.id === "foundry"), "the finale carries Act II's Foundry theme");
   assert.ok(!oracle.motif.some((m) => m.id === "mongo-vs-muse"), "Act II never uses the main leitmotif");
 });
+
+test("the Grove's shop song is a short, swung, in-key F major loop that only plays in the Grove", () => {
+  const t = T.loadTracks().find((x) => x.grove);
+  assert.ok(t, "there is a Grove song");
+  assert.ok(!t.smogcore && !t.act2 && !t.boss, "one tempo, not an Act II or boss song");
+  const secs = (t.bars * 4 * 60) / t.bpm;
+  assert.ok(secs >= 30 && secs <= 60, `30-60 seconds long (${secs.toFixed(1)}s)`);
+  assert.equal(t.sections.length, t.bars / 4);
+  assert.equal(t.prog.length, t.bars, "one chord per bar");
+  const inKey = (n) => [0, 2, 4, 5, 7, 9, 11].includes((((n - 53) % 12) + 12) % 12);
+  for (const [root, shape] of t.prog) for (const n of shape) assert.ok(inKey(root + n), `chord tone ${root + n} is in F major`);
+  for (const L of t.lines) {
+    for (const [, n] of L.notes) assert.ok(inKey(53 + n), `line note ${n} is in F major`);
+    const end = L.bar * 16 + Math.max(...L.notes.map(([st, , len]) => st + len));
+    assert.ok(end <= t.bars * 16, `line at bar ${L.bar + 1} ends inside the song`);
+  }
+  assert.ok(t.ribbits.length > 0 && t.ribbits.every(([b, s]) => b < t.bars && s < 16), "Kero's croaks sit inside the song");
+});

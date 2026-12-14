@@ -156,3 +156,16 @@ button.on { border-color: #8be05a; background: #24502f; }
   70% { transform: scale(1); opacity: 1; }
   100% { transform: scale(1.4); opacity: 0; }
 }
+
+/* Planting cooldown on cards */
+.card { position: relative; overflow: hidden; }
+.card.cooling { cursor: not-allowed; }
+.cooldown { position: absolute; inset: 0; pointer-events: none; border-radius: inherit; }
+.cooldown-fill {
+  position: absolute; left: 0; right: 0; top: 0;
+  background: rgba(8, 6, 25, 0.72); transition: height 0.1s linear;
+}
+.cooldown-num {
+  position: absolute; right: 8px; bottom: 6px; font-size: 18px; font-weight: 800;
+  color: #fff; background: rgba(0, 0, 0, 0.55); padding: 1px 8px; border-radius: 999px;
+}

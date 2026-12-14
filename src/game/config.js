@@ -12,6 +12,7 @@ export const CANVAS_H = BOARD_Y + BOARD_H + 30;
 
 export const START_DEW = 100;
 
+// cooldown: seconds (game time, so 2x halves it) before another can be planted.
 export const PLANTS = {
   leaf: {
     name: "Mongo Leaf", cost: 50, hp: 300, blurb: "Grows dew",
@@ -23,18 +24,18 @@ export const PLANTS = {
   },
   twin: {
     name: "Twin Brace", cost: 200, hp: 300, blurb: "Fires 2 docs",
-    fireEvery: 1.4, damage: 20, lanes: [0], volley: 2,
+    fireEvery: 1.4, damage: 20, lanes: [0], volley: 2, cooldown: 12,
   },
   root: {
-    name: "Replica Set Root", cost: 75, hp: 800, blurb: "Wall, fails over once",
+    name: "Replica Set Root", cost: 75, hp: 800, blurb: "Wall, fails over once", cooldown: 20,
   },
   ivy: {
     name: "Index Ivy", cost: 150, hp: 300, blurb: "Slows Muses",
-    fireEvery: 1.6, damage: 15, lanes: [0], slow: 3,
+    fireEvery: 1.6, damage: 15, lanes: [0], slow: 3, cooldown: 10,
   },
   shard: {
     name: "Shard Shrub", cost: 200, hp: 300, blurb: "Hits 3 lanes",
-    fireEvery: 1.6, damage: 20, lanes: [-1, 0, 1],
+    fireEvery: 1.6, damage: 20, lanes: [-1, 0, 1], cooldown: 15,
   },
 };
 

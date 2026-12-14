@@ -15,6 +15,7 @@ export default function Hud({ snap, selected, onPick }) {
           def={def}
           selected={selected === key}
           affordable={snap.dew >= def.cost}
+          cooldown={snap.cooldowns?.[key]}
           onPick={(e) => onPick(e, key)}
         />
       ))}

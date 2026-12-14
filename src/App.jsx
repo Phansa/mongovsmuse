@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { createState, musesLeft, update, cellAt, plant, recall } from "./game/engine.js";
+import { createState, musesLeft, update, cellAt, plant, recall, cooldownLeft } from "./game/engine.js";
 import { clientToBoard } from "./game/geometry.js";
 import { drawPlant } from "./game/render.js";
 import { PLANTS } from "./game/config.js";
@@ -23,6 +23,10 @@ function snapshot(st) {
     phase: st.checkpoint.phase,
     surgeIn: Math.max(0, Math.ceil(st.checkpoint.t - st.time)),
     track: trackName(),
+    cooldowns: Object.fromEntries(Object.entries(PLANTS).map(([k, d]) => {
+      const left = cooldownLeft(st, k);
+      return [k, d.cooldown && left > 0 ? { left, frac: left / d.cooldown } : null];
+    })),
   };
 }
 
@@ -106,6 +110,7 @@ export default function App() {
 
   const onPick = (e, key) => {
     if (e.button === 2) return;
+    if (PLANTS[key] && cooldownLeft(stateRef.current, key) > 0) { e.preventDefault(); return; }
     e.preventDefault();
     unlock();
     drag.current = { key, x: e.clientX, y: e.clientY, moved: false, wasSelected: selectedRef.current === key };

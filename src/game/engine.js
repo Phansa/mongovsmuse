@@ -32,6 +32,7 @@ export function createState(level = level1()) {
     schedule, nextSpawn: 0,
     skyTimer: DEW.firstSky,
     lastLane: -1,
+    readyAt: {}, // plant type -> game time when it can be planted again
     totalMuses: schedule.length,
     // checkpoint phases: pending -> warning -> surge -> done
     checkpoint: { ...level.checkpoint, phase: "pending" },
@@ -40,7 +41,12 @@ export function createState(level = level1()) {
 }
 
 export function canPlant(st, type, r, c) {
-  return st.status === "playing" && !st.grid[r][c] && st.dew >= PLANTS[type].cost;
+  return st.status === "playing" && !st.grid[r][c] && st.dew >= PLANTS[type].cost && cooldownLeft(st, type) <= 0;
+}
+
+// Seconds until this plant type can be planted again (0 = ready).
+export function cooldownLeft(st, type) {
+  return Math.max(0, (st.readyAt[type] || 0) - st.time);
 }
 
 export function plant(st, type, r, c) {
@@ -48,6 +54,7 @@ export function plant(st, type, r, c) {
   const def = PLANTS[type];
   const { x, y } = cellCenter(r, c);
   st.dew -= def.cost;
+  if (def.cooldown) st.readyAt[type] = st.time + def.cooldown;
   st.events.push("plant");
   st.grid[r][c] = {
     type, r, c, x, y, hp: def.hp, maxHp: def.hp,

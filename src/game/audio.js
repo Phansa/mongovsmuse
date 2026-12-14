@@ -38,6 +38,7 @@ const BAR = 16;
 const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
 
 import { loadTracks } from "./tracks.js";
+import { MOTIFS, motifPitch } from "./motifs.js";
 
 const TRACKS = loadTracks();
 // The in-game playlist leaves out editor-only tracks.
@@ -397,6 +398,44 @@ function steamStep(T, i, t, STEP) {
   if (st.organ && s === 0) for (const n of shape.slice(0, 3)) tone(P.chords, midi(root + 12 + n), t, STEP * 15, { type: "sawtooth", vol: 0.02, attack: STEP * 3, cutoff: 900, detune: 14 });
 }
 
+// The leitmotif (or any motif from motifs.js) stamped into a track:
+// track.motif = [{ id, bar: 0-15 (start bar, it lasts 2 bars), inst, minor, key?, oct? }]
+export function motifNote(inst, freq, t, dur, bus) {
+  const b = bus || P.lead;
+  if (inst === "brass") {
+    tone(b, freq, t, dur, { type: "sawtooth", vol: 0.06, attack: 0.03, cutoff: 2200 });
+    tone(b, freq, t, dur, { type: "sawtooth", vol: 0.04, attack: 0.03, cutoff: 1800, detune: 9 });
+  } else if (inst === "musicbox") {
+    tone(b, freq * 2, t, Math.min(dur, 0.5), { type: "triangle", vol: 0.12, detune: 20 });
+    tone(b, freq * 4, t, 0.12, { type: "sine", vol: 0.03 });
+  } else if (inst === "organ") {
+    tone(b, freq, t, dur, { type: "sawtooth", vol: 0.045, attack: 0.05, cutoff: 1100, detune: 12 });
+    tone(b, freq / 2, t, dur, { type: "square", vol: 0.02, attack: 0.05, cutoff: 700 });
+  } else tone(b, freq, t, dur, { type: "square", vol: 0.075 });
+}
+function motifStep(T, i, t, STEP) {
+  const loopBar = Math.floor(i / BAR) % 16, s = i % BAR;
+  for (const m of T.motif) {
+    const def = MOTIFS[m.id || "mongo-vs-muse"];
+    if (!def) continue;
+    const rel = loopBar - m.bar;
+    if (rel !== 0 && rel !== 1) continue;
+    const at = rel * 16 + s;
+    const key = (m.key ?? T.roots[0]) + 12 * (m.oct ?? 1);
+    for (const nt of def.notes) if (nt.s === at) motifNote(m.inst || "lead", midi(key + motifPitch(nt.n, m.minor)), t, STEP * nt.len * 0.95);
+  }
+}
+// Play a motif once from the Song Studio, without touching any track.
+export function auditionMotif(id, { key = 57, inst = "lead", minor = false, bpm = 140 } = {}) {
+  ensureAudio();
+  if (!ac) return;
+  master.gain.cancelScheduledValues(ac.currentTime);
+  master.gain.setTargetAtTime(0.8, ac.currentTime, 0.01);
+  if (!trackBus) newTrackBus();
+  const step = 60 / bpm / 4, t0 = ac.currentTime + 0.05;
+  for (const nt of MOTIFS[id].notes) motifNote(inst, midi(key + motifPitch(nt.n, minor)), t0 + nt.s * step, step * nt.len * 0.95, musicBus);
+}
+
 let s0Mix; // last mix object applied
 function scheduleStep(i, t) {
   const T = curTrack();
@@ -404,6 +443,7 @@ function scheduleStep(i, t) {
   if (s0Mix !== T.mix) { s0Mix = T.mix; applyMix(T); }
   calloutStep(T, i, t);
   if (T.steam) steamStep(T, i, t, STEP);
+  if (T.motif?.length) motifStep(T, i, t, STEP);
   const ROOTS = T.roots, SHAPES = T.shapes, SECTIONS = T.sections, HOOK = T.hook;
   const BREAK_A = T.breaks[0], BREAK_B = T.breaks[1];
   const barNo = Math.floor(i / BAR);

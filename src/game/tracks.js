@@ -8,12 +8,15 @@
 // mix (optional): per-part volume, 0 = off, 1 = normal, up to 2;
 // callouts (optional): spoken words, { bar: 0-15 in the 16-bar loop, step: 0-15, text };
 // vox (optional): 2-bar vocal-chop line, { n: chord note 0-3, v: "ah"|"oh"|"ee"|"oo", o: octave } or null.
+// motif (optional): stamped copies of a locked motif from motifs.js (the "Mongo vs Muse" leitmotif):
+//   [{ id: "mongo-vs-muse", bar: start bar 0-15 (lasts 2 bars), inst: "lead"|"brass"|"musicbox"|"organ", minor, key?, oct? }].
 // act2 (optional): only plays on Act II levels (6-10), which play nothing else.
 // steam (optional): steampunk colour: { clank: 16-step "x" metal / "o" pipe hits, hiss: steam bursts,
 //   organ: wheezing organ pad, musicbox: detuned music-box lead }.
 export const DEFAULT_TRACKS = [
   {
     name: "Grove Overdrive", bpm: 172, vocals: false,
+    motif: [{ id: "mongo-vs-muse", bar: 8, inst: "lead", minor: true }],
     roots: [49, 45, 52, 47], // C#m A E B
     shapes: [[0, 3, 7, 10], [0, 4, 7, 11], [0, 4, 7, 9], [0, 4, 7, 14]],
     sections: ["drop", "drop", "chop", "break"],
@@ -23,6 +26,7 @@ export const DEFAULT_TRACKS = [
   },
   {
     name: "Web Scale", bpm: 120, vocals: false,
+    motif: [{ id: "mongo-vs-muse", bar: 12, inst: "brass", minor: true }],
     roots: [44, 49, 46, 51], // G#m C# A#m D#
     shapes: [[0, 3, 7, 12], [0, 4, 7, 11], [0, 3, 7, 10], [0, 4, 7, 12]],
     sections: ["breakcore", "drop", "breakcore", "chop"],
@@ -36,6 +40,7 @@ export const DEFAULT_TRACKS = [
   },
   {
     name: "Shard Storm", bpm: 168, vocals: true,
+    motif: [{ id: "mongo-vs-muse", bar: 4, inst: "lead", minor: true }],
     roots: [50, 46, 43, 45], // Dm Bb G A
     shapes: [[0, 3, 7, 10], [0, 4, 7, 14], [0, 4, 7, 10], [0, 4, 7, 11]],
     sections: ["drop", "chop", "drop", "break"],
@@ -46,6 +51,7 @@ export const DEFAULT_TRACKS = [
   {
     // Victory theme: bright major-key anthem, plays on win screens and over the finale.
     name: "Web Scale Victory", bpm: 150, vocals: true,
+    motif: [{ id: "mongo-vs-muse", bar: 0, inst: "brass", minor: false }, { id: "mongo-vs-muse", bar: 8, inst: "brass", minor: false, oct: 2 }],
     victory: true, // not in the normal playlist; the game switches to it when you win
     roots: [48, 43, 45, 41], // C G Am F, lifted at the end to keep it triumphant
     shapes: [[0, 4, 7, 12], [0, 4, 7, 14], [0, 3, 7, 10], [0, 4, 7, 11]],
@@ -60,6 +66,7 @@ export const DEFAULT_TRACKS = [
   // ---- Act II: bleak steampunk, for the smog levels ----
   {
     name: "Ashen Gears", bpm: 84, vocals: false, act2: true,
+    motif: [{ id: "mongo-vs-muse", bar: 4, inst: "organ", minor: true, oct: 0 }, { id: "mongo-vs-muse", bar: 12, inst: "musicbox", minor: true }],
     roots: [50, 46, 43, 45], // Dm Bb Gm A: slow and mournful
     shapes: [[0, 3, 7, 12], [0, 4, 7, 11], [0, 3, 7, 10], [0, 4, 7, 10]],
     sections: ["break", "drop", "break", "chop"],
@@ -73,6 +80,7 @@ export const DEFAULT_TRACKS = [
   },
   {
     name: "Piston March", bpm: 104, vocals: false, act2: true,
+    motif: [{ id: "mongo-vs-muse", bar: 8, inst: "brass", minor: true, oct: 0 }],
     roots: [48, 44, 41, 43], // Cm Ab Fm G: mechanical, marching
     shapes: [[0, 3, 7, 12], [0, 4, 7, 12], [0, 3, 7, 12], [0, 4, 7, 10]],
     sections: ["drop", "drop", "chop", "break"],
@@ -86,6 +94,7 @@ export const DEFAULT_TRACKS = [
   },
   {
     name: "Soot Lullaby", bpm: 96, vocals: false, act2: true,
+    motif: [{ id: "mongo-vs-muse", bar: 0, inst: "musicbox", minor: true }, { id: "mongo-vs-muse", bar: 8, inst: "musicbox", minor: true }],
     roots: [52, 48, 45, 47], // Em C Am B: tense and smoky
     shapes: [[0, 3, 7, 12], [0, 4, 7, 11], [0, 3, 7, 10], [0, 4, 7, 10]],
     sections: ["drop", "chop", "drop", "break"],

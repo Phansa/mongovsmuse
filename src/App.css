@@ -434,3 +434,9 @@ button.on { border-color: #8be05a; background: #24502f; }
 .smog-bar span { display: block; height: 100%; background: linear-gradient(90deg, #8a8070, #5c5448); }
 .cost.watt-cost { color: #ffd65a; }
 @media (max-width: 760px), (max-height: 520px) { .act2-meters { min-width: 0; padding: 3px 6px; } .act2-meters .watts { font-size: 14px; } }
+
+/* Song Studio: locked motif library */
+.motifs .motif-lib { flex-wrap: wrap; background: rgba(255, 231, 94, .07); border: 1px dashed #ffe75e88; border-radius: 10px; padding: 6px 8px; }
+.motif-lock { font-size: 14px; }
+.motif-notes { font-family: monospace; color: #ffe75e; }
+.motif-about { flex-basis: 100%; opacity: .75; }

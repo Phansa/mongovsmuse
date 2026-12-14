@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { DEFAULT_TRACKS, saveTrack, resetTrack, blankTrack, isDefaultTrack } from "../game/tracks.js";
-import { editorPlay, editorStop, editorUpdate, editorSetLoop, audition, playheadStep, trackList, PARTS, speak } from "../game/audio.js";
+import { editorPlay, editorStop, editorUpdate, editorSetLoop, audition, playheadStep, trackList, PARTS, speak, auditionMotif } from "../game/audio.js";
+import { MOTIFS, MOTIF_INSTRUMENTS } from "../game/motifs.js";
 import "./TrackEditor.css";
 
 const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
@@ -280,6 +281,7 @@ export default function TrackEditor() {
               <span className="barno">{b + 1}</span>
               <span className="sec">{c === 0 ? sec : ""}</span>
               <span className="chord">{chordLabel(track.roots[c], track.shapes[c])}</span>
+              {(track.motif || []).some((m) => m.bar === b || m.bar + 1 === b) && <span className="callout-badge motif-badge">🎼 motif</span>}
               {(track.callouts || []).some((co) => co.bar === b) && (
                 <span className="callout-badge">🗣 {(track.callouts || []).filter((co) => co.bar === b).map((co) => co.text).join(" ")}</span>
               )}
@@ -315,6 +317,40 @@ export default function TrackEditor() {
             </div>
           ))}
         </section>
+      </div>
+
+      <h2>Motifs <small>Locked themes you can reuse. The originals can't be edited here; "Stamp" puts a copy into this song at the bar you choose (lasts 2 bars), and you can change or remove the copy.</small></h2>
+      <div className="callouts motifs">
+        {Object.entries(MOTIFS).map(([id, m]) => (
+          <div key={id} className="row motif-lib">
+            <span className="motif-lock" title="Read-only">🔒</span>
+            <b>{m.name}</b>
+            <span className="motif-notes">{m.notes.map((n) => ["1", "♭2", "2", "♭3", "3", "4", "♯4", "5", "♭6", "6", "♭7", "7"][n.n % 12] + (n.n >= 12 ? "'" : "")).join(" ")}</span>
+            <button className="seg" onClick={() => auditionMotif(id, { key: track.roots[0] + 12, inst: "lead", minor: false, bpm: track.bpm })}>🔈 Major</button>
+            <button className="seg" onClick={() => auditionMotif(id, { key: track.roots[0] + 12, inst: "lead", minor: true, bpm: track.bpm })}>🔈 Minor</button>
+            <button onClick={() => edit((t) => { t.motif = [...(t.motif || []), { id, bar: loop ? loop.a : 0, inst: "lead", minor: true }]; })}>＋ Stamp into this song</button>
+            <small className="motif-about">{m.about}</small>
+          </div>
+        ))}
+        {(track.motif || []).map((m, i) => (
+          <div key={i} className="row">
+            <span>🎼 {MOTIFS[m.id || "mongo-vs-muse"]?.name}</span>
+            <label>Bar <select value={m.bar} onChange={(e) => edit((t) => { t.motif[i].bar = +e.target.value; })}>
+              {Array.from({ length: 15 }, (_, b) => <option key={b} value={b}>{b + 1}–{b + 2}</option>)}
+            </select></label>
+            <label>Sound <select value={m.inst || "lead"} onChange={(e) => edit((t) => { t.motif[i].inst = e.target.value; })}>
+              {MOTIF_INSTRUMENTS.map((k) => <option key={k} value={k}>{k}</option>)}
+            </select></label>
+            <label>Mode <select value={m.minor ? "minor" : "major"} onChange={(e) => edit((t) => { t.motif[i].minor = e.target.value === "minor"; })}>
+              <option value="major">major</option><option value="minor">minor</option>
+            </select></label>
+            <label>Octave <select value={m.oct ?? 1} onChange={(e) => edit((t) => { t.motif[i].oct = +e.target.value; })}>
+              {[0, 1, 2].map((o) => <option key={o} value={o}>{o}</option>)}
+            </select></label>
+            <button className="seg" onClick={() => auditionMotif(m.id || "mongo-vs-muse", { key: (m.key ?? track.roots[0]) + 12 * (m.oct ?? 1), inst: m.inst, minor: m.minor, bpm: track.bpm })} title="Hear it">🔈</button>
+            <button className="seg" onClick={() => edit((t) => { t.motif.splice(i, 1); })} title="Remove">✕</button>
+          </div>
+        ))}
       </div>
 
       <h2>Callouts <small>Spoken words on the beat (uses your browser's built-in voice). Bar 1–16 of the loop, step 1–16 within the bar (1, 5, 9, 13 are the beats).</small></h2>

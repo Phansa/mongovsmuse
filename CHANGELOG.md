@@ -2,6 +2,9 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.36.4
+- Recolored Thermal Moss to green and added heat-up visuals: it warms from green through amber to a white-gold glow as its next Watt charges (with growing heat wisps and glowing spore tips), then cools back to green when it puffs the Watt out. The glow also brightens, so it reads in grey smog. Applies on the board, plant cards and demos.
+
 ## 1.36.3
 - Phones and smaller screens now show the side-character banter. In portrait, Mongo and the Muse (or Tusker, or the Oracle) sit in a row under the controls, each a small portrait with its speech bubble; in landscape they sit in the gaps either side of the board. The idle catchphrase is dimmed so a new line stands out. Wide desktop is unchanged.
 

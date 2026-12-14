@@ -641,28 +641,55 @@ export function drawTTLThistle(ctx, x, y, s, t, hit, firing, plant) {
 }
 
 // ---- Act II ----
-// Thermal Moss: a low cushion of orange-red moss that soaks up vent heat; glows as it charges.
+// Thermal Moss: a low cushion of green moss that soaks up vent heat. It warms from green through
+// amber to a white-gold glow as its next Watt charges, then cools back to green when it puffs one out.
+const mixHex = (a, b, k) => {
+  const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+  const ch = (sh) => Math.round(((pa >> sh) & 255) + (((pb >> sh) & 255) - ((pa >> sh) & 255)) * k);
+  return `rgb(${ch(16)},${ch(8)},${ch(0)})`;
+};
+// green -> warm amber -> white-gold, for heat 0..1
+const heatHex = (cool, warm, hot, k) => (k < 0.6 ? mixHex(cool, warm, k / 0.6) : mixHex(warm, hot, (k - 0.6) / 0.4));
 export function drawThermalMoss(ctx, x, y, s, t, hit, firing, plant) {
-  const charge = plant ? 1 - Math.max(0, plant.timer) / 4 : 0.5 + 0.5 * Math.sin(t * 2);
+  const every = PLANTS.moss.wattEvery;
+  // heat follows the real Watt charge on the board; cards and demos loop a slow heat-up
+  const k = plant ? Math.max(0, Math.min(1, 1 - Math.max(0, plant.timer) / every)) : (t * 0.25) % 1;
+  const h = k * k; // stays green for most of the charge, then warms quickly
+  const throb = k > 0.85 ? 0.5 + 0.5 * Math.sin(t * 18) : 0;
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
   ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(0, 30, 30, 7, 0, 0, Math.PI * 2); ctx.fill();
-  const glow = ctx.createRadialGradient(0, 10, 4, 0, 10, 44);
-  glow.addColorStop(0, `rgba(255,170,60,${0.25 + 0.45 * charge})`); glow.addColorStop(1, "rgba(255,120,40,0)");
-  ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0, 10, 44, 0, Math.PI * 2); ctx.fill();
-  // moss cushion: overlapping bumps
+  // heat glow under and around the cushion: brighter as it charges, so it still reads in grey smog
+  const glow = ctx.createRadialGradient(0, 14, 4, 0, 14, 46);
+  glow.addColorStop(0, `rgba(255,${Math.round(200 - 60 * h)},70,${0.04 + 0.5 * h + 0.12 * throb})`); glow.addColorStop(1, "rgba(255,140,40,0)");
+  ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0, 14, 46, 0, Math.PI * 2); ctx.fill();
+  // moss cushion: overlapping bumps, swelling slightly as it heats
+  const swell = 1 + 0.05 * h + 0.03 * throb;
+  const top = heatHex("#7fd65a", "#d9b23e", "#ffe9a8", h), base = heatHex("#2e7a36", "#8a6420", "#c0701c", h * 0.85);
   const bumps = [[-20, 18, 13], [20, 18, 13], [-9, 10, 15], [10, 10, 15], [0, 20, 16]];
   for (const [bx, by, br] of bumps) {
-    ctx.fillStyle = hit ? "#fff" : "#c8532a";
-    ctx.beginPath(); ctx.arc(bx, by + Math.sin(t * 2 + bx) * 0.8, br, 0, Math.PI * 2); ctx.fill();
+    const yy = by + Math.sin(t * 2 + bx) * 0.8, r = br * swell;
+    if (hit) ctx.fillStyle = "#fff";
+    else {
+      const g = ctx.createRadialGradient(bx - r * 0.3, yy - r * 0.45, r * 0.1, bx, yy, r);
+      g.addColorStop(0, top); g.addColorStop(0.55 * h, top); g.addColorStop(1, base);
+      ctx.fillStyle = g;
+    }
+    ctx.beginPath(); ctx.arc(bx, yy, r, 0, Math.PI * 2); ctx.fill();
   }
-  ctx.fillStyle = "#e8843c";
-  for (let i = 0; i < 14; i++) { const a = i * 2.4; ctx.beginPath(); ctx.arc(Math.cos(a) * 22, 14 + Math.sin(a) * 8, 2.4, 0, Math.PI * 2); ctx.fill(); }
-  // rising heat wisps
-  ctx.strokeStyle = `rgba(255,220,120,${0.35 + 0.4 * charge})`; ctx.lineWidth = 2;
-  for (let i = -1; i <= 1; i++) {
-    const ph = (t * 1.5 + i * 0.7) % 1;
-    ctx.beginPath(); ctx.moveTo(i * 14, -4 - ph * 20);
-    ctx.bezierCurveTo(i * 14 + 6, -10 - ph * 20, i * 14 - 6, -16 - ph * 20, i * 14, -22 - ph * 20); ctx.stroke();
+  // spore tips: pale green when cool, glowing embers when hot
+  ctx.fillStyle = hit ? "#fff" : heatHex("#c4f28a", "#ffc24a", "#fff6d0", k);
+  if (k > 0.4) { ctx.shadowColor = "#ffb040"; ctx.shadowBlur = 10 * (k - 0.4) / 0.6 + 4 * throb; }
+  for (let i = 0; i < 14; i++) { const a = i * 2.4; ctx.beginPath(); ctx.arc(Math.cos(a) * 22, 14 + Math.sin(a) * 8, 2.2 + 0.8 * k, 0, Math.PI * 2); ctx.fill(); }
+  ctx.shadowBlur = 0;
+  // rising heat wisps appear once it's warm
+  const wisp = Math.max(0, (k - 0.3) / 0.7);
+  if (wisp > 0) {
+    ctx.strokeStyle = `rgba(255,${Math.round(240 - 30 * h)},170,${0.85 * wisp})`; ctx.lineWidth = 1.6 + wisp;
+    for (let i = -1; i <= 1; i++) {
+      const ph = (t * (1 + wisp) + i * 0.7) % 1;
+      ctx.beginPath(); ctx.moveTo(i * 14, -4 - ph * 20);
+      ctx.bezierCurveTo(i * 14 + 6, -10 - ph * 20, i * 14 - 6, -16 - ph * 20, i * 14, -22 - ph * 20); ctx.stroke();
+    }
   }
   ctx.translate(0, 4); ctx.scale(0.72, 0.72);
   drawMongoFace(ctx, 1, 0, Math.sin(t * 0.9 + 2) > 0.97, hit);

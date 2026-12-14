@@ -2,6 +2,12 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 2.3.0
+- New: **Magenta is a character.** The AI gardener is now a little CRT telly with rabbit-ear antennas (one is a sprout) and a relentlessly cheerful line-art face on a pink screen. Nine faces: happy, planting (a wink), thinking, listening (REC), cheer, worried (clenched grin), sad, away (in a meeting) and hive (hexagon eyes).
+- As Sync rises in Act III its picture tears, ghosts and fills with static. The smile never drops.
+- Magenta floats over the board and flies to each tile it plants; its face sits on the orders panel (it reacts to your orders, forged orders, meetings, wins and losses), on the Coalition's suggestion cards and on the home screen's Magenta button.
+- Magenta now appears on stage in every Act III cutscene it speaks in, and the order log says "Magenta:" instead of "Gardener:".
+
 ## 2.2.0
 - New: **Level 15, The Singularity**, the boss fight that ends Act III. Inside the hive's data centre, Sync starts at 90%: Magenta is slow and seeing things, and you plant by hand where you need to.
 - The Singularity (an original design: a knot of cables and old screens around one hexagon eye) has three telegraphed moves: **Brood** (hatches Spawnlings), **Assimilate** (two plants stop working) and **Many Voices** (forged orders flood Magenta and Sync rises).

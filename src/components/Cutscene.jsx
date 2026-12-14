@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { drawLeafPlant, drawMuse, drawArchitect, drawPowerAura, mouthOpen, drawDuetSinger, drawDotsSwarm, drawHiveMark, roundRect } from "../game/sprites.js";
+import { drawLeafPlant, drawMuse, drawArchitect, drawPowerAura, mouthOpen, drawDuetSinger, drawDotsSwarm, drawHiveMark, roundRect, drawMagentaTV } from "../game/sprites.js";
 import { CUTSCENES, NAMES, CUTSCENE_GRAY, CUTSCENE_SKY, CUTSCENE_NEON } from "../game/cutscenes.js";
 import { isTalking, pressLine, TYPE_MS } from "../game/dialogue.js";
 import { stingFor } from "../game/stings.js";
@@ -149,6 +149,7 @@ export default function Cutscene({ id, onDone }) {
       // scouts slide in from the side they face away from
       if (d.x !== undefined) { a.tx = d.x; if (!a.show) a.x = d.x + (name.startsWith("scout") || name === "mega1" ? (a.flip ? -120 : 120) : 0); }
       if (d.show !== undefined) a.show = d.show;
+      if (d.sync !== undefined) a.sync = d.sync; // Magenta: how much of it the hive has (its screen glitches)
       if (d.form && d.form !== a.form) { a.prevForm = a.form; a.form = d.form; a.morphAt = now; }
     }
     if (beat.smog !== undefined) { smogTarget.current = beat.smog; if (i === 0) smog.current = beat.smog * 0.4; }
@@ -231,6 +232,9 @@ export default function Cutscene({ id, onDone }) {
             drawMuse(ctx, { type: "mega", x: 0, y: 0, hp: 1, maxHp: 1, flash: 0, phase: t + 2, attacking: false, slowed: 0, noBar: true, talk });
           } else if (name === "duet1") {
             drawDuetSinger(ctx, a.x, GROUND - 52 - hop, 1.6, t, { hive: a.form === "hive", talk });
+          } else if (name === "magenta") {
+            // Magenta, the AI gardener: a little TV floating above the Grove (form is its mood)
+            drawMagentaTV(ctx, a.x, GROUND - 170 + Math.sin(t * 1.8) * 6 - hop, 1.05, t, { mood: a.form === "gardener" ? "happy" : a.form, talk, sync: a.sync || 0 });
           } else if (name === "dots1") {
             drawDotsSwarm(ctx, a.x, GROUND - 40 - hop, 1.5, t, { hive: a.form === "hive" });
           } else if (name === "hoodie") {

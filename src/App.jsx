@@ -1,7 +1,7 @@
 import VersionTag from "./components/VersionTag.jsx";
 import MagentaHistory from "./components/MagentaHistory.jsx";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { BOSS_ABILITIES, createState, musesLeft, update, cellAt, plant, recall, cooldownLeft, endlessWaveStart, ENDLESS_WAVE_LEN, startTutorial, endTutorial, startDemos, endDemos, rootAccess, rootAccessLeft, syncLevel, answerSuggestion, pingLane, dispelAt } from "./game/engine.js";
+import { BOSS_ABILITIES, createState, musesLeft, update, cellAt, plant, recall, cooldownLeft, endlessWaveStart, ENDLESS_WAVE_LEN, startTutorial, endTutorial, startDemos, endDemos, rootAccess, rootAccessLeft, syncLevel, answerSuggestion, pingLane, dispelAt, meetingOn } from "./game/engine.js";
 import { TUTORIAL, markTutorialSeen } from "./game/tutorial.js";
 import { DEMOS } from "./game/demos.js";
 import { clientToBoard } from "./game/geometry.js";
@@ -15,6 +15,7 @@ import Finale from "./components/Finale.jsx";
 import AllyPortrait from "./components/AllyPortrait.jsx";
 import { CAMPAIGN, campaignLevel, campaignProgress, savedProgress, devMode, setDevMode, unlockLevel, endlessLevel, endlessBest, saveEndlessBest, levelStars, saveStars, starsFor, magentaBest, saveMagentaBest, magentaRuns, saveMagentaRun, ACT2_START, ACT2_SOON, ACT3_START, ACT3_SOON } from "./game/levels.js";
 import MagentaPanel from "./components/MagentaPanel.jsx";
+import MagentaFace from "./components/MagentaFace.jsx";
 import Grove, { AtlasBook } from "./components/Grove.jsx";
 import { groveSave, bankRun as bankRunCredits, keroIntro, giftLevelId, withPowerUps, CREDITS_PER_FOE, HARD_CREDITS } from "./game/grove.js";
 import { level1 } from "./game/level1.js";
@@ -48,7 +49,7 @@ function snapshot(st) {
     // Act III: Sync, the Coalition's suggestion on screen, and who the enemies are (bots)
     act3: !!st.act3, sync: st.act3 ? syncLevel(st) : 0, foe: st.act3 ? 3 : st.vents.length > 0 || st.smog > 0,
     suggestion: st.suggestion ? { ...st.suggestion, left: Math.max(0, st.suggestion.until - st.time), window: st.suggestCfg.window, veto: !!st.suggestCfg.veto } : null,
-    handPlant: !!st.handPlant,
+    handPlant: !!st.handPlant, meeting: meetingOn(st),
     finisher: st.act3 && finisherReady(st), // level 15: the Singularity is ready to be disconnected
     rootAccess: rootAccessLeft(st), timeStop: !!st.timeStop, hard: !!st.hard,
     tutorial: st.tutorial && st.tutorial.step !== "over" ? st.tutorial.step : null,
@@ -350,7 +351,7 @@ export default function App() {
     const st = stateRef.current;
     if (!st.gardener) return;
     const note = gardenerTick(st, ordersRef.current, dt);
-    if (note && note !== lastNote.current) { lastNote.current = note; addLog(`Gardener: ${note}.`); }
+    if (note && note !== lastNote.current) { lastNote.current = note; addLog(`Magenta: ${note}.`); }
     // Act III: a Prompt Injector got a forged order through: it changes the standing orders
     while (st.forged?.length) {
       const f = st.forged.shift();
@@ -364,7 +365,7 @@ export default function App() {
     unlock(); setMode("magenta"); setBestBefore(magentaBest());
     loadLevel({ ...endlessLevel(), label: "Magenta", rootAccess: true }, { powerUps: false }); // Root Access is a Magenta-only power-up
     stateRef.current.gardener = true;
-    setMgLog(["Gardener: Ready! Pick a strategy or type an order. I'll handle the planting and the dew."]);
+    setMgLog(["Magenta: Ready! Pick a strategy or type an order. I'll handle the planting and the dew."]);
     flashStart();
   };
   const [mapAct, setMapAct] = useState(1);
@@ -546,8 +547,9 @@ export default function App() {
       <SideCharacter who="mongo" quote="MongoDB is web scale" line={lines.mongo} />
       <div className="game">
         <Hud snap={snap} selected={selected} onPick={onPick} onRootAccess={triggerRootAccess} meters={!intro && !!snap.demo && !!DEMOS[snap.demo.id].meters} highlight={intro ? null : snap.demo ? DEMOS[snap.demo.id].card : snap.tutorial ? TUTORIAL[snap.tutorial].card : null} />
-        {mode === "magenta" && <MagentaPanel orders={orders} setOrders={setOrders} log={mgLog} addLog={addLog} plants={snap.plants} history={<MagentaHistory runs={magentaRuns()} best={magentaBest()} />} />}
+        {mode === "magenta" && <MagentaPanel orders={orders} setOrders={setOrders} log={mgLog} addLog={addLog} plants={snap.plants} status={snap.status} history={<MagentaHistory runs={magentaRuns()} best={magentaBest()} />} />}
         {mode === "campaign" && snap.act3 && !intro && <MagentaPanel orders={orders} setOrders={setOrders} log={mgLog} addLog={addLog} plants={snap.plants} act3
+          sync={snap.sync} status={snap.status} away={snap.meeting}
           onCommand={(t) => { if (!/^\s*disconnect\b/i.test(t)) return false; if (disconnect(stateRef.current)) { addLog("Magenta: Disconnecting. Goodbye, Singularity."); onTick(); } else addLog("Magenta: Not yet. It's still too strong to cut loose."); return true; }} onUndoForged={forgedAt ? undoForged : null} />}
         <div className={`board-wrap${snap.phase === "surge" && snap.status === "playing" ? " surging" : ""}`}>
           <GameCanvas
@@ -568,7 +570,8 @@ export default function App() {
             // Act III: the Coalition's suggestion, with a timer (Magenta accepts if nobody answers)
             <div className={`suggestion${snap.suggestion.left < 2.5 ? " hurry" : ""}`} key={snap.suggestion.id} role="dialog" aria-label="Suggestion from the Coalition">
               <div className="sg-head">{snap.suggestion.veto ? "◉ The Coalition has decided" : "◉ Suggestion from the Coalition"}</div>
-              <div className="sg-text">{snap.suggestion.text}</div>
+              <div className="sg-text"><MagentaFace className="sg-face" size={touch ? 28 : 36} sync={snap.sync} title="Magenta is waiting for your answer"
+                mood={snap.suggestion.veto || snap.suggestion.left < 2.5 ? "worried" : "thinking"} />{snap.suggestion.text}</div>
               <div className="sg-buttons">
                 <button className="sg-yes" onClick={() => { answerSuggestion(stateRef.current, true); onTick(); }}>{snap.suggestion.veto ? "✓ Let it happen" : "✓ Accept"}</button>
                 <button className="sg-no" onClick={() => { answerSuggestion(stateRef.current, false); onTick(); }}>{snap.suggestion.veto ? "✕ Veto!" : "✕ Reject"}</button>
@@ -623,7 +626,7 @@ export default function App() {
                     ♾️ Atlas Infinite<small>Endless waves{endlessBest() ? ` · best: wave ${endlessBest()}` : ""}</small>
                   </button>
                   <button className={choice === 4 ? "on" : ""} onClick={startMagenta} onPointerEnter={() => setChoice(4)}>
-                    🤖 Magenta<small>Command an AI gardener{magentaBest() ? ` · best: wave ${magentaBest()}` : ""}</small>
+                    <span className="mg-title-btn"><MagentaFace size={30} />Magenta</span><small>Command an AI gardener{magentaBest() ? ` · best: wave ${magentaBest()}` : ""}</small>
                   </button>
                 </div>
               </div>

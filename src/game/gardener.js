@@ -61,7 +61,8 @@ export function gardenerTick(st, orders, dt) {
   const prio = (r) => (o.priority.includes(r) ? 1 : 0);
   // air-gapped lanes are the player's; on levels with hand planting the first column is kept free for Air-Gap Hedges
   const free = (r, c) => c >= (st.handPlant ? 1 : 0) && c < COLS && !st.grid[r][c] && !airGapped(st, r);
-  const put = (t, r, c) => free(r, c) && plant(st, t, r, c);
+  // (where it last planted, so its little TV can fly over there: see render.js)
+  const put = (t, r, c) => free(r, c) && plant(st, t, r, c) && !!(st.gardenerAt = { r, c, at: st.time });
   const surge = st.checkpoint.phase === "surge" || st.checkpoint.phase === "warning";
   const boss = st.muses.find((m) => MUSES[m.type].boss);
 

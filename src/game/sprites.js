@@ -1769,3 +1769,166 @@ export function drawRebootRose(ctx, x, y, s, t, hit, firing, plant) {
   ctx.beginPath(); ctx.moveTo(0, -31); ctx.lineTo(0, -24); ctx.stroke(); ctx.shadowBlur = 0;
   ctx.restore();
 }
+
+// ---- Magenta, the AI gardener (Magenta mode and Act III) ----
+// A little CRT telly with rabbit-ear antennas (one of them a sprout: it's a gardener) and a
+// relentlessly cheerful line-art face on a pink screen. Drawn centred on the screen, about 112×100
+// at scale 1. mood: happy | planting | thinking | listening | cheer | worried | sad | away | hive.
+// talk: 0-1 mouth open (while speaking). sync: 0-1, how much of it the hive has (Act III): the
+// picture tears, ghosts and fills with static the higher it goes, and the smile never drops.
+export const MAGENTA_MOODS = ["happy", "planting", "thinking", "listening", "cheer", "worried", "sad", "away", "hive"];
+const MG_INK = "#2b0a26";
+// a cheap repeatable "random" from a number, for glitches that hold still for a moment
+const hash1 = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+
+function magentaFace(ctx, mood, t, talk, ink) {
+  const hive = mood === "hive";
+  ctx.strokeStyle = ink; ctx.fillStyle = ink; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  // blinks now and then (not while away or captured)
+  const blink = !hive && mood !== "away" && (t % 3.7) < 0.12;
+  const lookX = mood === "thinking" ? 3 : mood === "worried" ? Math.sin(t * 5) * 2.5 : Math.sin(t * 0.7) * 1.5;
+  const lookY = mood === "thinking" ? -4 : 0;
+  // brows: [inner lift, outer lift] per side, in px (negative is up)
+  const brow = { happy: [-3, -1], planting: [-4, -1], thinking: [-2, -6], listening: [-6, -4], cheer: [-6, -3], worried: [-8, 1], sad: [-6, 3], away: [-1, -1], hive: [3, -4] }[mood] || [-3, -1];
+  ctx.lineWidth = 3.2;
+  for (const s of [-1, 1]) {
+    const ex = s * 17, ey = -9;
+    // brow
+    const raise = mood === "thinking" && s > 0 ? -4 : 0;
+    ctx.beginPath(); ctx.moveTo(ex - s * 9, ey - 17 + brow[0] + raise); ctx.quadraticCurveTo(ex, ey - 22 + Math.min(brow[0], brow[1]) + raise, ex + s * 9, ey - 17 + brow[1] + raise); ctx.stroke();
+    if (hive) {
+      // the hive's hexagon eyes, glowing
+      ctx.save(); lit(ctx, "#c77dff", 10); ctx.fillStyle = "#c77dff"; hexAt(ctx, ex, ey, 8.5); ctx.fill(); ctx.restore();
+      ctx.fillStyle = ink; hexAt(ctx, ex, ey, 3); ctx.fill();
+      continue;
+    }
+    const wink = mood === "planting" && s < 0;
+    if (mood === "cheer" || wink || mood === "away") {
+      // happy closed eyes: upward arcs (away: flat, asleep)
+      ctx.beginPath();
+      if (mood === "away") { ctx.moveTo(ex - 7, ey + 1); ctx.quadraticCurveTo(ex, ey + 5, ex + 7, ey + 1); }
+      else { ctx.moveTo(ex - 8, ey + 3); ctx.quadraticCurveTo(ex, ey - 9, ex + 8, ey + 3); }
+      ctx.stroke(); continue;
+    }
+    // big oval eyes with a pupil and a glint
+    const h = blink ? 1.2 : mood === "sad" ? 7 : mood === "listening" ? 12 : 11;
+    ctx.fillStyle = "#fff4fb"; ctx.beginPath(); ctx.ellipse(ex, ey, 8.5, h, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    if (!blink) {
+      const pr = mood === "worried" ? 2.6 : 4.2;
+      ctx.fillStyle = ink; ctx.beginPath(); ctx.ellipse(ex + lookX, ey + lookY + (mood === "sad" ? 1 : 1.5), pr, Math.min(pr * 1.3, h - 2), 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(ex + lookX + 1.4, ey + lookY - 1, 1.2, 0, Math.PI * 2); ctx.fill();
+      if (mood === "sad") { ctx.fillStyle = "rgba(255,190,235,.9)"; ctx.fillRect(ex - 9.5, ey - h - 1, 19, 6); ctx.beginPath(); ctx.moveTo(ex - 9, ey - 3); ctx.lineTo(ex + 9, ey - 3); ctx.strokeStyle = ink; ctx.stroke(); }
+    }
+    ctx.fillStyle = ink;
+  }
+  // the grin: always there. open wide (with teeth and a tongue) unless the mood says otherwise
+  const my = 9;
+  if (mood === "away") {
+    ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-8, my + 6); ctx.quadraticCurveTo(0, my + 10, 8, my + 6); ctx.stroke();
+  } else if (mood === "thinking" || mood === "listening") {
+    // a closed smile (thinking pushes it to one side)
+    const off = mood === "thinking" ? 5 : 0, w = mood === "listening" ? 15 : 12;
+    ctx.lineWidth = 3.2; ctx.beginPath(); ctx.moveTo(off - w, my + 4); ctx.quadraticCurveTo(off, my + 14 + talk * 6, off + w, my + 4); ctx.stroke();
+    if (talk > 0.05) { ctx.beginPath(); ctx.ellipse(off, my + 9, 5, talk * 5, 0, 0, Math.PI * 2); ctx.fill(); }
+  } else {
+    const w = mood === "cheer" ? 27 : mood === "sad" ? 17 : 24;
+    const drop = (mood === "cheer" ? 21 : mood === "worried" ? 9 : mood === "sad" ? 8 : 17) + talk * 6;
+    const top = my + (mood === "sad" ? 4 : 0);
+    ctx.save();
+    ctx.beginPath(); ctx.moveTo(-w, top); ctx.quadraticCurveTo(0, top + 5, w, top);
+    ctx.quadraticCurveTo(w * 0.7, top + drop * 1.25, 0, top + drop * 1.25); ctx.quadraticCurveTo(-w * 0.7, top + drop * 1.25, -w, top); ctx.closePath();
+    ctx.fillStyle = "#5a0d3f"; ctx.fill();
+    ctx.clip();
+    // teeth along the top (clenched all the way down when worried: grin and bear it)
+    ctx.fillStyle = "#fff4fb"; ctx.fillRect(-w, top - 2, w * 2, mood === "worried" ? drop * 1.3 : 6.5);
+    if (mood === "worried") { ctx.strokeStyle = MG_INK; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(-w, top + drop * 0.6); ctx.lineTo(w, top + drop * 0.6); for (let x = -w + 6; x < w; x += 7) { ctx.moveTo(x, top); ctx.lineTo(x, top + drop * 1.3); } ctx.stroke(); }
+    else { ctx.fillStyle = "#ff7ab8"; ctx.beginPath(); ctx.ellipse(0, top + drop * 1.25, w * 0.45, drop * 0.5, 0, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
+    ctx.strokeStyle = ink; ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.moveTo(-w, top); ctx.quadraticCurveTo(0, top + 5, w, top);
+    ctx.quadraticCurveTo(w * 0.7, top + drop * 1.25, 0, top + drop * 1.25); ctx.quadraticCurveTo(-w * 0.7, top + drop * 1.25, -w, top); ctx.closePath(); ctx.stroke();
+    // dimples
+    ctx.lineWidth = 2.4; for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * (w - 1), top - 5); ctx.quadraticCurveTo(s * (w + 6), top, s * (w - 1), top + 5); ctx.stroke(); }
+  }
+  // extras on the screen
+  ctx.fillStyle = ink;
+  if (mood === "thinking") for (let i = 0; i < 3; i++) { ctx.globalAlpha = (Math.floor(t * 3) % 4) > i ? 1 : 0.2; ctx.beginPath(); ctx.arc(22 + i * 6, -30, 2, 0, Math.PI * 2); ctx.fill(); }
+  ctx.globalAlpha = 1;
+  if (mood === "listening") { ctx.fillStyle = (t % 1) < 0.6 ? "#e0003a" : "rgba(224,0,58,.25)"; ctx.beginPath(); ctx.arc(-33, -30, 3, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = ink; ctx.font = "bold 7px Trebuchet MS"; ctx.textAlign = "left"; ctx.fillText("REC", -28, -27.5); }
+  if (mood === "worried") { ctx.fillStyle = "#7fd3ff"; ctx.beginPath(); ctx.moveTo(32, -26); ctx.quadraticCurveTo(38, -16, 32, -14); ctx.quadraticCurveTo(26, -16, 32, -26); ctx.fill(); }
+  if (mood === "away") { ctx.font = "bold 8px Trebuchet MS"; ctx.textAlign = "center"; ctx.fillText("IN A MEETING", 0, 29); ctx.font = "bold 10px Trebuchet MS"; ctx.fillText("z", 30 + Math.sin(t * 2) * 2, -14 - (t * 6) % 8); }
+  if (mood === "cheer" || mood === "planting") {
+    ctx.fillStyle = "#fff"; for (const [sx, sy, k] of mood === "cheer" ? [[-34, -26, 0], [34, -24, 1], [30, 22, 2]] : [[34, -26, 0]]) {
+      const r = 3 + 1.5 * Math.sin(t * 6 + k * 2); ctx.beginPath();
+      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, rr = i % 2 ? r * 0.35 : r; ctx.lineTo(sx + Math.cos(a) * rr, sy + Math.sin(a) * rr); }
+      ctx.closePath(); ctx.fill();
+    }
+  }
+}
+
+export function drawMagentaTV(ctx, x, y, s, t, { mood = "happy", talk = 0, sync = 0, flip = false } = {}) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(flip ? -s : s, s);
+  const hive = mood === "hive";
+  // antennas: a metal rabbit ear with a glowing tip, and a sprout
+  ctx.strokeStyle = "#9aa0b8"; ctx.lineWidth = 3; ctx.lineCap = "round";
+  const sway = Math.sin(t * 1.6) * 3;
+  ctx.beginPath(); ctx.moveTo(-8, -42); ctx.lineTo(-24 + sway, -66); ctx.stroke();
+  ctx.save(); lit(ctx, hive ? "#c77dff" : "#ff4fd8", 10); ctx.fillStyle = hive ? "#c77dff" : (t % 1.4) < 0.7 ? "#ff4fd8" : "#ff9be8";
+  ctx.beginPath(); ctx.arc(-24 + sway, -67, 4, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  ctx.strokeStyle = "#3f9a52"; ctx.beginPath(); ctx.moveTo(8, -42); ctx.quadraticCurveTo(12, -54, 16 - sway * 0.5, -60); ctx.stroke();
+  ctx.fillStyle = hive ? "#6a5a7a" : "#5fd16f";
+  ctx.beginPath(); ctx.ellipse(22 - sway * 0.5, -64, 9, 4.5, -0.5, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(10 - sway * 0.5, -63, 6, 3.2, 0.7, 0, Math.PI * 2); ctx.fill();
+  // cabinet: chunky rounded box, plum, with a dial column on the right and little feet
+  ctx.fillStyle = "#1c0f2a"; ctx.fillRect(-40, 40, 12, 7); ctx.fillRect(28, 40, 12, 7);
+  ctx.fillStyle = hive ? "#3a2a55" : "#4b2a63"; roundRect(ctx, -56, -44, 112, 88, 16); ctx.fill();
+  ctx.fillStyle = hive ? "#4a3870" : "#62397f"; roundRect(ctx, -56, -44, 112, 10, 8); ctx.fill();
+  ctx.strokeStyle = "#1c0f2a"; ctx.lineWidth = 3; roundRect(ctx, -56, -44, 112, 88, 16); ctx.stroke();
+  // dials and speaker slots (right edge, small, so the screen stays big)
+  ctx.fillStyle = "#c9b8da"; for (const dy of [-18, 0]) { ctx.beginPath(); ctx.arc(47, dy, 4, 0, Math.PI * 2); ctx.fill(); }
+  ctx.strokeStyle = "#1c0f2a"; ctx.lineWidth = 1.5; for (const dy of [-18, 0]) { ctx.beginPath(); ctx.moveTo(47, dy); ctx.lineTo(47 + Math.cos(t * 0.3 + dy) * 3.5, dy + Math.sin(t * 0.3 + dy) * 3.5); ctx.stroke(); }
+  ctx.strokeStyle = "#2c1840"; ctx.lineWidth = 2; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.moveTo(43, 14 + k * 6); ctx.lineTo(51, 14 + k * 6); ctx.stroke(); }
+  // the screen: a bulging CRT, glowing pink (violet once the hive has it)
+  const sx = -48, sy = -34, sw = 86, sh = 70;
+  ctx.save();
+  roundRect(ctx, sx, sy, sw, sh, 14); ctx.clip();
+  const g = ctx.createRadialGradient(-5, -2, 6, -5, -2, 62);
+  if (hive) { g.addColorStop(0, "#d9b6ff"); g.addColorStop(1, "#5a2a9a"); }
+  else { g.addColorStop(0, "#ffd9f4"); g.addColorStop(0.65, "#ff8fdc"); g.addColorStop(1, "#c02c9a"); }
+  ctx.fillStyle = g; ctx.fillRect(sx, sy, sw, sh);
+  // the face sits a little left of centre, on the screen's centre
+  ctx.translate(-5, 1);
+  const k = Math.max(0, Math.min(1, sync));
+  // Sync: now and then the picture tears into bands that slide sideways, with colour ghosts
+  const tick = Math.floor(t * 8), glitching = k > 0 && hash1(tick) < 0.12 + k * 0.5;
+  if (glitching) {
+    ctx.save(); ctx.globalAlpha = 0.35 + 0.3 * k;
+    ctx.translate(-2 - 3 * k, 0); magentaFace(ctx, mood, t, talk, "#00d5ff"); ctx.restore();
+    ctx.save(); ctx.globalAlpha = 0.35 + 0.3 * k;
+    ctx.translate(2 + 3 * k, 0); magentaFace(ctx, mood, t, talk, "#ff2a5a"); ctx.restore();
+    const bands = 2 + Math.floor(k * 4);
+    for (let b = 0; b < bands; b++) {
+      const y0 = -40 + (b * 80) / bands, h = 80 / bands;
+      ctx.save(); ctx.beginPath(); ctx.rect(-60, y0, 120, h); ctx.clip();
+      ctx.translate((hash1(tick * 7 + b) - 0.5) * 16 * k, 0);
+      magentaFace(ctx, mood, t, talk, MG_INK); ctx.restore();
+    }
+  } else magentaFace(ctx, mood, t, talk, MG_INK);
+  ctx.translate(5, -1);
+  // static snow, more of it with Sync
+  if (k > 0) {
+    const n = Math.floor(10 + k * 120);
+    for (let i = 0; i < n; i++) {
+      ctx.fillStyle = hash1(i + tick * 13) > 0.5 ? `rgba(255,255,255,${0.25 + 0.4 * k})` : `rgba(30,0,30,${0.2 + 0.3 * k})`;
+      ctx.fillRect(sx + hash1(i * 3.1 + tick) * sw, sy + hash1(i * 5.7 + tick * 2) * sh, 2, 1.5);
+    }
+  }
+  // scanlines, a slow rolling bar and the glass shine
+  ctx.fillStyle = "rgba(60,0,50,.14)"; for (let yy = sy; yy < sy + sh; yy += 3) ctx.fillRect(sx, yy, sw, 1);
+  const bar = sy + ((t * 22) % (sh + 30)) - 15;
+  ctx.fillStyle = "rgba(255,255,255,.07)"; ctx.fillRect(sx, bar, sw, 12);
+  ctx.fillStyle = "rgba(255,255,255,.16)"; ctx.beginPath(); ctx.ellipse(sx + 20, sy + 12, 22, 8, -0.35, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle = "#1c0f2a"; ctx.lineWidth = 3.5; roundRect(ctx, sx, sy, sw, sh, 14); ctx.stroke();
+  ctx.restore();
+}

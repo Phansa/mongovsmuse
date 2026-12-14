@@ -456,7 +456,14 @@ button.on { border-color: #8be05a; background: #24502f; }
 
 /* Magenta mode: the gardener's orders sit right under the board */
 .magenta-panel { margin: 6px 0 8px; width: 100%; box-sizing: border-box; padding: 8px 12px 10px; border-radius: 12px; background: rgba(60, 10, 60, .55); border: 2px solid #ff5fd2; text-align: left; }
-.mg-head { font-weight: bold; color: #ff9fe8; margin-bottom: 6px; font-size: 14px; }
+.mg-head { font-weight: bold; color: #ff9fe8; margin-bottom: 6px; font-size: 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mg-head .magenta-face { flex: none; }
+.mg-head-text { flex: 1; min-width: 160px; }
+.mg-head-text b { color: #ffd1f3; }
+.mg-head .mg-runs-btn { margin-left: auto; }
+.magenta-face { display: inline-block; vertical-align: middle; }
+.sg-face { float: left; margin: -2px 8px 0 -4px; }
+.mg-title-btn { display: inline-flex; align-items: center; gap: 6px; }
 .mg-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 6px 14px; }
 .mg-group { display: flex; align-items: center; gap: 4px; }
 .mg-group.mg-wide { grid-column: 1 / -1; }

@@ -17,6 +17,7 @@ const { DEMOS } = await import("../src/game/demos.js");
 const { TUTORIAL } = await import("../src/game/tutorial.js");
 const { EMOTIONS } = await import("../src/game/stings.js");
 const { PLANTS, MUSES } = await import("../src/game/config.js");
+const { MAGENTA_MOODS } = await import("../src/game/sprites.js");
 const E = await import("../src/game/engine.js");
 const L = await import("../src/game/levels.js");
 
@@ -45,7 +46,7 @@ test("Act II cutscenes have a smoggy sky and a grey level; Act I ones have neith
   }
 });
 
-const ACTORS = ["mongo", "architect", "scout1", "scout2", "mega1", "tusker1", "tusker2", "auditor", "oracle", "duet1", "dots1", "hoodie"];
+const ACTORS = ["mongo", "architect", "scout1", "scout2", "mega1", "tusker1", "tusker2", "auditor", "oracle", "duet1", "dots1", "hoodie", "magenta"];
 // Act III: the Coalition can be shown with the hive in its eyes
 const HIVE_ACTORS = ["scout1", "scout2", "duet1", "dots1"];
 const BEAT_KEYS = ["who", "text", "sting", "set", "smog", "sky", "gray", "orb"];
@@ -69,7 +70,9 @@ test("every line has a known speaker, real text, a real sting and valid stage di
       for (const [actor, d] of Object.entries(b.set || {})) {
         assert.ok(ACTORS.includes(actor), `${at}: unknown actor "${actor}"`);
         if (d.x !== undefined) assert.ok(d.x >= 0 && d.x <= 960, `${at}: ${actor} off the 960px stage`);
+        if (d.sync !== undefined) assert.ok(actor === "magenta" && d.sync >= 0 && d.sync <= 1, `${at}: only Magenta has a sync (0-1), not ${actor}`);
         if (d.form === undefined) continue;
+        if (actor === "magenta") { assert.ok(MAGENTA_MOODS.includes(d.form), `${at}: Magenta has no "${d.form}" face`); continue; }
         if (actor === "architect") assert.ok(ARCHITECT_FORMS.includes(d.form), `${at}: architect form "${d.form}"`);
         else if (actor.startsWith("tusker")) assert.ok(MUSES[d.form], `${at}: ${actor} form "${d.form}" has no art`);
         else if (HIVE_ACTORS.includes(actor)) assert.equal(d.form, "hive", `${at}: ${actor} form "${d.form}"`);

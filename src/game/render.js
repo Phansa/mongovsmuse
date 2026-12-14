@@ -2,9 +2,9 @@
 import {
   ROWS, COLS, BOARD_X, BOARD_Y, CELL_W, CELL_H, BOARD_W, BOARD_H, CANVAS_W, CANVAS_H, PLANTS,
 } from "./config.js";
-import { cellAt, cellCenter, canPlant, smogLevel, syncLevel, airGapped, handPlantOk, CLEARING_TIME } from "./engine.js";
+import { cellAt, cellCenter, canPlant, smogLevel, syncLevel, airGapped, handPlantOk, meetingOn, CLEARING_TIME } from "./engine.js";
 import {
-  roundRect, drawLeafPlant, drawBraceSprout, drawTwinBrace, drawReplicaRoot, drawIndexIvy, drawShardShrub, drawDropBloom, drawTTLThistle, drawThermalMoss, drawArcOrchid, drawScrubberFern, drawStormOrchid, drawCoolantLily, drawMigrationVine, drawFirewallGourd, drawFanPalm, drawKanopyLeaf, drawGroveNode, drawAllyMuse, drawCaptchaCactus, drawNeonNettle, drawChecksumClover, drawLanternLichen, drawAirGapHedge, drawRebootRose, drawMuse, drawDrop, drawDoc, drawRollback,
+  roundRect, drawLeafPlant, drawBraceSprout, drawTwinBrace, drawReplicaRoot, drawIndexIvy, drawShardShrub, drawDropBloom, drawTTLThistle, drawThermalMoss, drawArcOrchid, drawScrubberFern, drawStormOrchid, drawCoolantLily, drawMigrationVine, drawFirewallGourd, drawFanPalm, drawKanopyLeaf, drawGroveNode, drawAllyMuse, drawCaptchaCactus, drawNeonNettle, drawChecksumClover, drawLanternLichen, drawAirGapHedge, drawRebootRose, drawMuse, drawDrop, drawDoc, drawRollback, drawMagentaTV,
 } from "./sprites.js";
 import { SHOT_COLORS, ROOT_ACCESS_DUR, HARD } from "./engine.js";
 
@@ -113,6 +113,27 @@ function drawRain(ctx, st) {
   }
   ctx.restore();
 }
+// Magenta (the AI gardener) hovers over the board as a little TV: it flies over to each tile it
+// plants, then drifts back to its corner. Its face shows what it's up to.
+const mgTV = { x: 52, y: 30, lastT: 0 };
+function drawGardenerTV(ctx, st) {
+  const home = { x: 52, y: 30 };
+  const at = st.gardenerAt, since = at ? st.time - at.at : 99;
+  const target = since < 1.2 ? { x: BOARD_X + at.c * CELL_W + CELL_W / 2 + 26, y: BOARD_Y + at.r * CELL_H + 10 } : home;
+  // ease toward the target (on game time, so pausing freezes it; a new game snaps it home)
+  const raw = st.time - mgTV.lastT, dt = Math.max(0, Math.min(0.1, raw)); mgTV.lastT = st.time;
+  if (raw < 0) { mgTV.x = home.x; mgTV.y = home.y; }
+  const k = 1 - Math.exp(-dt * 6);
+  mgTV.x += (target.x - mgTV.x) * k; mgTV.y += (target.y - mgTV.y) * k;
+  const sync = st.act3 ? syncLevel(st) : 0;
+  const danger = st.muses.some((m) => !m.ghost && m.x < BOARD_X + CELL_W * 1.5);
+  const mood = meetingOn(st) ? "away" : st.status === "won" ? "cheer" : st.status === "lost" ? "sad" : since < 1.2 ? "planting" : danger ? "worried" : "happy";
+  ctx.save();
+  ctx.shadowColor = "rgba(255,79,216,.6)"; ctx.shadowBlur = 10;
+  drawMagentaTV(ctx, mgTV.x, mgTV.y + Math.sin(st.time * 2.2) * 2.5, 0.42, st.time, { mood, sync });
+  ctx.restore();
+}
+
 // Act III: the hive's hold (Sync) shows as violet scanlines and glitches that get worse with it.
 function drawSync(ctx, st) {
   const k = syncLevel(st);
@@ -586,6 +607,7 @@ function renderScene(ctx, st, ui) {
     drawRain(ctx, st);
     drawSync(ctx, st);
   }
+  if (st.gardener) drawGardenerTV(ctx, st);
   // level 10: Muses fighting on our side, drawn over the smog so they stand out
   for (let r = 0; r < ROWS; r++) for (const a of st.allies || []) if (a.lane === r) drawAllyMuse(ctx, a);
   const ev = st.goldenEvent;

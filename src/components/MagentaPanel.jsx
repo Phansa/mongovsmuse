@@ -1,5 +1,24 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { interpretOrders, LABELS, FAVOR_PLANTS } from "../game/orders.js";
+import MagentaFace from "./MagentaFace.jsx";
+
+// Magenta's face follows the order log: what was said last, and how long ago.
+// "You:" / "Orders:" lines: it's listening; its own lines: it talks (planting ones with a wink);
+// a forged order: worried. away: taking a meeting (level 14). status: the game's, for win/loss.
+export function magentaMood(line, age, { away, status, sync } = {}) {
+  if (away) return "away";
+  if (status === "won") return "cheer";
+  if (status === "lost") return "sad";
+  if (sync >= 0.9) return "hive";
+  if (age < 2.5 && line) {
+    if (line.startsWith("⚠")) return "worried";
+    if (/^(You|Orders):/.test(line)) return "listening";
+    if (/Sorry|can't|didn't catch/.test(line)) return "thinking";
+    if (/^(Magenta|Gardener):.*(planted|on row|Emergency|Wall)/i.test(line)) return "planting";
+  }
+  if (age > 6 && sync > 0 && sync < 0.9 && line?.startsWith("⚠")) return "worried";
+  return "happy";
+}
 
 const GROUPS = [
   { key: "economy", title: "Economy", opts: [["lean", "Lean"], ["balanced", "Balanced"], ["greedy", "Greedy"]] },
@@ -11,8 +30,17 @@ const GROUPS = [
 // Magenta mode: the player gives the AI gardener standing orders.
 // plants: the plants this level has (only those can be a focus); act3: the campaign's Act III,
 // where there are no high scores but forged orders can be undone.
-export default function MagentaPanel({ orders, setOrders, log, addLog, history, plants, act3, onUndoForged, onCommand }) {
+export default function MagentaPanel({ orders, setOrders, log, addLog, history, plants, act3, onUndoForged, onCommand, sync = 0, status, away }) {
   const [text, setText] = useState("");
+  // when the last log line arrived, so the face can react to it for a moment
+  const lastAt = useRef({ n: 0, at: 0 });
+  const [, setTick] = useState(0);
+  if (log.length !== lastAt.current.n || log[log.length - 1] !== lastAt.current.line) lastAt.current = { n: log.length, line: log[log.length - 1], at: performance.now() };
+  useEffect(() => { const id = setInterval(() => setTick((x) => x + 1), 500); return () => clearInterval(id); }, []);
+  const last = log[log.length - 1] || "";
+  const age = (performance.now() - lastAt.current.at) / 1000;
+  const mood = magentaMood(last, age, { away, status, sync });
+  const talking = age < 1.6 && /^(Magenta|Gardener):/.test(last);
   const [showRuns, setShowRuns] = useState(false);
   const change = (key, v) => {
     setOrders({ ...orders, [key]: v });
@@ -32,12 +60,13 @@ export default function MagentaPanel({ orders, setOrders, log, addLog, history, 
     // interpretOrders may become async (an agent); await keeps that drop-in
     const { orders: next, notes } = await interpretOrders(text, orders);
     setOrders(next);
-    addLog(notes.length ? `Gardener: On it. ${notes.map((n) => n[0].toUpperCase() + n.slice(1)).join("; ")}.` : "Gardener: Sorry, I didn't catch that. Try \"wall off row 3\" or \"go greedy\".");
+    addLog(notes.length ? `Magenta: On it. ${notes.map((n) => n[0].toUpperCase() + n.slice(1)).join("; ")}.` : "Magenta: Sorry, I didn't catch that. Try \"wall off row 3\" or \"go greedy\".");
     setText("");
   };
   return (
     <div className="magenta-panel">
-      <div className="mg-head">🤖 Magenta: you give the orders, the AI gardener plants{act3 ? ". Tap a lane to send help there." : ""}
+      <div className="mg-head"><MagentaFace mood={mood} sync={sync} talking={talking} size={48} title={`Magenta (${mood})`} />
+        <span className="mg-head-text"><b>Magenta</b>: you give the orders, the AI gardener plants{act3 ? ". Tap a lane to send help there." : ""}</span>
         {history && <button className={`mg-runs-btn${showRuns ? " on" : ""}`} onClick={() => setShowRuns((v) => !v)}>📈 High scores</button>}
       </div>
       {showRuns && history}

@@ -43,7 +43,25 @@ button:disabled { opacity: .5; cursor: default; }
 .card canvas { pointer-events: none; }
 .ghost { position: fixed; left: 0; top: 0; pointer-events: none; display: none; z-index: 10; filter: drop-shadow(0 6px 10px rgba(0,0,0,.5)); }
 .card.selected { border: 3px solid #ffe75e; background: #3d2f8f; }
-.card.poor { opacity: .45; }
+.card.poor { opacity: .4; filter: grayscale(1) brightness(.8); }
+.card.poor .cost { color: #ff8a8a; }
+/* Affordable and off cooldown: bright, glowing, pops when it becomes ready */
+.card.ready {
+  border: 2px solid #00ed64; background: #173d33;
+  animation: ready-pop .45s ease-out, ready-glow 1.6s ease-in-out .45s infinite;
+}
+.card.ready .cost { color: #6dff9e; text-shadow: 0 0 8px #00ed64; }
+.card.ready.selected { border: 3px solid #ffe75e; background: #3d2f8f; }
+.card.cooling .cost { color: #9aa0b8; }
+@keyframes ready-glow {
+  0%, 100% { box-shadow: 0 0 6px #00ed6488, inset 0 0 6px #00ed6433; }
+  50% { box-shadow: 0 0 16px #00ed64, inset 0 0 10px #00ed6455; }
+}
+@keyframes ready-pop {
+  0% { transform: scale(1); box-shadow: 0 0 0 #00ed64; }
+  40% { transform: scale(1.07); box-shadow: 0 0 22px #00ed64; }
+  100% { transform: scale(1); }
+}
 .card-text { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.2; }
 .cost { color: #8fffe6; font-weight: bold; font-size: 18px; }
 .name { font-size: 12px; }

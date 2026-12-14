@@ -20,7 +20,7 @@ export default function PlantCard({ type, def, selected, affordable, cooldown, o
 
   return (
     <button
-      className={`card${selected ? " selected" : ""}${affordable ? "" : " poor"}${cooldown ? " cooling" : ""}`}
+      className={`card${selected ? " selected" : ""}${!affordable ? " poor" : cooldown ? " cooling" : " ready"}`}
       onPointerDown={onPick}
       title={def.cooldown ? `${def.name} (${def.cooldown}s cooldown)` : def.name}
     >

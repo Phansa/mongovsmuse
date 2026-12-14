@@ -338,18 +338,29 @@ export function drawMuse(ctx, m) {
 }
 
 export function drawDrop(ctx, o) {
-  const pulse = 1 + Math.sin(o.phase * 5) * 0.08;
+  const pulse = 1 + Math.sin(o.phase * 5) * 0.1;
   const fading = !o.collecting && o.life < 2 ? 0.5 + 0.5 * Math.sin(o.phase * 20) : 1;
   ctx.save();
   ctx.globalAlpha = fading;
-  ctx.translate(o.x, o.y); ctx.scale(pulse, pulse);
-  const g = ctx.createRadialGradient(0, 0, 2, 0, 0, 22);
-  g.addColorStop(0, "#ffffff"); g.addColorStop(0.35, "#8fffe6"); g.addColorStop(1, "rgba(60,200,255,0)");
+  ctx.translate(o.x, o.y);
+  // expanding "collect me" ring
+  if (!o.collecting) {
+    const k = (o.phase * 0.9) % 1;
+    ctx.strokeStyle = `rgba(255, 240, 120, ${0.9 * (1 - k)})`; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(0, 0, 18 + k * 22, 0, Math.PI * 2); ctx.stroke();
+  }
+  ctx.scale(pulse, pulse);
+  const g = ctx.createRadialGradient(0, 0, 2, 0, 0, 30);
+  g.addColorStop(0, "#ffffff"); g.addColorStop(0.3, "#fff47a"); g.addColorStop(0.6, "#5effc8"); g.addColorStop(1, "rgba(60,255,200,0)");
   ctx.fillStyle = g;
-  ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fill();
-  ctx.rotate(o.phase);
-  ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.ellipse(0, 0, 14, 5, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 0, 30, 0, Math.PI * 2); ctx.fill();
+  // drop shape
+  ctx.fillStyle = "#8fffe6"; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(0, -13);
+  ctx.bezierCurveTo(7, -4, 10, 2, 10, 5); ctx.arc(0, 5, 10, 0, Math.PI); ctx.bezierCurveTo(-10, 2, -7, -4, 0, -13);
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "rgba(255,255,255,.85)";
+  ctx.beginPath(); ctx.ellipse(-3.5, 3, 2.2, 3.5, -0.4, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
 }
 

@@ -10,7 +10,7 @@
 // vox (optional): 2-bar vocal-chop line, { n: chord note 0-3, v: "ah"|"oh"|"ee"|"oo", o: octave } or null.
 // motif (optional): stamped copies of a locked motif from motifs.js ("mongo-vs-muse" leitmotif, or Act II's "foundry"):
 //   [{ id, bar: start bar 0-15 (lasts 2 bars), inst: "lead"|"brass"|"musicbox"|"organ"|"calliope"|"bell"|"gearbell", minor, key?, oct?,
-//      alt?: a voice per pass through the song in the game }].
+//      alt?: a voice per pass through the song in the game, solo?: the hook rests under it }].
 // smogcore (optional): { from: bar, bpm?: [start, end], sections }: from that bar the song plays those sections and gets
 //   grittier (and, only if bpm is given, changes tempo and speeds up); the steam kit stops ("smog" sections bring their own).
 // halfTime (optional): with smogcore, everything before its bar plays at half speed on the same tempo.
@@ -87,7 +87,9 @@ export const DEFAULT_TRACKS = [
   },
   {
     name: "Piston March", bpm: 104, vocals: false, act2: true,
-    motif: [{ id: "mongo-vs-muse", bar: 8, inst: "brass", minor: true, oct: 0 }],
+    // Act II's Foundry theme (not the main leitmotif) in bars 9-10, on brass over Cm-Ab;
+    // in the game each pass swaps it between brass and the square lead.
+    motif: [{ id: "foundry", bar: 8, inst: "brass", minor: true, alt: ["brass", "lead", "brass", "lead"] }],
     roots: [48, 44, 41, 43], // Cm Ab Fm G: mechanical, marching
     shapes: [[0, 3, 7, 12], [0, 4, 7, 12], [0, 3, 7, 12], [0, 4, 7, 10]],
     sections: ["drop", "drop", "chop", "break"],

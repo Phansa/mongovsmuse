@@ -2,6 +2,10 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.20.1
+- Piston March: the main leitmotif is gone; Act II's Foundry theme plays in bars 9-10 instead (brass, swapping to the square lead on later passes in the game).
+- Song Studio: a motif stamp can set solo: true so the hook rests under it.
+
 ## 1.20.0
 - New Act II plant, Firewall Gourd (⚡75): a tough wall bought with Watts that singes anything biting it. Counterplay: 25s cooldown, it competes with Orchids for Watts, and a stampede flattens it outright. Unlocked in level 8 with its own demo and cutscene lines.
 - Level 8 is harder: tougher waves throughout and a new announced final wave ("Final wave!" banner, its own flag on the progress bar, and a second Rampager stampede).

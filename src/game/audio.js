@@ -545,6 +545,11 @@ function decayAt(i) {
   const bar = Math.floor(i / BAR);
   return editorTrack ? (bar % 16) / 15 : Math.min(1, bar / (BARS_PER_TRACK - 8));
 }
+// A motif stamp with solo: true has the hook rest under it, so the two never talk over each other.
+function soloMotifAt(T, barNo) {
+  const b = barNo % 16;
+  return (T.motif || []).some((m) => m.solo && (b === m.bar || b === m.bar + 1));
+}
 function motifStep(T, i, t, STEP) {
   const loopBar = Math.floor(i / BAR) % 16, s = i % BAR;
   const d = T.decay ? decayAt(i) : 0;
@@ -662,7 +667,7 @@ function scheduleStep(i, t) {
     if (s === 14 && chordIdx === 1) noise(P.fx, t, STEP * 2, { vol: 0.25, freq: 300, q: 1, sweepTo: 8000 }); // reverse swell
     // dotted supersaw stabs
     if (s === 0 || s === 3 || s === 6 || s === 10) supersaw(root, shape, t, STEP * 1.2, 0.02);
-    const h = HOOK[(barNo % 2) * 16 + s];
+    const h = soloMotifAt(T, barNo) ? -1 : HOOK[(barNo % 2) * 16 + s];
     if (h >= 0 && s % 2 === 0) tone(P.lead, midi(root + 24 + shape[h]), t, STEP * 0.6, { type: "square", vol: 0.05 });
     return;
   }
@@ -709,7 +714,7 @@ function scheduleStep(i, t) {
     // pumping supersaw chords on every beat
     if (s % 4 === 0) supersaw(root, shape, t, STEP * 3.5, 0.022);
     // hook chops, pitched up two octaves
-    const h = HOOK[(barNo % 2) * 16 + s];
+    const h = soloMotifAt(T, barNo) ? -1 : HOOK[(barNo % 2) * 16 + s];
     if (h >= 0) {
       if (T.steam?.calliope) calliope(midi(root + 24 + shape[h]), t, STEP * 1.6);
       else if (T.steam?.musicbox) tone(P.lead, midi(root + 36 + shape[h]), t, STEP * 1.8, { type: "triangle", vol: 0.1, detune: 22 });

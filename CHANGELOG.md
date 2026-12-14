@@ -2,6 +2,9 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.19.0
+- New 🔂 Repeat button next to the song picker: stay on the same song the whole time (it is remembered; Last Light then replays instead of handing over to Iron Bloom).
+
 ## 1.18.0
 - The song name next to the music controls is now a dropdown: pick any song from the current playlist (Act II levels list only the Act II tracks; the home screen also lists its theme).
 

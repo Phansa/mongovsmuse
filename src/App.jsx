@@ -15,7 +15,7 @@ import MagentaPanel from "./components/MagentaPanel.jsx";
 import { DEFAULT_ORDERS, gardenerTick } from "./game/gardener.js";
 import SideCharacter from "./components/SideCharacter.jsx";
 import { MONGO_LINES, MONGO_EVENTS, MUSE_LINES, MUSE_EVENTS, TUSKER_LINES, TUSKER_EVENTS, ROOT_LINES, foeName, pick } from "./game/quotes.js";
-import { getVolumes, setMusicVolume, setMusicHold, setSfxVolume, unlock, isMuted, setMuted, restartMusic, trackName, nextTrack, playVictory, playHome, setPlaylist, pickableTracks, playTrackNamed, isShuffle, setShuffle } from "./game/audio.js";
+import { getVolumes, setMusicVolume, setMusicHold, setSfxVolume, unlock, isMuted, setMuted, restartMusic, trackName, nextTrack, playVictory, playHome, setPlaylist, pickableTracks, playTrackNamed, isShuffle, setShuffle, isRepeat, setRepeat } from "./game/audio.js";
 import "./App.css";
 
 // Magenta mode tints the whole screen (light by default; ?tint=duotone or ?tint=neon to try others)
@@ -90,6 +90,8 @@ export default function App() {
   // 2x speeds up the game only; the music stays at normal tempo
   const [shuffle, setShuffleState] = useState(isShuffle());
   const toggleShuffle = () => { setShuffle(!isShuffle()); setShuffleState(isShuffle()); };
+  const [repeat, setRepeatState] = useState(isRepeat());
+  const toggleRepeat = () => { setRepeat(!isRepeat()); setRepeatState(isRepeat()); };
   const skipTrack = () => { unlock(); nextTrack(); onTick(); };
   const toggleMute = () => { setMuted(!isMuted()); setMutedState(isMuted()); };
 
@@ -594,6 +596,7 @@ export default function App() {
           </label>
           <button onClick={skipTrack} title="Next track (N)">⏭ Next track</button>
           <button onClick={toggleShuffle} aria-pressed={shuffle} className={shuffle ? "on" : ""}>🔀 Shuffle {shuffle ? "on" : "off"}</button>
+          <button onClick={toggleRepeat} aria-pressed={repeat} className={repeat ? "on" : ""} title="Keep playing the same song">🔂 Repeat {repeat ? "on" : "off"}</button>
         </div>
       </div>
       {(() => {

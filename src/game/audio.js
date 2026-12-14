@@ -140,6 +140,10 @@ export function playHome() {
   if (ac) { applyMix(curTrack()); startMusic(); }
 }
 current = randomStart(); // start on a random song each visit
+// Repeat: stay on the current song instead of moving on through the playlist.
+let repeat = localStorage.getItem("mvm-repeat") === "1";
+export function isRepeat() { return repeat; }
+export function setRepeat(v) { repeat = v; localStorage.setItem("mvm-repeat", v ? "1" : "0"); }
 export function isShuffle() { return shuffle; }
 export function setShuffle(v) { shuffle = v; localStorage.setItem("mvm-shuffle", v ? "1" : "0"); }
 // The songs the player can pick right now: the current playlist (Act II levels: the
@@ -925,7 +929,10 @@ function startMusic() {
       scheduleStep(step, nextTime);
       step++;
       if (special && specialBars && step >= specialBars * BAR) { stopMusic(); return; }
-      if (step >= BARS_PER_TRACK * BAR && !surge && !editorTrack && !special) nextTrack();
+      if (step >= BARS_PER_TRACK * BAR && !surge && !editorTrack && !special) {
+        if (repeat) step = 0; // play the same song again from the top
+        else nextTrack();
+      }
       nextTime += stepLen();
     }
   }, 40);

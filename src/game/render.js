@@ -95,7 +95,24 @@ export function render(ctx, st, ui) {
     for (let c = 0; c < COLS; c++) {
       const p = st.grid[r][c];
       if (!p) continue;
-      drawPlant(ctx, p.type, p.x, p.y + 2, 1, p.bob, {
+      if (p.type === "leaf" && p.period) {
+        // Mongo Leaf charges up: dim right after making dew, bright and glowing just before the next one
+        const charge = Math.max(0, Math.min(1, 1 - p.timer / p.period));
+        const ready = charge > 0.85;
+        const pulse = ready ? 0.75 + 0.25 * Math.sin(st.time * 12) : 1;
+        const glow = ctx.createRadialGradient(p.x, p.y - 4, 4, p.x, p.y - 4, 30 + 16 * charge);
+        glow.addColorStop(0, `rgba(255,244,122,${0.75 * charge * charge * pulse})`);
+        glow.addColorStop(1, "rgba(255,244,122,0)");
+        ctx.fillStyle = glow;
+        ctx.beginPath(); ctx.arc(p.x, p.y - 4, 46 + 16 * charge, 0, Math.PI * 2); ctx.fill();
+        ctx.save();
+        ctx.filter = `brightness(${0.4 + 0.85 * charge}) saturate(${0.5 + 0.8 * charge})`;
+        drawPlant(ctx, p.type, p.x, p.y + 2, 1, p.bob, { hit: p.flash > 0.02, plant: p });
+        ctx.restore();
+        // charge meter under the pot
+        ctx.fillStyle = "rgba(0,0,0,.5)"; ctx.fillRect(p.x - 18, p.y + 30, 36, 4);
+        ctx.fillStyle = ready ? "#fff47a" : "#8fffe6"; ctx.fillRect(p.x - 18, p.y + 30, 36 * charge, 4);
+      } else drawPlant(ctx, p.type, p.x, p.y + 2, 1, p.bob, {
         hit: p.flash > 0.02, firing: p.firing > 0.06, plant: p,
       });
       if (p.hp < p.maxHp) {

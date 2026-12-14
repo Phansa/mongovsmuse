@@ -23,7 +23,8 @@ export function createState(level = level1()) {
   const schedule = level.spawns;
   return {
     time: 0,
-    dew: START_DEW,
+    dew: level.startDew ?? START_DEW,
+    plants: level.plants || Object.keys(PLANTS), // plant types allowed in this level
     status: "playing", // playing | won | lost
     grid: Array.from({ length: ROWS }, () => Array(COLS).fill(null)),
     muses: [], shots: [], drops: [], pops: [],
@@ -41,7 +42,7 @@ export function createState(level = level1()) {
 }
 
 export function canPlant(st, type, r, c) {
-  return st.status === "playing" && !st.grid[r][c] && st.dew >= PLANTS[type].cost && cooldownLeft(st, type) <= 0;
+  return st.status === "playing" && st.plants.includes(type) && !st.grid[r][c] && st.dew >= PLANTS[type].cost && cooldownLeft(st, type) <= 0;
 }
 
 // Seconds until this plant type can be planted again (0 = ready).
@@ -59,6 +60,7 @@ export function plant(st, type, r, c) {
   st.grid[r][c] = {
     type, r, c, x, y, hp: def.hp, maxHp: def.hp,
     timer: type === "leaf" ? def.firstDrop : 0.6,
+    period: type === "leaf" ? def.firstDrop : 0, // full charge time, for the glow-up
     flash: 0, bob: Math.random() * 6,
   };
   return true;
@@ -94,15 +96,15 @@ export function musesLeft(st) {
 const plantDef = (p) => PLANTS[p.type];
 export const SHOT_COLORS = { brace: "183,255,90", twin: "183,255,90", ivy: "94,242,255", shard: "255,200,90" };
 
-function spawnMuse(st, type) {
-  let lane;
-  do { lane = Math.floor(Math.random() * ROWS); } while (lane === st.lastLane && Math.random() < 0.6);
+function spawnMuse(st, type, at = {}) {
+  let lane = at.lane;
+  if (lane === undefined) do { lane = Math.floor(Math.random() * ROWS); } while (lane === st.lastLane && Math.random() < 0.6);
   st.lastLane = lane;
   st.events.push("muse");
   const m = MUSES[type];
   st.muses.push({
-    type, lane, x: CANVAS_W + 30, y: cellCenter(lane, 0).y,
-    hp: m.hp, maxHp: m.hp, flash: 0, phase: Math.random() * 6, attacking: false,
+    type, lane, x: at.x ?? CANVAS_W + 30, y: cellCenter(lane, 0).y,
+    hp: m.hp, maxHp: m.hp, summon: m.summonEvery || 0, flash: 0, phase: Math.random() * 6, attacking: false,
   });
 }
 
@@ -141,6 +143,7 @@ export function update(st, dt) {
     p.timer -= dt;
     if (p.type === "leaf" && p.timer <= 0) {
       p.timer = PLANTS.leaf.dropEvery;
+      p.period = PLANTS.leaf.dropEvery;
       spawnDrop(st, p.x + 10, p.y - 20, p.y + 10);
     } else if (plantDef(p).lanes) {
       const d = plantDef(p);
@@ -183,6 +186,17 @@ export function update(st, dt) {
     m.flash = Math.max(0, m.flash - dt);
     m.phase += dt;
     const md = MUSES[m.type];
+    if (md.summonEvery) {
+      // the boss keeps "onboarding" new recruits into other lanes
+      m.summon -= dt;
+      if (m.summon <= 0) {
+        m.summon = md.summonEvery;
+        let lane; do { lane = Math.floor(Math.random() * ROWS); } while (lane === m.lane);
+        spawnMuse(st, Math.random() < 0.3 ? "mega" : "scout", { lane });
+        st.events.push("summon");
+        st.pops.push({ kind: "text", x: m.x, y: m.y - 80, text: "onboarding!", life: 1.2 });
+      }
+    }
     m.slowed = Math.max(0, (m.slowed || 0) - dt);
     const k = m.slowed > 0 ? SLOW_FACTOR : 1;
     const c = Math.floor((m.x - 30 - BOARD_X) / CELL_W);
@@ -218,7 +232,13 @@ export function update(st, dt) {
     if (rb.state !== "rolling") continue;
     rb.x += ROLLBACK_SPEED * dt;
     rb.spin += dt * 12;
-    for (const m of st.muses) if (m.lane === r && m.x < rb.x + 30) m.hp = 0;
+    for (const m of st.muses) {
+      if (m.lane !== r || m.x >= rb.x + 30 || m.rolled === rb) continue;
+      m.rolled = rb;
+      // a boss only takes a big chunk and gets pushed back
+      if (MUSES[m.type].boss) { m.hp -= m.maxHp * 0.3; m.x = Math.max(m.x, rb.x + 140); m.flash = 0.3; }
+      else m.hp = 0;
+    }
     if (rb.x > CANVAS_W + 50) rb.state = "spent";
   }
   for (const m of st.muses) {
@@ -226,6 +246,15 @@ export function update(st, dt) {
       m.dead = true;
       st.events.push("poof");
       st.pops.push({ kind: "poof", x: m.x, y: m.y, life: 0.5 });
+      const into = MUSES[m.type].splitsInto;
+      if (into) {
+        // a merger splits into two recruits in the lanes next to it
+        for (const d of [-1, 1]) {
+          const lane = Math.min(ROWS - 1, Math.max(0, m.lane + d));
+          spawnMuse(st, into, { lane, x: m.x + 10 });
+        }
+        st.events.push("split");
+      }
     }
   }
   st.muses = st.muses.filter((m) => !m.dead);

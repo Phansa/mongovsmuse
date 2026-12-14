@@ -330,8 +330,27 @@ export function drawMuse(ctx, m) {
     ctx.strokeStyle = "#ff5fa2"; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(0, -18, 21, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
   }
+  if (m.type === "scout") {
+    // a recruiter's lanyard and badge
+    ctx.strokeStyle = "#7dff9a"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(-10, -4); ctx.lineTo(-3, 10); ctx.lineTo(4, -4); ctx.stroke();
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(-8, 9, 10, 8);
+    ctx.fillStyle = "#7dff9a"; ctx.fillRect(-6, 11, 6, 1.5); ctx.fillRect(-6, 14, 4, 1.5);
+  }
+  if (m.type === "merger") {
+    // two Muses stitched into one: a glowing seam down the middle
+    ctx.strokeStyle = "#ffd35e"; ctx.lineWidth = 2; ctx.setLineDash([3, 3]);
+    ctx.beginPath(); ctx.moveTo(-3, -36); ctx.lineTo(-3, 30); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  if (m.type === "overseer") drawOverseerGear(ctx, m.phase);
   ctx.restore();
-  if (m.hp < m.maxHp) {
+  if (MUSES[m.type].boss) {
+    const w = 90, y = m.y - 50 * s - 14;
+    ctx.fillStyle = "rgba(0,0,0,.6)"; ctx.fillRect(m.x - w / 2, y, w, 8);
+    ctx.fillStyle = "#ffe75e"; ctx.fillRect(m.x - w / 2, y, w * Math.max(0, m.hp / m.maxHp), 8);
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1; ctx.strokeRect(m.x - w / 2, y, w, 8);
+  } else if (m.hp < m.maxHp) {
     ctx.fillStyle = "rgba(0,0,0,.5)"; ctx.fillRect(m.x - 20, m.y - 52 * s, 40, 5);
     ctx.fillStyle = "#ff5fa2"; ctx.fillRect(m.x - 20, m.y - 52 * s, 40 * (m.hp / m.maxHp), 5);
   }
@@ -364,3 +383,88 @@ export function drawDrop(ctx, o) {
   ctx.restore();
 }
 
+
+// The Overseer's look: the old gardener's straw hat over a Muse hood, a tie and a gold visor.
+function drawOverseerGear(ctx, t) {
+  // gold visor
+  ctx.strokeStyle = "#ffe75e"; ctx.lineWidth = 3; ctx.shadowColor = "#ffe75e"; ctx.shadowBlur = 8;
+  ctx.beginPath(); ctx.moveTo(-15, -21); ctx.lineTo(9, -21); ctx.stroke();
+  ctx.shadowBlur = 0;
+  // tie
+  ctx.fillStyle = "#ffe75e";
+  ctx.beginPath(); ctx.moveTo(-6, -4); ctx.lineTo(0, -4); ctx.lineTo(-1, 2); ctx.lineTo(1, 16); ctx.lineTo(-3, 20); ctx.lineTo(-7, 16); ctx.lineTo(-5, 2); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath(); ctx.moveTo(-14, -6); ctx.lineTo(-3, -2); ctx.lineTo(8, -6); ctx.lineTo(4, 0); ctx.lineTo(-3, -2); ctx.lineTo(-10, 0); ctx.closePath(); ctx.fill();
+  // straw hat, tilted
+  ctx.save(); ctx.translate(-2, -38); ctx.rotate(-0.12 + Math.sin(t * 2) * 0.03);
+  drawStrawHat(ctx);
+  ctx.restore();
+}
+
+function drawStrawHat(ctx) {
+  ctx.fillStyle = "#e9c46a"; ctx.strokeStyle = "#a8832f"; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.ellipse(0, 0, 26, 6, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-14, 0); ctx.bezierCurveTo(-14, -16, 14, -16, 14, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#3f9b4b"; ctx.fillRect(-14, -5, 28, 4);
+  ctx.fillStyle = "#7bd65a";
+  ctx.beginPath(); ctx.ellipse(10, -6, 6, 3, -0.6, 0, Math.PI * 2); ctx.fill();
+}
+
+// The Architect: the Grove's old Head Gardener. A tall leafy gardener with a
+// straw hat, round glasses and a watering can. Fictional character.
+export function drawArchitect(ctx, x, y, s, t, talking = false) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  const sway = Math.sin(t * 1.6) * 0.04;
+  ctx.rotate(sway);
+  // shadow
+  ctx.fillStyle = "rgba(0,0,0,.3)";
+  ctx.beginPath(); ctx.ellipse(0, 46, 26, 6, 0, 0, Math.PI * 2); ctx.fill();
+  // legs (stems) and boots
+  ctx.strokeStyle = "#3f7a33"; ctx.lineWidth = 6; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(-8, 20); ctx.lineTo(-9, 40); ctx.moveTo(8, 20); ctx.lineTo(9, 40); ctx.stroke();
+  ctx.fillStyle = "#5a3b22";
+  ctx.beginPath(); ctx.ellipse(-11, 43, 8, 4, 0, 0, Math.PI * 2); ctx.ellipse(11, 43, 8, 4, 0, 0, Math.PI * 2); ctx.fill();
+  // body: leafy overalls
+  ctx.fillStyle = "#4fae45";
+  ctx.beginPath(); ctx.ellipse(0, 6, 20, 22, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#2f6fae";
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-13, 0, 26, 24, 6) : ctx.rect(-13, 0, 26, 24); ctx.fill();
+  ctx.fillStyle = "#e9c46a"; ctx.beginPath(); ctx.arc(-8, 3, 2, 0, Math.PI * 2); ctx.arc(8, 3, 2, 0, Math.PI * 2); ctx.fill();
+  // leaf collar
+  for (let i = 0; i < 6; i++) {
+    ctx.fillStyle = i % 2 ? "#7bd65a" : "#55b843";
+    ctx.beginPath(); ctx.ellipse(-15 + i * 6, -14, 6, 3, (i - 2.5) * 0.4, 0, Math.PI * 2); ctx.fill();
+  }
+  // arm with watering can
+  ctx.strokeStyle = "#4fae45"; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.moveTo(16, -2); ctx.lineTo(26, 12); ctx.stroke();
+  ctx.fillStyle = "#8fb8c9";
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(22, 10, 16, 13, 3) : ctx.rect(22, 10, 16, 13); ctx.fill();
+  ctx.strokeStyle = "#8fb8c9"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(38, 14); ctx.lineTo(46, 6); ctx.stroke();
+  // other arm waving while talking
+  ctx.strokeStyle = "#4fae45"; ctx.lineWidth = 6;
+  const wave = talking ? Math.sin(t * 8) * 0.5 : 0;
+  ctx.save(); ctx.translate(-16, -2); ctx.rotate(0.5 + wave);
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-4, 16); ctx.stroke();
+  ctx.restore();
+  // head
+  ctx.fillStyle = "#f3d3a4";
+  ctx.beginPath(); ctx.ellipse(0, -30, 16, 15, 0, 0, Math.PI * 2); ctx.fill();
+  // round glasses
+  ctx.strokeStyle = "#2a1f3d"; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.arc(-6, -31, 4.5, 0, Math.PI * 2); ctx.moveTo(10.5, -31); ctx.arc(6, -31, 4.5, 0, Math.PI * 2);
+  ctx.moveTo(-1.5, -31); ctx.lineTo(1.5, -31); ctx.stroke();
+  ctx.fillStyle = "#2a1f3d";
+  const blink = Math.sin(t * 2.3) > 0.97;
+  for (const ex of [-6, 6]) {
+    if (blink) ctx.fillRect(ex - 2, -31, 4, 1); else { ctx.beginPath(); ctx.arc(ex, -31, 1.6, 0, Math.PI * 2); ctx.fill(); }
+  }
+  // leafy mustache and mouth
+  ctx.fillStyle = "#55b843";
+  ctx.beginPath(); ctx.ellipse(-4, -23, 5, 2, 0.3, 0, Math.PI * 2); ctx.ellipse(4, -23, 5, 2, -0.3, 0, Math.PI * 2); ctx.fill();
+  if (talking && Math.sin(t * 14) > 0) { ctx.fillStyle = "#7a2f2f"; ctx.beginPath(); ctx.ellipse(0, -20, 3, 2, 0, 0, Math.PI * 2); ctx.fill(); }
+  // hat
+  ctx.save(); ctx.translate(0, -43); drawStrawHat(ctx); ctx.restore();
+  ctx.restore();
+}

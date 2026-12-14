@@ -31,7 +31,8 @@ let intensity = 0; // 0 calm, 1 Muses on the board
 let surge = false; // overdrive mode during the checkpoint surge
 let tempoScale = 1; // 2 when the game runs at 2x
 // the surge adds layers (kicks, snare, siren) but never changes the tempo, so every song stays in time
-const stepLen = () => 60 / curTrack().bpm / 4 / tempoScale;
+let liveBpm = null; // a song that speeds up as it plays (smogcore) sets this per step
+const stepLen = () => 60 / (liveBpm ?? curTrack().bpm) / 4 / tempoScale;
 export function setTempoScale(v) { tempoScale = v; }
 const BAR = 16;
 
@@ -463,6 +464,26 @@ function calliope(freq, t, dur, vol = 0.07) {
   noise(P.lead, t, Math.min(dur, 0.12), { vol: vol * 0.9, freq: Math.min(9000, freq * 3), q: 3 });
 }
 
+// Gear bell: a metallic FM bell (a sine bent by a fast, inharmonic modulator), like a
+// struck brass cog. Used by track.gearbells = [fromBar, toBar]: a chord-tone figure.
+function gearBell(freq, t, dur, vol = 0.06, { ratio = 3.53, depth = 2.2, bus = P.lead } = {}) {
+  const c = ac.createOscillator(), m = ac.createOscillator(), mg = ac.createGain(), g = ac.createGain();
+  c.frequency.value = freq; m.frequency.value = freq * ratio;
+  mg.gain.setValueAtTime(freq * depth, t); mg.gain.exponentialRampToValueAtTime(freq * 0.05, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  m.connect(mg); mg.connect(c.frequency); c.connect(g); g.connect(bus);
+  c.start(t); m.start(t); c.stop(t + dur + 0.05); m.stop(t + dur + 0.05);
+}
+function gearBellStep(T, i, t, STEP) {
+  const [a, b] = T.gearbells, bar = Math.floor(i / BAR) % 16, s = i % BAR;
+  if (bar < a || bar > b) return;
+  const root = T.roots[bar % 4], shape = T.shapes[bar % 4];
+  const order = [0, 2, 1, 3, 2, 0, 3, 1];
+  if (s % 2 === 0) gearBell(midi(root + 24 + shape[order[s / 2] % shape.length]), t, STEP * 3, 0.05);
+  if (s === 0) gearBell(midi(root + 12), t, STEP * 10, 0.04); // a big low cog on the downbeat
+  if (s % 4 === 3) noise(P.fx, t, 0.04, { vol: 0.05, freq: 3800, q: 6 }); // ratchet click
+}
+
 // The leitmotif (or any motif from motifs.js) stamped into a track:
 // track.motif = [{ id, bar: 0-15 (start bar, it lasts 2 bars), inst, minor, key?, oct? }]
 export function motifNote(inst, freq, t, dur, bus) {
@@ -476,6 +497,10 @@ export function motifNote(inst, freq, t, dur, bus) {
   } else if (inst === "organ") {
     tone(b, freq, t, dur, { type: "sawtooth", vol: 0.045, attack: 0.05, cutoff: 1100, detune: 12 });
     tone(b, freq / 2, t, dur, { type: "square", vol: 0.02, attack: 0.05, cutoff: 700 });
+  } else if (inst === "bell") {
+    // a bright, in-tune FM bell (harmonic modulator) with a soft octave shimmer
+    gearBell(freq * 2, t, Math.max(dur, 0.6), 0.07, { ratio: 2, depth: 1.6, bus: b });
+    tone(b, freq * 4, t, 0.25, { type: "sine", vol: 0.015 });
   } else if (inst === "calliope") {
     if (bus) { tone(b, freq, t, dur, { type: "triangle", vol: 0.08, attack: 0.02 }); tone(b, freq * 1.004, t, dur, { type: "sine", vol: 0.05, attack: 0.03 }); noise(b, t, 0.1, { vol: 0.06, freq: Math.min(9000, freq * 3), q: 3 }); }
     else calliope(freq, t, dur, 0.08);
@@ -514,13 +539,28 @@ export function auditionMotif(id, { key = 57, inst = "lead", minor = false, bpm 
 }
 
 let s0Mix; // last mix object applied
+// "Smogcore": from bar `from` on, the song breaks into breakcore at double time and keeps
+// speeding up (bpm[0] to bpm[1]) while the smog chokes it (a closing filter, thickening grit).
+// Returns how far into it we are (0-1), or -1 before it starts.
+function smogcoreAt(T, i) {
+  const sc = T.smogcore;
+  if (!sc) return -1;
+  const total = editorTrack ? 16 : BARS_PER_TRACK;
+  const b = (editorTrack ? (i / BAR) % 16 : i / BAR) - sc.from;
+  return b < 0 ? -1 : Math.min(1, b / Math.max(1, total - sc.from - 1));
+}
 function scheduleStep(i, t) {
   const T = curTrack();
+  const sk = smogcoreAt(T, i);
+  liveBpm = sk >= 0 ? T.smogcore.bpm[0] + (T.smogcore.bpm[1] - T.smogcore.bpm[0]) * sk : null;
   const STEP = stepLen();
+  // songs that don't choke the sound open the smog filter back up
+  if (!T.decay && sk < 0 && i % BAR === 0 && decayFilter && decayFilter.frequency.value < 19000) decayFilter.frequency.setTargetAtTime(20000, t, 0.3);
   if (s0Mix !== T.mix) { s0Mix = T.mix; applyMix(T); }
   calloutStep(T, i, t);
   if (T.steam) steamStep(T, i, t, STEP);
   if (T.motif?.length) motifStep(T, i, t, STEP);
+  if (T.gearbells) gearBellStep(T, i, t, STEP);
   const ROOTS = T.roots, SHAPES = T.shapes, SECTIONS = T.sections, HOOK = T.hook;
   const BREAK_A = T.breaks[0], BREAK_B = T.breaks[1];
   const barNo = Math.floor(i / BAR);
@@ -529,7 +569,26 @@ function scheduleStep(i, t) {
   // In the game, later passes through the song vary: the sections rotate, and the
   // second half lifts up a whole step (the editor always plays the song as written).
   const pass = editorTrack || T.decay ? 0 : Math.floor(barNo / 16) % 4;
-  const section = surge ? "drop" : SECTIONS[(Math.floor(barNo / 4) + pass) % SECTIONS.length];
+  let section = surge ? "drop" : SECTIONS[(Math.floor(barNo / 4) + pass) % SECTIONS.length];
+  if (T.smogcore) {
+    const sc = T.smogcore, b = editorTrack ? barNo % 16 : barNo;
+    if (sk >= 0) {
+      section = sc.sections[Math.floor((b - sc.from) / 2) % sc.sections.length];
+      if (s === 0 && decayFilter) decayFilter.frequency.setTargetAtTime(15000 - 10000 * sk, t, STEP * 4);
+      // the smog: grit and hiss that thicken as it gets worse
+      if (rnd(i, 11) < 0.15 + sk * 0.5) noise(P.fx, t + rnd(i, 12) * STEP, 0.02, { vol: 0.04 + sk * 0.06, freq: 2000 + rnd(i, 13) * 5000, q: 0.6 });
+      if (s === 0 && b === sc.from) { // the break: a factory whistle and a crash as it kicks into double time
+        tone(P.fx, midi(ROOTS[0] + 36), t, STEP * 8, { type: "sine", vol: 0.08, attack: 0.03, slideTo: midi(ROOTS[0] + 31) });
+        noise(P.fx, t, 0.8, { vol: 0.25, freq: 6000, q: 0.4 });
+      }
+      if (s === 8 && b % 4 === 3) noise(P.fx, t, STEP * 8, { vol: 0.08 + sk * 0.1, freq: 400, q: 0.8, sweepTo: 9000 }); // rising steam
+    } else if (b === sc.from - 1 && s >= 8) {
+      // into the change: a snare roll that speeds up and a riser
+      const n = s >= 12 ? 4 : 2;
+      for (let k = 0; k < n; k++) snare(t + (STEP / n) * k, 0.18 + (s - 8) * 0.04, 1 + (s - 8) * 0.06);
+      if (s === 8) noise(P.fx, t, STEP * 8, { vol: 0.2, freq: 300, q: 1, sweepTo: 9000 });
+    } else if (s === 0 && b === 0 && decayFilter) decayFilter.frequency.setTargetAtTime(20000, t, 0.2);
+  }
   const root = ROOTS[chordIdx] + (pass >= 2 ? 2 : 0);
   const shape = SHAPES[chordIdx];
   const lastBarOfPhrase = chordIdx === 3;

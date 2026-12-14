@@ -2,6 +2,12 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.12.0
+- Iron Bloom (Last Light, Part II): no leitmotif now; new struck "gear bell" sound around 0:20, then at 0:30 it breaks into double-time breakcore that keeps speeding up (160 to 196 bpm) and gets grittier as the smog worsens.
+- Main Theme: the minor verse that went off key (0:14-0:27) is now played on a new in-tune FM bell.
+- Song Studio: new "bell" instrument for motifs; songs can speed up as they play (smogcore).
+- Music after Last Light no longer stays muffled.
+
 ## 1.11.1
 - Tuskers redesigned in cobalt and grey: cobalt plating with steel-grey ears, legs and trunk rings, and silver eyes and glow lines (Smog Belchers and Rampagers keep their orange glow).
 

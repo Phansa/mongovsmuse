@@ -126,19 +126,18 @@ export const DEFAULT_TRACKS = [
     mix: { kick: 0.8, snare: 0, hats: 0.6, bass: 0.8, chords: 1.2, lead: 1, vocals: 0, fx: 1 },
   },
   {
-    // Part two of "Last Light Over the Grove". It opens exactly where part one ends (the
-    // cold tick, the heartbeat, the calliope theme in minor) and then turns: the Grove
-    // learns to grow in the smog. It builds into a full steam foundry march with anvils,
-    // bellows and the whistle, and in the last bars the theme comes back in a major key
-    // on brass: the bloom pushing up through the iron.
+    // Part two of "Last Light Over the Grove". It opens where part one ends (the cold tick,
+    // the heartbeat, a low minor pad), builds into a steam foundry groove, and about 30
+    // seconds in a factory whistle breaks it into double-time breakcore that speeds up
+    // (160 to 196 bpm) and gets grittier and more choked as the smog gets worse.
+    // No leitmotif in this one.
     name: "Iron Bloom (Last Light, Part II)", bpm: 80, vocals: false, act2: true, partTwo: true,
-    motif: [
-      { id: "mongo-vs-muse", bar: 0, inst: "calliope", minor: true }, { id: "mongo-vs-muse", bar: 6, inst: "organ", minor: true },
-      { id: "mongo-vs-muse", bar: 10, inst: "calliope", minor: true }, { id: "mongo-vs-muse", bar: 14, inst: "brass" },
-    ],
     roots: [48, 44, 39, 43], // Cm Ab Eb G: out of part one's C minor, pulling somewhere new
     shapes: [[0, 3, 7, 10], [0, 4, 7, 11], [0, 4, 7, 9], [0, 4, 7, 10]],
     sections: ["foundry", "break", "drop", "drop"],
+    // ~30 seconds in (bar 10) it breaks into double-time breakcore that keeps speeding up as the smog thickens
+    gearbells: [6, 9], // a new voice ~20-30s in: struck brass-cog bells playing the chord tones
+    smogcore: { from: 10, bpm: [160, 196], sections: ["breakcore", "breakcore", "chop", "breakcore", "drop", "breakcore"] },
     breaks: ["k.....k.s.......", "k.k...k.s..k.s.g"],
     hook: [0, -1, -1, 1, -1, -1, 2, -1, 3, -1, -1, -1, 2, -1, 1, -1,
            0, -1, -1, 1, -1, -1, 2, -1, 3, -1, 3, -1, 2, -1, -1, -1],
@@ -149,14 +148,14 @@ export const DEFAULT_TRACKS = [
   },
   {
     // The theme on its own: the "Mongo vs Muse" leitmotif, arranged as a full piece.
-    // Every 2 bars a different voice takes it: music box, lead, brass, organ, then a
-    // minor Act II verse on the steam calliope, and back to full brass to finish.
+    // Every 2 bars a different voice takes it: music box, lead, brass, organ, then FM bells
+    // (staying in key, an octave apart), and back to full brass to finish.
     name: "Mongo vs Muse (Main Theme)", bpm: 140, vocals: false,
     editorOnly: true, // Song Studio only, not in the game's playlist
     motif: [
       { id: "mongo-vs-muse", bar: 0, inst: "musicbox" }, { id: "mongo-vs-muse", bar: 2, inst: "lead" },
       { id: "mongo-vs-muse", bar: 4, inst: "brass" }, { id: "mongo-vs-muse", bar: 6, inst: "organ" },
-      { id: "mongo-vs-muse", bar: 8, inst: "calliope", minor: true }, { id: "mongo-vs-muse", bar: 10, inst: "musicbox", minor: true },
+      { id: "mongo-vs-muse", bar: 8, inst: "bell" }, { id: "mongo-vs-muse", bar: 10, inst: "bell", oct: 2 },
       { id: "mongo-vs-muse", bar: 12, inst: "brass" }, { id: "mongo-vs-muse", bar: 14, inst: "brass", oct: 2 },
     ],
     roots: [45, 52, 54, 50], // A E F#m D: bright and heroic

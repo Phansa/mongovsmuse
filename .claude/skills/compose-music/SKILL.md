@@ -14,8 +14,33 @@ Every song is data in `src/game/tracks.js`, played live by the Web Audio engine 
 3. **Never "just pitch down" a theme.** Repeating a phrase lower, or the same phrase shifted into minor, reads as "going off key" to the owner. When a section needs to change, write new in-key material (a new counter-line, arpeggios, a different voice).
 4. **Right motif for the right act** (see below). Act II industrial tracks never use the main leitmotif.
 5. **Less repetition.** The owner notices a 2-bar loop repeating. Vary something every 2-4 bars: pass the theme to a new instrument, open or close the drums, add or remove a layer, use the `alt` instrument rotation.
-6. **Bass present but never overwhelming.** Typical `mix.bass` is 0.4-0.65. The home screen has no bass at all (`bass: 0`). The owner asked for more snare/breakcore energy rather than more bass.
+6. **Bass present but never overwhelming.** The owner hears low end strongly and has called bass "overpowering" more than once. Typical `mix.bass` is 0.4-0.65; dense boss songs go much lower (Enterprise Scale ships at 0.2). The kick's sub thump counts too: measure everything below ~160 Hz (bass + kick) against approved songs, and lower `mix.kick` if needed (Enterprise Scale: 0.55). The home screen has no bass at all. The owner wants more snare/breakcore energy rather than more bass.
 7. **No real names, logos or company references** in song names or callouts.
+8. **Keep each act's sound in its act.** Steampunk (whistles, factory clank, steam kit, Foundry) is Act II only. Act I songs, including the Overseer boss, stay "Part One themed" with no steampunk sounds.
+
+## What the owner likes and doesn't like (from their feedback)
+
+**Likes**
+- A song with an arc that tells a story (Last Light, First Light): it starts somewhere and ends somewhere else.
+- Variety: in long songs, a new groove every 4 bars (Root Note Showdown Part 2: rematch, rush, bounce, stomp, anthem), often with a record scratch or fill at each change.
+- Synth vocals (formant chops, hums, a sung hook). "Singing is good." A vocal hook makes a track feel unique.
+- Tracks with their own identity. When a new track does something unique, they'd rather it NOT fall back on the main leitmotif.
+- Endings that tie back to the start so the loop is seamless (First Light's last bars bring back the dawn kalimba, hum and birds).
+- Birdsong in Grove songs.
+- Builds: holding the breakcore back and letting a song grow into it (Enterprise Scale's march into breakcore at 0:30).
+- For Act II: grit (distorted chugs, sheet metal, chains) and steam whistles and factory work sounds scattered throughout.
+- Music box, calliope, gear bell, harp, brass, steam whistle as theme voices.
+
+**Dislikes**
+- Starting a song with breakcore. Open with an intro or build, then bring it in.
+- Loud bass or a heavy kick; also sudden loud drum spots (dense kick stutters or snare rolls in glitch sections, flagged at 1:13 in Enterprise Scale).
+- Organ as a lead in gritty songs (the overdriven "grindorgan" was rejected; whistles replaced it).
+- A theme that's "just pitched down" or turned minor, and anything that sounds off key.
+- Tempo changes or speed-ups.
+- Obvious 2-bar repetition, and going back to the leitmotif when a section was already doing something new.
+- Steampunk sounds in Act I songs.
+
+When the owner reports a problem by time, find the exact bar and part (render it, measure it) before changing things, and change only that.
 
 ## The motifs (src/game/motifs.js, locked)
 
@@ -31,6 +56,9 @@ Motifs are stamped into a track with `motif: [{ id, bar, inst, minor?, oct?, alt
 Don't edit locked motifs. To add a new one, add a new frozen entry with a clear `about`, and say which act it belongs to.
 
 ## Worked examples (approved by the owner)
+
+- **Enterprise Scale (Overseer Battle)** (Act I boss, 128 bpm, A minor, 64 bars, about 2 minutes, `boss: "overseer"`): an alarm intro with the Muse theme on music box, then a "march" (straight heavy beat, no breakcore, growing every 4 bars) until the breakcore lands at 0:30. The Grove regroups with the leitmotif, then the two themes duel. No steampunk. Bass 0.2 and kick 0.55 after the owner found the low end overpowering; glitch sections use light ticks instead of repeated kick slices.
+- **Root Note Showdown** (Act I upbeat, 150 bpm, A major, 36 bars, `battle` sections): a rhythm-battle sing-off where the Muse and Mongo trade formant-chop lines, starting from a sung countdown. Part 2 (the rematch) changes groove every 4 bars with a scratch at each change, the trades get faster (2 bars, 1 bar, half a bar), and it ends in a duet and the riff finale. Boss and showcase songs run about 2 minutes; normal songs about 1.
 
 - **Last Prophecy (Oracle Battle)** (Act II final boss, 96 bpm, C minor, 48 bars, `boss: "oracle"`): Foundry for the Oracle, the Muse theme for the Muses. On v1 the owner asked for grittier instruments, so v2 added `grit` (distorted power-chord chugs, sheet metal, chains, crushed snares) and a `fuzz` lead. They also asked for steampunk whistles and factory work scattered throughout (`grit.factory`). They rejected the overdriven organ (`grindorgan`) and wanted tuned steam whistles (`whistle`) in its place. The Muses' bars stay clean, for contrast.
 
@@ -70,7 +98,9 @@ Don't edit locked motifs. To add a new one, add a new frozen entry with a clear 
 - [ ] Correct motif for the act; Act II industrial tracks use only Foundry, `minor: true`.
 - [ ] No phrase repeated lower or shifted into minor as a "variation".
 - [ ] Something changes at least every 4 bars; theme moves between voices.
-- [ ] Bass audible but under the lead; no vocals beyond formant chops and callouts.
+- [ ] Bass audible but under the lead; low end (bass + kick) measured against approved songs; no vocals beyond formant chops and callouts.
+- [ ] Doesn't open with breakcore; no sudden loud drum spots.
+- [ ] Act I has no steampunk; Act II has steam/factory texture.
 - [ ] Rendered with Download MP3 and listened to start to finish; no clipping, nothing off key.
 - [ ] Unique `name`; `?editor/<slug>` opens it.
 - [ ] `npm test` passes.

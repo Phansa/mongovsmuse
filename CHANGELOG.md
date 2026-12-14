@@ -2,6 +2,9 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.16.4
+- Iron Bloom (Last Light, Part II): a steady 80 bpm the whole way through, the same tempo as part one. The foundry breakcore now comes in at a heavier, slower pace.
+
 ## 1.16.3
 - Iron Bloom (Last Light, Part II): one steady tempo (160 bpm) the whole way through. The opening plays at half speed on that tempo, and the breakcore no longer speeds up.
 

@@ -130,21 +130,21 @@ export const DEFAULT_TRACKS = [
     mix: { kick: 0.8, snare: 0, hats: 0.6, bass: 0.8, chords: 1.2, lead: 1, vocals: 0, fx: 1 },
   },
   {
-    // Part two of "Last Light Over the Grove". One steady tempo (160) all the way through: it
-    // opens at half speed where part one ends (the cold tick, the heartbeat, a low minor pad),
-    // then about 12 seconds in a factory whistle breaks it into fast foundry breakcore ("smog"
-    // sections, cut up fresh every bar) that gets grittier as the smog spreads. No "Mongo vs
-    // Muse" leitmotif: it carries Act II's own "Foundry" theme on gear bells, calliope and organ.
-    name: "Iron Bloom (Last Light, Part II)", bpm: 160, vocals: false, act2: true, partTwo: true,
+    // Part two of "Last Light Over the Grove". One steady 80 bpm all the way through: it opens
+    // where part one ends (the cold tick, the heartbeat, a low minor pad), then about 12 seconds
+    // in a factory whistle breaks it into foundry breakcore ("smog" sections, cut up fresh every
+    // bar) that gets grittier as the smog spreads. No "Mongo vs Muse" leitmotif: it carries
+    // Act II's own "Foundry" theme on gear bells, calliope and organ.
+    name: "Iron Bloom (Last Light, Part II)", bpm: 80, vocals: false, act2: true, partTwo: true,
     roots: [48, 44, 39, 43], // Cm Ab Eb G: out of part one's C minor, pulling somewhere new
     shapes: [[0, 3, 7, 10], [0, 4, 7, 11], [0, 4, 7, 9], [0, 4, 7, 10]],
-    sections: ["foundry", "foundry", "smog", "smog"],
-    halfTime: true, // the opening plays at half speed (feels like part one's 80 bpm) on the same tempo
-    smogcore: { from: 8, sections: ["smog"] },
+    sections: ["foundry", "smog", "smog", "smog"],
+    smogcore: { from: 4, sections: ["smog"] }, // no bpm: the tempo never changes
     // in the game, each pass through the song moves the theme to a different voice (alt)
     motif: [
-      { id: "foundry", bar: 8, inst: "gearbell", minor: true, alt: ["gearbell", "organ", "calliope", "gearbell"] },
-      { id: "foundry", bar: 12, inst: "calliope", minor: true, alt: ["calliope", "gearbell", "organ", "brass"] },
+      { id: "foundry", bar: 4, inst: "gearbell", minor: true, alt: ["gearbell", "organ", "calliope", "gearbell"] },
+      { id: "foundry", bar: 8, inst: "calliope", minor: true, alt: ["calliope", "gearbell", "organ", "brass"] },
+      { id: "foundry", bar: 12, inst: "gearbell", minor: true, oct: 2, alt: ["gearbell", "calliope", "gearbell", "organ"] },
     ],
     breaks: ["k.....k.s.......", "k.k...k.s..k.s.g"],
     hook: Array(32).fill(-1),

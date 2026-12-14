@@ -2,6 +2,10 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.11.0
+- Magenta mode: fast forward now goes up to 3x, 4x and 5x (other modes stay at 2x; the music never speeds up).
+- Act II cutscenes now take place in the daytime, under a smoggy sky that gets worse each level (level 6 hazy blue, level 10 brown-grey murk).
+
 ## 1.10.0
 - The home screen and level map play "Mongo vs Muse (Home Screen)", a new bass-free arrangement of the main theme.
 - New Act II track "Iron Bloom (Last Light, Part II)": picks up where Last Light Over the Grove ends and always plays right after it.

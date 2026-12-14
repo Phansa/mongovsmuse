@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { drawLeafPlant, drawMuse, drawArchitect, drawPowerAura, mouthOpen } from "../game/sprites.js";
-import { CUTSCENES, NAMES, CUTSCENE_GRAY } from "../game/cutscenes.js";
+import { CUTSCENES, NAMES, CUTSCENE_GRAY, CUTSCENE_SKY } from "../game/cutscenes.js";
 
 const W = 960, H = 534, GROUND = 300;
 
@@ -27,16 +27,48 @@ function drawSmogStage(ctx, t, smog) {
   ctx.fillStyle = `rgba(80,74,66,${0.35 * smog})`; ctx.fillRect(0, 0, W, H);
 }
 
-function drawStage(ctx, t) {
-  const sky = ctx.createLinearGradient(0, 0, 0, H);
-  sky.addColorStop(0, "#1a1040"); sky.addColorStop(1, "#2b1b5c");
+// mix two #rrggbb colours: k = 0 gives a, 1 gives b
+const mixHex = (a, b, k) => "rgb(" + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k)).join(",") + ")";
+
+// Act II daytime: a sky that should be blue, choked by smog. haze 0 = clear day, 1 = brown-grey murk.
+function drawSmogSky(ctx, t, haze) {
+  const sky = ctx.createLinearGradient(0, 0, 0, GROUND);
+  sky.addColorStop(0, mixHex("#5aa8e6", "#6e6658", haze));
+  sky.addColorStop(1, mixHex("#bfe3f7", "#a39880", haze));
   ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
-  for (let i = 0; i < 40; i++) {
-    ctx.fillStyle = `rgba(255,255,255,${0.3 + 0.3 * Math.sin(t + i)})`;
-    ctx.fillRect((i * 173) % W, (i * 97) % 180, 2, 2);
+  // the sun, fading to a dull disc behind the smog
+  const sunA = 1 - haze * 0.75;
+  ctx.fillStyle = `rgba(255,${Math.round(240 - haze * 90)},${Math.round(170 - haze * 110)},${sunA})`;
+  ctx.shadowColor = "rgba(255,230,150,0.8)"; ctx.shadowBlur = 30 * (1 - haze);
+  ctx.beginPath(); ctx.arc(140, 70, 30, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+  // drifting smog banks, more and darker as it gets worse
+  const banks = 3 + Math.round(haze * 7);
+  for (let k = 0; k < banks; k++) {
+    const y = 30 + ((k * 53) % 200);
+    const x = ((k * 211 + t * (8 + k * 2)) % (W + 400)) - 200;
+    ctx.fillStyle = `rgba(${Math.round(120 - haze * 40)},${Math.round(112 - haze * 40)},${Math.round(100 - haze * 40)},${0.12 + haze * 0.3})`;
+    ctx.beginPath(); ctx.ellipse(x, y, 160 + k * 12, 26 + (k % 3) * 8, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x + 90, y - 12, 90, 22, 0, 0, Math.PI * 2); ctx.fill();
   }
-  // moon
-  ctx.fillStyle = "#fff6d6"; ctx.beginPath(); ctx.arc(140, 70, 26, 0, Math.PI * 2); ctx.fill();
+  // a low brown band sitting on the horizon
+  const band = ctx.createLinearGradient(0, GROUND - 120, 0, GROUND);
+  band.addColorStop(0, "rgba(110,95,70,0)"); band.addColorStop(1, `rgba(110,95,70,${0.25 + haze * 0.5})`);
+  ctx.fillStyle = band; ctx.fillRect(0, GROUND - 120, W, 120);
+}
+
+function drawStage(ctx, t, haze = null) {
+  if (haze !== null) drawSmogSky(ctx, t, haze);
+  else {
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, "#1a1040"); sky.addColorStop(1, "#2b1b5c");
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 40; i++) {
+      ctx.fillStyle = `rgba(255,255,255,${0.3 + 0.3 * Math.sin(t + i)})`;
+      ctx.fillRect((i * 173) % W, (i * 97) % 180, 2, 2);
+    }
+    // moon
+    ctx.fillStyle = "#fff6d6"; ctx.beginPath(); ctx.arc(140, 70, 26, 0, Math.PI * 2); ctx.fill();
+  }
   // the Muse Tower across the river
   ctx.fillStyle = "#3a2470";
   ctx.beginPath(); ctx.moveTo(850, GROUND - 10); ctx.lineTo(870, 40); ctx.lineTo(900, 20); ctx.lineTo(930, 40); ctx.lineTo(950, GROUND - 10); ctx.fill();
@@ -128,7 +160,7 @@ export default function Cutscene({ id, onDone }) {
       const ctx = ref.current?.getContext("2d");
       if (ctx) {
         const t = ms / 1000;
-        drawStage(ctx, t);
+        drawStage(ctx, t, CUTSCENE_SKY[id] ?? null);
         smog.current += (smogTarget.current - smog.current) * 0.02;
         drawSmogStage(ctx, t, smog.current);
         const b = beatRef.current;

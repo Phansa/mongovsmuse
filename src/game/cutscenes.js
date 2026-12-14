@@ -16,6 +16,15 @@ export const CUTSCENE_GRAY = {
   oracle: 1, oracleEnd: 1, // level 10 (planned)
 };
 
+// Act II cutscenes are set in the daytime, under a sky the smog chokes a little more
+// each level: 0 = clear blue, 1 = brown-grey murk with the sun barely showing.
+// A new Act II scene adds its id here.
+export const CUTSCENE_SKY = {
+  smog: 0.2, // level 6
+  river: 0.4, lockin: 0.6, serverfarm: 0.8, // levels 7-9
+  oracle: 1, oracleEnd: 1, // level 10
+};
+
 export const CUTSCENES = {
   prologue: [
     { who: "narrator", text: "The Grove of Mongo: a happy garden of documents, where every schema is free to grow.",

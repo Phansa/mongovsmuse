@@ -81,8 +81,10 @@ export const DEFAULT_TRACKS = [
     // choir). Bars 5-8: the band arrives (snare-forward chopped breaks, a bouncy bass, stabs), the
     // song's theme on steel pan, then its sung synth-voice hook. Bars 9-12: a bridge with new harmony
     // (Bm G D A): half-time drums, a climbing marimba, a flute melody, an "ah" choir and rising bells.
-    // Bars 13-16: the full grove, the theme on brass and bells over bouncing vocal chops, then a
-    // closing phrase on harp, bell and voice that lands on the fifth. Drums and bass are cut up fresh
+    // Bars 13-16: the way home. The voice sings the theme while the dawn's kalimba, hum and birds
+    // return over the band; bar 15 eases to half time, bar 16 is almost the dawn again, and the
+    // closing phrase (harp, bell, voice) lands on the fifth so it flows into bar 1. Drums and bass
+    // are cut up fresh
     // every bar, and in the game each pass hands the melodies to other voices. Vocals are synth
     // formant chops only.
     name: "First Light in the Grove", bpm: 120, vocals: false,
@@ -99,9 +101,9 @@ export const DEFAULT_TRACKS = [
     // new in-key melodies (semitones above D, an octave up): the pan's answer, the bridge's flute, the closing phrase
     lines: [
       // its own theme (not the main leitmotif): a syncopated call that leaps to the sixth and floats down,
-      // first on steel pan in bars 5-6, then on brass and bells over the full grove in bars 13-14
+      // first on steel pan in bars 5-6, then sung (voice over pan) in bars 13-14
       { bar: 4, inst: "pan", alt: ["pan", "flute", "lead", "pan"], notes: THEME },
-      { bar: 12, inst: ["brass", "bell"], notes: THEME },
+      { bar: 12, inst: ["voice", "pan"], notes: THEME.map((n, k) => [...n, ["oh", "ee", "ah", "oh", "ee", "ah", "oh", "ee", "oh", "ah", "ee"][k]]) },
       // the song's signature: a sung synth-voice hook (formant chops, no real voices) over a quiet pan
       { bar: 6, inst: ["voice", "pan"], alt: [["voice", "pan"], ["voice", "flute"], ["voice", "pan"], ["voice", "lead"]],
         notes: [[0, 16, 2, "oh"], [2, 14, 2, "ee"], [4, 16, 2, "oh"], [6, 19, 4, "ah"], [10, 16, 2, "oh"], [12, 14, 2, "ee"], [14, 11, 2, "ah"],

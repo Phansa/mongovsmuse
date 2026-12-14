@@ -2,6 +2,9 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.24.3
+- First Light in the Grove: bars 13-16 reworked. The voice sings the theme, the opening's kalimba, hum and birdsong return over the band, and the last two bars ease back into the dawn so the song flows into its start. Birds call through the band sections too.
+
 ## 1.24.2
 - First Light in the Grove: now has a theme of its own instead of quoting the Mongo vs Muse leitmotif (owner's ask), plus synth vocals (formant chops, no real voices): a hummed choir at dawn, a sung hook in bars 7-8, an "ah" choir in the bridge, bouncing chops in the finale. New "voice" instrument for written lines.
 

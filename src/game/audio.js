@@ -1100,10 +1100,17 @@ function sunriseStep(T, i, t, STEP) {
   }
 
   const bridge = blk === 2 && !surge;
+  // the last two bars come home: bar 15 eases to half time, bar 16 is nearly the dawn again
+  const easing = lb === 14 && !surge, home = lb === 15 && !surge;
   if (s === 0 && (lb === 4 || lb === 8 || lb === 12)) noise(P.fx, t, 0.7, { vol: 0.18, freq: 7000, q: 0.4 }); // crash
 
   // ---- drums ----
-  if (bridge && !(lb === 10 && s >= 8) && lb !== 11) {
+  if (home) {
+    // the dawn's own percussion: soft kick, finger snaps, shaker
+    if (s === 0 || s === 10) tone(P.kick, 110, t, 0.18, { type: "sine", vol: 0.45, slideTo: 45 });
+    if (s === 4 || s === 12) noise(P.snare, t, 0.07, { vol: 0.14, freq: 2200, q: 1.2 });
+    noise(P.hats, t, 0.03, { vol: s % 4 === 2 ? 0.045 : 0.022, freq: 7500, q: 3 });
+  } else if (easing || (bridge && !(lb === 10 && s >= 8) && lb !== 11)) {
     // half time: big backbeat, ghost snares rattling around it
     if (s === 0 || s === 6 || (s === 11 && R(31) < 0.5)) kick(t, 0.85);
     if (s === 8) snare(t, 0.6, 0.92);
@@ -1117,9 +1124,6 @@ function sunriseStep(T, i, t, STEP) {
   } else if (lb === 7 && s >= 8) {
     // the band drops out for a beat, then a tom fill brings it back
     if (s >= 12) { tone(P.snare, [240, 200, 165, 135][s - 12], t, 0.16, { type: "triangle", vol: 0.32, slideTo: [240, 200, 165, 135][s - 12] * 0.6 }); snare(t, 0.12 + (s - 12) * 0.05, 1.2); }
-  } else if (lb === 15 && s >= 12) {
-    // stutter cut into the top: 32nd snares falling in pitch
-    snare(t, 0.4, 1.4 - (s - 12) * 0.12); snare(t + STEP / 2, 0.28, 1.34 - (s - 12) * 0.12);
   } else {
     const wild = blk === 3 || surge ? 1 : 0.6;
     const second = s >= 8 && R(21) < 0.5 ? SUN_HALVES[Math.floor(R(22) * SUN_HALVES.length)] : null;
@@ -1139,11 +1143,13 @@ function sunriseStep(T, i, t, STEP) {
 
   // ---- bass: strong, never a wall ----
   const choke = lb === 7 && s >= 8 && s < 12;
-  if (bridge) {
+  if (home) {
+    if (s === 0) tone(P.bass, midi(root - 12), t, STEP * 15, { type: "sine", vol: 0.3, attack: STEP * 2 });
+  } else if (bridge || easing) {
     const BR = [0, null, null, null, null, null, 0, null, 7, null, null, null, 12, null, 7, null];
     const v = BR[s];
     if (v !== null) { let len = 1; while (s + len < 16 && BR[s + len] === null) len++; bounceBass(midi(root - 12 + v), t, STEP * len * 0.92, 0.9); }
-  } else if (!choke && !(lb === 15 && s >= 12)) {
+  } else if (!choke) {
     const pick = R(41);
     const line = pick < 0.4 && T.bass ? T.bass.slice((barNo % 2) * 16, (barNo % 2) * 16 + 16) : SUN_BASS[Math.floor(pick * 7) % SUN_BASS.length];
     const v = line[s];
@@ -1151,7 +1157,7 @@ function sunriseStep(T, i, t, STEP) {
   }
 
   // ---- chords ----
-  if (!bridge && !choke) {
+  if (!bridge && !choke && !easing && !home) {
     const stab = blk === 3 ? s % 4 === 0 || s === 14 : s === 0 || s === 3 || s === 6 || s === 10;
     if (stab) supersaw(root, tri, t, STEP * (blk === 3 ? 2.5 : 1.3), 0.018);
   }
@@ -1172,14 +1178,17 @@ function sunriseStep(T, i, t, STEP) {
     if (lb >= 10 && s >= 8) motifNote("bell", midi(root + 12 + tri[(s - 8) % 3] + 12 * Math.floor((s - 8) / 3)), t, STEP * 1.5);
   }
 
-  // full grove: vocal chops bounce on the offbeats under the brass theme
-  if (blk === 3 && lb <= 13 && !(lb === 13 && s >= 14)) {
-    const CH = [-1, -1, 2, -1, -1, -1, 1, -1, -1, -1, 2, -1, 0, -1, 2, 2];
-    const k = CH[s];
-    if (k >= 0) vox(midi(root + 24 + tri[k]), t, STEP * (s === 15 ? 0.5 : 1), ["oh", "ah", "ee", "ah"][(s + lb) % 4], 0.07);
+  // ---- full grove: the start of the song comes back over the band (kalimba, hummed choir, birds) ----
+  if (blk === 3) {
+    if (s % 2 === 0 && rnd(i, 3) > 0.12) {
+      const ORDER = [0, 2, 1, 3, 2, 1, 3, 2];
+      kalimba(midi(root + 24 + shape[ORDER[s / 2]] + (s >= 8 && lb % 2 === 0 ? 12 : 0)), t, home ? 0.055 : 0.07);
+    }
+    if (s === 0) choir(root, tri, t, STEP * 16, "oo", 0.03);
+    if (s === 5 || s === 13) birdsong(i, t, home || easing ? 0.5 : 0.35);
   }
-  // the last beat of the song rings out before dawn comes round again
-  if (lb === 15 && s === 12) { motifNote("bell", midi(T.roots[0] + 12), t, STEP * 8); noise(P.fx, t, STEP * 6, { vol: 0.1, freq: 6000, q: 0.5, sweepTo: 800 }); }
+  // birds never quite leave: a call now and then over the band too
+  if (blk === 1 && s === 13) birdsong(i, t, 0.3);
 }
 
 function startMusic() {

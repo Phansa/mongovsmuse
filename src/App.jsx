@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { BOSS_ABILITIES, createState, musesLeft, update, cellAt, plant, recall, cooldownLeft, endlessWaveStart, ENDLESS_WAVE_LEN, startTutorial, endTutorial, startDemos, endDemos } from "./game/engine.js";
+import { BOSS_ABILITIES, createState, musesLeft, update, cellAt, plant, recall, cooldownLeft, endlessWaveStart, ENDLESS_WAVE_LEN, startTutorial, endTutorial, startDemos, endDemos, rootAccess, rootAccessLeft } from "./game/engine.js";
 import { TUTORIAL, markTutorialSeen } from "./game/tutorial.js";
 import { DEMOS } from "./game/demos.js";
 import { clientToBoard } from "./game/geometry.js";
@@ -32,6 +32,7 @@ function snapshot(st) {
     surgeIn: Math.max(0, Math.ceil(st.checkpoint.t - st.time)),
     track: trackName(),
     plants: st.plants, label: st.label,
+    rootAccess: rootAccessLeft(st), timeStop: !!st.timeStop,
     tutorial: st.tutorial && st.tutorial.step !== "over" ? st.tutorial.step : null,
     bossCast: st.bossCast && st.time < st.bossCast.until ? { id: st.bossCast.id, warn: st.time < st.bossCast.castAt } : null,
     demo: st.demo ? { id: st.demo.id, n: st.demo.i + 1, of: st.demo.list.length } : null,
@@ -60,6 +61,7 @@ export default function App() {
     if (typeof document !== "undefined") document.activeElement?.blur?.();
   };
   const startTimer = useRef(null);
+  const rootKey = useRef(null);
   const touch = useRef(typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches).current;
   const [mode, setMode] = useState("classic"); // classic | campaign
   const [choice, setChoice] = useState(0); // title screen: 0 campaign, 1 quick battle, 2 Atlas Infinite, 3 Magenta
@@ -133,6 +135,12 @@ export default function App() {
     g.style.opacity = b && cellAt(b.x, b.y) ? "0" : "0.9";
   };
 
+  const triggerRootAccess = () => {
+    if (introRef.current || paused) return;
+    unlock();
+    if (rootAccess(stateRef.current)) { say("mongo", ["sudo rm -rf /muses", "Root access granted!", "Permission level: GOD MODE."], { hold: 4 }); onTick(); }
+  };
+  rootKey.current = triggerRootAccess;
   const onPick = (e, key) => {
     if (e.button === 2) return;
     if (stateRef.current.gardener) { e.preventDefault(); return; } // Magenta: the gardener plants
@@ -363,6 +371,7 @@ export default function App() {
         const key = Object.keys(PLANTS).filter((k) => stateRef.current.plants.includes(k))[e.key - 1];
         if (key) setSelected(key);
       }
+      else if (e.key === "r" || e.key === "R") rootKey.current?.();
       else if (e.key === "Escape") { if (stateRef.current.demo) { endDemos(stateRef.current); onTick(); } setSelected(null); }
       else if (e.key === "p" || e.key === " ") { e.preventDefault(); setPaused((p) => !p); }
     };
@@ -385,7 +394,7 @@ export default function App() {
       <div className="stage">
       <SideCharacter who="mongo" quote="MongoDB is web scale" line={lines.mongo} />
       <div className="game">
-        <Hud snap={snap} selected={selected} onPick={onPick} highlight={intro ? null : snap.demo ? DEMOS[snap.demo.id].card : snap.tutorial ? TUTORIAL[snap.tutorial].card : null} />
+        <Hud snap={snap} selected={selected} onPick={onPick} onRootAccess={triggerRootAccess} highlight={intro ? null : snap.demo ? DEMOS[snap.demo.id].card : snap.tutorial ? TUTORIAL[snap.tutorial].card : null} />
         <div className={`board-wrap${snap.phase === "surge" && snap.status === "playing" ? " surging" : ""}`}>
           <GameCanvas
             stateRef={stateRef}
@@ -400,12 +409,12 @@ export default function App() {
             beforeStep={gardenerStep}
             handsOff={mode === "magenta"}
           />
-          {snap.status === "playing" && snap.bossCast && (
+          {snap.status === "playing" && !snap.timeStop && snap.bossCast && (
             <div className={`banner boss${snap.bossCast.warn ? " warn" : ""}`}>
               {snap.bossCast.warn ? "⚠ " : "💥 "}{BOSS_ABILITIES[snap.bossCast.id].name}! <small>{BOSS_ABILITIES[snap.bossCast.id].info}</small>
             </div>
           )}
-          {snap.status === "playing" && !snap.bossCast && (snap.phase === "warning" || snap.phase === "surge") && (
+          {snap.status === "playing" && !snap.timeStop && !snap.bossCast && (snap.phase === "warning" || snap.phase === "surge") && (
             <div className={`banner ${snap.phase}`}>
               {snap.phase === "warning" ? `Checkpoint! A huge wave of Muses arrives in ${snap.surgeIn}…` : "MUSE SURGE!"}
             </div>
@@ -526,7 +535,7 @@ export default function App() {
       <SideCharacter who="muse" quote="Muse is enterprise scale" line={lines.muse} />
       </div>
       <canvas ref={ghostRef} className="ghost" width={80} height={88} />
-      <footer>{!touch && <span className="keys">Keys: 1 to 8 pick plants, arrows pick a mode or level, Esc cancels, Space starts and pauses, M mutes, N skips the song, F toggles 2x speed. Right-click or Recall removes a plant for half its dew back. · </span>}<a href="?editor" style={{ color: "#8fffe6" }}>🎛 Song editor</a> · <a href="https://github.com/Phansa/mongovsmuse/issues/new" target="_blank" rel="noreferrer" style={{ color: "#8fffe6" }}>🐞 Report a bug</a></footer>
+      <footer>{!touch && <span className="keys">Keys: 1 to 8 pick plants, arrows pick a mode or level, Esc cancels, R uses Root Access, Space starts and pauses, M mutes, N skips the song, F toggles 2x speed. Right-click or Recall removes a plant for half its dew back. · </span>}<a href="?editor" style={{ color: "#8fffe6" }}>🎛 Song editor</a> · <a href="https://github.com/Phansa/mongovsmuse/issues/new" target="_blank" rel="noreferrer" style={{ color: "#8fffe6" }}>🐞 Report a bug</a></footer>
     </main>
   );
 }

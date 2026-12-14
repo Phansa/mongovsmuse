@@ -1,7 +1,8 @@
 import { PLANTS } from "../game/config.js";
 import PlantCard from "./PlantCard.jsx";
 
-export default function Hud({ snap, selected, onPick, highlight }) {
+export default function Hud({ snap, selected, onPick, highlight, onRootAccess }) {
+  const ra = snap.rootAccess; // -1 used, 0 ready, >0 seconds to charge
   return (
     <div className="hud">
       <div className="dew" aria-label="Dew">
@@ -25,6 +26,12 @@ export default function Hud({ snap, selected, onPick, highlight }) {
       <button className={`card recall${selected === "recall" ? " selected" : ""}${highlight === "recall" ? " teach" : ""}`} onPointerDown={(e) => onPick(e, "recall")}>
         <span className="recall-icon">↩</span>
         <span className="name">Recall</span>
+      </button>
+      <button className={`card root-access${ra === 0 ? " ready" : ""}${ra < 0 ? " used" : ""}`} disabled={ra !== 0 || snap.status !== "playing"}
+        onClick={onRootAccess} title="Root Access (R): once per level, time stops and every Muse gets poked">
+        <span className="ra-icon">☝</span>
+        <span className="name">Root Access</span>
+        <span className="ra-state">{ra < 0 ? "used" : ra > 0 ? `${Math.ceil(ra)}s` : "READY!"}</span>
       </button>
       </div>
       <div className="wave">

@@ -558,6 +558,16 @@ const SFX = {
     tone(sfxBus, 70, t, 1.2, { type: "sawtooth", vol: 0.35, slideTo: 35, cutoff: 600 });
     noise(sfxBus, t, 1, { vol: 0.4, freq: 300, q: 0.5 });
   },
+  rootAccess(t) {
+    tone(sfxBus, midi(60), t, 0.7, { type: "sawtooth", vol: 0.18, slideTo: midi(84) });
+    for (let i = 0; i < 4; i++) tone(sfxBus, midi(84 + i * 3), t + 0.5 + i * 0.05, 0.6, { type: "triangle", vol: 0.16 });
+    noise(sfxBus, t, 0.6, { vol: 0.25, freq: 200, q: 0.7, sweepTo: 6000 });
+  },
+  poke(t) { tone(sfxBus, 260, t, 0.06, { type: "square", vol: 0.22, slideTo: 90 }); noise(sfxBus, t, 0.05, { vol: 0.35, freq: 1800, q: 1 }); },
+  timeResume(t) {
+    noise(sfxBus, t, 0.5, { vol: 0.45, freq: 6000, q: 0.5, sweepTo: 300 });
+    tone(sfxBus, 110, t + 0.05, 0.7, { type: "sawtooth", vol: 0.35, slideTo: 35, cutoff: 900 });
+  },
   bossWarn(t) { for (let i = 0; i < 3; i++) tone(sfxBus, midi(i % 2 ? 66 : 70), t + i * 0.16, 0.14, { type: "square", vol: 0.12 }); },
   bossCast(t) { tone(sfxBus, midi(50), t, 0.5, { type: "sawtooth", vol: 0.2, slideTo: midi(38) }); noise(sfxBus, t, 0.3, { vol: 0.25, freq: 400, q: 1 }); },
   calm(t) { tone(sfxBus, midi(76), t, 0.4, { type: "triangle", vol: 0.2, slideTo: midi(81) }); },

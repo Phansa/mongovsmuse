@@ -6,7 +6,7 @@ import { cellAt, cellCenter, canPlant } from "./engine.js";
 import {
   roundRect, drawLeafPlant, drawBraceSprout, drawTwinBrace, drawReplicaRoot, drawIndexIvy, drawShardShrub, drawDropBloom, drawTTLThistle, drawMuse, drawDrop, drawDoc, drawRollback,
 } from "./sprites.js";
-import { SHOT_COLORS } from "./engine.js";
+import { SHOT_COLORS, ROOT_ACCESS_DUR } from "./engine.js";
 
 const stars = Array.from({ length: 60 }, () => ({
   x: Math.random() * CANVAS_W, y: Math.random() * CANVAS_H, s: Math.random() * 1.6 + 0.3,
@@ -92,6 +92,114 @@ function drawPreview(ctx, st, ui) {
 }
 
 export function render(ctx, st, ui) {
+  const ts = st.timeStop;
+  if (!ts) {
+    renderScene(ctx, st, ui);
+    const fl = st.pops.find((p) => p.kind === "flash");
+    if (fl) { ctx.fillStyle = `rgba(255,255,255,${fl.life * 1.6})`; ctx.fillRect(0, 0, CANVAS_W, CANVAS_H); }
+    return;
+  }
+  // Root Access: the world goes grey and still while the platinum finger works
+  const grey = Math.min(1, ts.t / 0.35);
+  renderScene(ctx, st, ui);
+  // desaturate what's already drawn (a blend fill is much cheaper than a canvas filter)
+  ctx.save();
+  ctx.globalCompositeOperation = "saturation";
+  ctx.fillStyle = `rgba(128,128,128,${grey})`; ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+  ctx.globalCompositeOperation = "source-over";
+  ctx.fillStyle = `rgba(10,14,30,${0.3 * grey})`; ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+  ctx.restore();
+  drawRootAccess(ctx, st, ts);
+}
+
+// A giant glowing platinum finger, pointing down; (x, y) is the fingertip.
+function drawFinger(ctx, x, y, s = 1, alpha = 1) {
+  ctx.save();
+  ctx.translate(x, y); ctx.scale(s, s); ctx.globalAlpha = alpha;
+  ctx.shadowColor = "#d8f3ff"; ctx.shadowBlur = 24;
+  const g = ctx.createLinearGradient(-26, 0, 26, 0);
+  g.addColorStop(0, "#8fa3b8"); g.addColorStop(0.35, "#f4fbff"); g.addColorStop(0.6, "#cfdbe6"); g.addColorStop(1, "#7d8fa3");
+  ctx.fillStyle = g; ctx.strokeStyle = "#5c6b7d"; ctx.lineWidth = 2.5;
+  // the hand above, then the long index finger
+  ctx.beginPath(); ctx.roundRect(-46, -230, 92, 90, 26); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.roundRect(-24, -160, 48, 160, 24); ctx.fill(); ctx.stroke();
+  ctx.shadowBlur = 0;
+  // knuckle creases and the nail
+  ctx.strokeStyle = "rgba(90,105,125,.7)"; ctx.lineWidth = 2;
+  for (const ky of [-112, -62]) { ctx.beginPath(); ctx.moveTo(-14, ky); ctx.quadraticCurveTo(0, ky + 6, 14, ky); ctx.stroke(); }
+  ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.strokeStyle = "rgba(120,140,160,.8)";
+  ctx.beginPath(); ctx.roundRect(-13, -34, 26, 28, 10); ctx.fill(); ctx.stroke();
+  // a glint
+  ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.beginPath(); ctx.ellipse(-9, -130, 4, 18, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function drawRootAccess(ctx, st, ts) {
+  const t = ts.t, END = ROOT_ACCESS_DUR;
+  const cx = CANVAS_W / 2, cy = CANVAS_H / 2;
+  // speed lines bursting from the middle
+  if (t > 0.5 && t < END - 0.4) {
+    ctx.save(); ctx.translate(cx, cy);
+    ctx.strokeStyle = "rgba(230,245,255,.55)";
+    for (let i = 0; i < 40; i++) {
+      const a = i * 2.39996 + Math.floor(t * 30) * 0.7;
+      const r0 = 120 + ((i * 53 + Math.floor(t * 30) * 37) % 200);
+      ctx.lineWidth = 1 + (i % 3);
+      ctx.beginPath(); ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); ctx.lineTo(Math.cos(a) * (r0 + 220), Math.sin(a) * (r0 + 220)); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  // the flurry: the finger jabs at each Muse in turn, with after-images
+  const live = ts.targets.filter((m) => t >= m.pokeAt - 0.12 && t < m.pokeAt + 0.18);
+  if (t < 0.7) {
+    // descends from the sky
+    const k = Math.min(1, t / 0.6);
+    const ease = 1 - Math.pow(1 - k, 3);
+    drawFinger(ctx, cx, -80 + ease * (cy - 10), 1.2);
+  } else if (t < END - 0.5) {
+    const targets = live.length ? live : [{ x: cx + Math.sin(t * 40) * 160, y: cy + Math.cos(t * 33) * 90, pokeAt: Math.floor(t * 12) / 12 + 0.04 }];
+    for (const m of targets) {
+      const d = t - m.pokeAt; // <0 winding up, >0 retracting
+      const lift = Math.abs(d) * 220;
+      for (let g = 3; g >= 1; g--) drawFinger(ctx, m.x + g * 12 * Math.sign(d || 1), m.y - 28 - lift - g * 26, 0.8, 0.14 * (4 - g));
+      drawFinger(ctx, m.x, m.y - 28 - lift, 0.8);
+    }
+  } else {
+    // pulls back up as time is about to resume
+    const k = (t - (END - 0.5)) / 0.5;
+    drawFinger(ctx, cx, cy - 10 - k * k * 600, 1.2);
+  }
+  // impact stars
+  for (const p of st.pops) {
+    if (p.kind !== "impact") continue;
+    const k = 1 - p.life / 0.45;
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.seed);
+    ctx.fillStyle = `rgba(255,248,200,${1 - k})`; ctx.strokeStyle = `rgba(255,140,60,${1 - k})`; ctx.lineWidth = 3;
+    const R = 18 + k * 34, r = R * 0.42;
+    ctx.beginPath();
+    for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; const rr = i % 2 ? r : R; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+  // big title and poke counter
+  const ta = Math.min(1, t / 0.25) * (t > END - 0.3 ? Math.max(0, (END - t) / 0.3) : 1);
+  ctx.save(); ctx.globalAlpha = ta; ctx.textAlign = "center";
+  ctx.font = "900 64px Trebuchet MS"; ctx.lineWidth = 8; ctx.strokeStyle = "#1a1030";
+  const wob = t < 0.6 ? (0.6 - t) * 20 * Math.sin(t * 60) : 0;
+  ctx.strokeText("ROOT ACCESS!", cx + wob, 96); ctx.fillStyle = "#eef8ff"; ctx.shadowColor = "#9fe8ff"; ctx.shadowBlur = 18;
+  ctx.fillText("ROOT ACCESS!", cx + wob, 96);
+  ctx.shadowBlur = 0;
+  if (ts.pokes > 0) {
+    ctx.font = "900 34px Trebuchet MS"; ctx.fillStyle = "#ffe27a"; ctx.strokeStyle = "#3a2000"; ctx.lineWidth = 5;
+    const txt = `sudo poke ×${ts.pokes}`;
+    ctx.strokeText(txt, cx, 140); ctx.fillText(txt, cx, 140);
+  }
+  ctx.font = "bold 16px Trebuchet MS"; ctx.fillStyle = "rgba(230,240,255,.85)";
+  ctx.fillText("time.stop()", cx, CANVAS_H - 14);
+  ctx.restore();
+}
+
+function renderScene(ctx, st, ui) {
   drawBackground(ctx, st);
   drawPreview(ctx, st, ui);
   // plants and muses row by row so overlaps look right

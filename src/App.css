@@ -402,3 +402,14 @@ button.on { border-color: #8be05a; background: #24502f; }
 .mg-order input { flex: 1; min-width: 0; padding: 7px 10px; border-radius: 8px; border: 1px solid #ff9fe8; background: rgba(10, 4, 20, .8); color: #fff; font-size: 14px; }
 .mg-log { margin-top: 6px; font-size: 13px; line-height: 1.4; color: #f6dcff; min-height: 2.8em; }
 @media (max-width: 760px) { .magenta-panel { margin: 6px 4px 0; } .mg-order input { font-size: 16px; } }
+
+/* Root Access power-up */
+.root-access { flex-direction: column; justify-content: center; padding: 4px 12px; min-width: 84px; opacity: .55; }
+.root-access .ra-icon { font-size: 24px; line-height: 1; filter: grayscale(1); }
+.root-access .ra-state { font-size: 11px; color: #cfe8ff; }
+.root-access.ready { opacity: 1; border-color: #dff6ff; box-shadow: 0 0 16px #9fe8ffaa, inset 0 0 12px #9fe8ff55; animation: raPulse 1s ease-in-out infinite alternate; cursor: pointer; }
+.root-access.ready .ra-icon { filter: none; }
+.root-access.ready .ra-state { color: #fff47a; font-weight: bold; }
+.root-access.used { opacity: .35; }
+@keyframes raPulse { from { box-shadow: 0 0 8px #9fe8ff88; } to { box-shadow: 0 0 22px #e6f9ff, inset 0 0 14px #9fe8ff66; } }
+@media (max-width: 760px), (max-height: 520px) { .root-access { min-width: 0; padding: 3px 4px; } .root-access .name { font-size: 10px; } .root-access .ra-icon { font-size: 18px; } }

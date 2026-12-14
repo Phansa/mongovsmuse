@@ -138,6 +138,50 @@ function detonate(st, p) {
     text: def.bomb === "row" ? "TTL expired!" : "db.dropDatabase()" });
 }
 
+// ---- Root Access: once per level, time stops and a giant platinum finger pokes every Muse ----
+export const ROOT_ACCESS_READY = 40; // seconds of play before it charges up
+export const ROOT_ACCESS_DUR = 3.6;
+export function rootAccessLeft(st) {
+  if (st.rootAccessUsed) return -1;
+  return Math.max(0, ROOT_ACCESS_READY - st.time);
+}
+export function rootAccess(st) {
+  if (st.status !== "playing" || st.timeStop || st.demo || rootAccessLeft(st) !== 0) return false;
+  st.rootAccessUsed = true;
+  const targets = st.muses.filter((m) => !m.ghost).sort((a, b) => a.x - b.x);
+  // each target gets poked at its own moment during the flurry
+  const n = Math.max(1, targets.length);
+  targets.forEach((m, i) => { m.pokeAt = 0.7 + (i / n) * 2.0; });
+  st.timeStop = { t: 0, targets, pokes: 0 };
+  st.events.push("rootAccess");
+  return true;
+}
+function timeStopTick(st, dt) {
+  const ts = st.timeStop;
+  ts.t += dt;
+  for (const m of ts.targets) {
+    if (!m.poked && ts.t >= m.pokeAt) {
+      m.poked = true; m.flash = 0.15; ts.pokes++;
+      st.events.push("poke");
+      st.pops.push({ kind: "impact", x: m.x, y: m.y - 20, life: 0.45, seed: Math.random() * 6 });
+    }
+  }
+  for (const p of st.pops) if (p.kind === "impact") p.life -= dt;
+  st.pops = st.pops.filter((p) => p.kind !== "impact" || p.life > 0);
+  if (ts.t < ROOT_ACCESS_DUR) return;
+  // time resumes: every poked Muse is erased at once, the boss just takes 1 damage
+  st.timeStop = null;
+  st.events.push("timeResume");
+  st.pops.push({ kind: "flash", life: 0.5 });
+  for (const m of ts.targets) {
+    if (!st.muses.includes(m)) continue;
+    if (MUSES[m.type].boss) {
+      m.hp -= 1; m.flash = 0.3;
+      st.pops.push({ kind: "text", x: m.x, y: m.y - 120, text: "…1", life: 2.4, big: true, color: "230,230,255" });
+    } else { m.hp = 0; m.erased = true; }
+  }
+}
+
 // ---- Overseer boss abilities: telegraphed for a moment, then cast, on a cooldown ----
 export const BOSS_ABILITIES = {
   freeze: { name: "Budget Freeze", line: "Budget freeze! No more dew for you.", info: "Mongo Leafs make no dew for a few seconds" },
@@ -340,6 +384,8 @@ export function update(st, dt) {
   if (st.status !== "playing") return;
   // a new-plant demo plays on its own board while the real level waits
   if (st.demo) { demoTick(st, dt); return; }
+  // Root Access stops time: nothing moves until the flurry is over
+  if (st.timeStop) { timeStopTick(st, dt); return; }
   st.time += dt;
 
   // checkpoint
@@ -504,7 +550,7 @@ export function update(st, dt) {
       st.events.push("poof");
       st.stats.musesDropped++;
       st.pops.push({ kind: "poof", x: m.x, y: m.y, life: 0.5 });
-      const into = MUSES[m.type].splitsInto;
+      const into = !m.erased && MUSES[m.type].splitsInto; // erased by Root Access: no split
       if (into) {
         // a merger splits into three weak splinters: its own lane and both neighbours
         for (const d of [-1, 0, 1]) {

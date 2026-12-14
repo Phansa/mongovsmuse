@@ -54,7 +54,7 @@ export const CUTSCENES = {
   boss: [
     { who: "overseer", text: "I built this Grove. Now it scales with ME.",
       set: { mongo: { x: 250, show: true }, architect: { x: 700, show: true, form: "overseer" } } },
-    { who: "mongo", text: "We're web scale. We were always web scale." },
+    { who: "mongo", text: "We're web scale. We were ALWAYS web scale." },
     { who: "overseer", text: "Then let's see you handle Enterprise Scale. I'll be onboarding recruits the whole time." },
     { who: "mongo", text: "We'll need extra firepower to face him. Drop Bloom! TTL Thistle! You're standing by?" },
     { who: "narrator", text: "Drop Bloom wipes a 3×3 area and TTL Thistle expires a whole row. Save them for the Overseer!" },

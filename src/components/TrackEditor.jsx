@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { DEFAULT_TRACKS, saveTrack, resetTrack, blankTrack, isDefaultTrack } from "../game/tracks.js";
-import { editorPlay, editorStop, editorUpdate, editorSetLoop, audition, playheadStep, trackList, PARTS, speak, auditionMotif, getVolumes, setMusicVolume } from "../game/audio.js";
+import { editorPlay, editorStop, editorUpdate, editorSetLoop, audition, playheadStep, trackList, PARTS, speak, auditionMotif, getVolumes, setMusicVolume, captureStart, captureStop, editorPlayOnce } from "../game/audio.js";
 import { MOTIFS, MOTIF_INSTRUMENTS } from "../game/motifs.js";
 import "./TrackEditor.css";
 
@@ -218,6 +218,43 @@ export default function TrackEditor() {
   const play = () => { editorPlay(track); setPlaying(true); };
   const stop = () => { editorStop(); setPlaying(false); };
   const flash = (m) => { setMsg(m); setTimeout(() => setMsg(""), 2500); };
+  // ⬇ Download as MP3: play the song once through (all 16 bars, with your edits) while
+  // recording it, then encode it to MP3 in the browser and save it under the song's name.
+  const [rendering, setRendering] = useState(null); // seconds recorded so far, while recording
+  const downloadMp3 = async () => {
+    if (rendering !== null) return;
+    editorStop(); setPlaying(false);
+    editorPlayOnce(track);
+    if (!captureStart()) { editorStop(); flash("Sound isn't available in this browser"); return; }
+    setPlaying(true); setRendering(0);
+    const t0 = performance.now();
+    await new Promise((done) => {
+      const tick = setInterval(() => {
+        setRendering(Math.round((performance.now() - t0) / 1000));
+        if (playheadStep() >= 16 * 16) { clearInterval(tick); setTimeout(done, 1500); } // + a moment for the last notes to ring out
+      }, 200);
+    });
+    const pcm = captureStop();
+    editorStop(); setPlaying(false); setRendering(null);
+    loop && editorSetLoop([loop.a, loop.b]);
+    setMsg("Encoding MP3…");
+    const { Mp3Encoder } = await import("@breezystack/lamejs"); // loaded only when needed
+    const enc = new Mp3Encoder(2, pcm.rate, 192);
+    const toI16 = (f) => { const o = new Int16Array(f.length); for (let k = 0; k < f.length; k++) { const v = Math.max(-1, Math.min(1, f[k])); o[k] = v < 0 ? v * 0x8000 : v * 0x7fff; } return o; };
+    const l16 = toI16(pcm.left), r16 = toI16(pcm.right), parts = [];
+    for (let k = 0; k < l16.length; k += 1152 * 20) {
+      const b = enc.encodeBuffer(l16.subarray(k, k + 1152 * 20), r16.subarray(k, k + 1152 * 20));
+      if (b.length) parts.push(b);
+      if (k % (1152 * 400) === 0) await new Promise((r) => setTimeout(r)); // keep the page responsive
+    }
+    parts.push(enc.flush());
+    const url = URL.createObjectURL(new Blob(parts, { type: "audio/mpeg" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = `${track.name.replace(/[\\/:*?"<>|]/g, "").trim() || "song"}.mp3`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    flash("MP3 saved");
+  };
 
   const bar = head >= 0 ? Math.floor(head / 16) % 16 : -1;
   const s16 = head >= 0 ? head % 16 : -1;
@@ -251,6 +288,9 @@ export default function TrackEditor() {
           <input className="name" value={track.name} aria-label="Track name"
             onChange={(e) => { const v = e.target.value; edit((t) => { t.name = v; }); }} />
         )}
+        <button onClick={downloadMp3} disabled={rendering !== null} title="Plays the song once through while recording it, then saves it as an MP3">
+          {rendering !== null ? `⏺ Recording… ${rendering}s` : "⬇ Download MP3"}
+        </button>
         <button id="playbtn" className={`play${playing ? " on" : ""}`} onClick={playing ? stop : play}>{playing ? "■ Stop" : "▶ Play"}</button>
         <label className="vol" title="Overall playback volume (not saved in the song)">🔊 <input type="range" min="0" max="1" step="0.01" value={vol}
           onChange={(e) => { const v = +e.target.value; setVol(v); setMusicVolume(v); }} aria-label="Volume" /></label>

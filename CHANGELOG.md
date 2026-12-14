@@ -2,6 +2,9 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.21.0
+- Song Studio: ⬇ Download MP3 records the current song (with your edits) once through and saves it as an MP3 named after the song. Encoded in the browser with LAME (lamejs, LGPL), loaded only when you press the button.
+
 ## 1.20.3
 - Ashen Gears: the main leitmotif is gone; it uses only Act II's Foundry theme (low organ in bars 5-6, music box in bars 13-14). The static on bars 2-3 stays.
 

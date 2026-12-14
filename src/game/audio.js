@@ -113,6 +113,35 @@ export function editorStop() {
   stopMusic();
   if (ac && muted) master.gain.setTargetAtTime(0, ac.currentTime, 0.05);
 }
+// Record what the studio plays (the whole mix, stereo PCM) so it can be saved as a file.
+let capture = null;
+export function captureStart() {
+  if (!ac) return false;
+  const proc = ac.createScriptProcessor(4096, 2, 2);
+  const sink = ac.createGain(); sink.gain.value = 0; // the processor must reach the output to run; this keeps it silent
+  const L = [], R = [];
+  proc.onaudioprocess = (e) => {
+    L.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+    R.push(new Float32Array(e.inputBuffer.getChannelData(e.inputBuffer.numberOfChannels > 1 ? 1 : 0)));
+  };
+  master.connect(proc); proc.connect(sink); sink.connect(ac.destination);
+  capture = { proc, sink, L, R, rate: ac.sampleRate };
+  return true;
+}
+export function captureStop() {
+  if (!capture) return null;
+  const { proc, sink, L, R, rate } = capture;
+  try { master.disconnect(proc); } catch { /* already gone */ }
+  proc.disconnect(); sink.disconnect(); proc.onaudioprocess = null;
+  capture = null;
+  const join = (chunks) => { const out = new Float32Array(chunks.reduce((n, c) => n + c.length, 0)); let o = 0; for (const c of chunks) { out.set(c, o); o += c.length; } return out; };
+  return { left: join(L), right: join(R), rate };
+}
+// Play the song once from the top (no loop) for a recording.
+export function editorPlayOnce(track) {
+  editorLoop = null;
+  editorPlay(track);
+}
 export function editorPlaying() { return !!editorTrack && musicOn; }
 // The step being heard right now (scheduling runs slightly ahead).
 export function playheadStep() {

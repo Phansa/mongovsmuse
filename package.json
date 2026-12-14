@@ -1,7 +1,7 @@
 {
   "name": "mongovsmuse",
   "private": true,
-  "version": "1.20.3",
+  "version": "1.21.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,6 +10,7 @@
     "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
+    "@breezystack/lamejs": "^1.2.7",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

@@ -16,7 +16,7 @@ export function AtlasBook({ size = 20 }) {
   );
 }
 
-// Kero, the toad behind the counter (an original design: round, olive, with a chef's bandana).
+// Kero, the toad behind the counter (an original design: round, olive, with a headband engraved { leaf }).
 function Kero({ talking }) {
   return (
     <g className={`kero${talking ? " talking" : ""}`}>
@@ -37,9 +37,21 @@ function Kero({ talking }) {
           <rect className="lid" x={x - 19} y="105" width="38" height="0" fill="#6f8f3a" />
         </g>
       ))}
-      {/* chef's bandana with a curly-brace badge */}
-      <path d="M150 118 Q200 92 250 118 L246 104 Q200 80 154 104 Z" fill="#f2efe6" stroke="#8a8370" strokeWidth="2" />
-      <text x="200" y="104" textAnchor="middle" fontSize="13" fontWeight="700" fill="#1f8a5b" fontFamily="monospace">{"{ }"}</text>
+      {/* headband: cloth band with a metal plate engraved { leaf } (the Grove's own emblem), worn above the eyes */}
+      <g transform="translate(0 -17)">
+      <path d="M252 112 Q272 108 282 120 Q270 118 262 126 Q268 112 252 118 Z" fill="#1f3f6b" stroke="#0e2240" strokeWidth="1.5" />
+      <path d="M252 116 Q276 124 280 140 Q268 130 258 134 Q264 124 252 120 Z" fill="#1f3f6b" stroke="#0e2240" strokeWidth="1.5" />
+      <path d="M144 116 Q200 98 256 116 L254 130 Q200 112 146 130 Z" fill="#1f3f6b" stroke="#0e2240" strokeWidth="2" />
+      <rect x="168" y="100" width="64" height="26" rx="4" fill="#c9d2dc" stroke="#55606c" strokeWidth="2" />
+      <rect x="171" y="103" width="58" height="20" rx="3" fill="none" stroke="#eef3f7" strokeWidth="1" opacity=".8" />
+      {[[172, 106], [228, 106], [172, 120], [228, 120]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="1.6" fill="#7b8794" />)}
+      <text x="200" y="119.5" textAnchor="middle" fontSize="17" fontWeight="800" fill="#3d4a57" fontFamily="monospace">{"{   }"}</text>
+      <g transform="rotate(-28 200 113)">
+        <path d="M200 103.5 Q208 109 200 122.5 Q192 109 200 103.5 Z" fill="#3fa34d" stroke="#3d4a57" strokeWidth="1.3" />
+        <path d="M200 106 V121" stroke="#3d4a57" strokeWidth=".9" />
+        <path d="M200 110 L203.5 107.5 M200 114 L196.5 111.5 M200 117 L203 115" stroke="#3d4a57" strokeWidth=".7" />
+      </g>
+      </g>
       {/* mouth */}
       <path className="mouth-shut" d="M160 166 Q200 186 240 166" stroke="#2f3f14" strokeWidth="3.5" fill="none" strokeLinecap="round" />
       <path className="mouth-open" d="M164 166 Q200 196 236 166 Q200 178 164 166 Z" fill="#7a2e2e" stroke="#2f3f14" strokeWidth="3" />

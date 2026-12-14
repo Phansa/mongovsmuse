@@ -2,6 +2,9 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.37.1
+- Kero the toad now wears a headband with a metal plate engraved with a leaf in curly braces, { leaf }, the Grove's own emblem (it replaces his chef's bandana).
+
 ## 1.37.0
 - New: **the Grove**, a village shop. Every Muse or Tusker you defeat earns 1 **Atlas credit** (shown as a little green atlas book). Open the Grove from the book button on the home screen or beside Pause, or from the end-of-level screen ("Spend your credits for power-ups"). In Mossgate Village, Kero the toad runs the Lily Pad Noodle Bar and sells power-up bowls for 100 credits each, each switchable on or off: Morning Dew Broth (+25 starting dew, free after you beat Day One), Second Ladle (+25 more), Tide Noodles (auto-collect dew and Watt sparks), Sprout Dumplings ×1/×2/×3 (start with 1, 2 or 3 Brace Sprouts in the far left column) and Ghost Pepper Ramen (hard mode: every enemy bigger with 60% more health, double credits).
 - Power-ups and credits apply in the Campaign, Quick Battle and Atlas Infinite, not Magenta. The end-of-level JSON now shows `atlas_credits_earned` (and `hard_mode`). Developer mode has its own wallet of 9,999 credits; turning it off brings back your real balance and bowls.

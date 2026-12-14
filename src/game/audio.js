@@ -10,6 +10,18 @@ let master, musicBus, trackBus, padBus, sfxBus;
 export const PARTS = ["kick", "snare", "hats", "bass", "chords", "lead", "vocals", "fx"];
 let P = {};
 let muted = localStorage.getItem("mvm-muted") === "1";
+// Volume sliders (0-1), remembered between visits. The Song Studio ignores them.
+const savedVol = (k) => { const v = parseFloat(localStorage.getItem(k)); return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 1; };
+let musicVol = savedVol("mvm-music-vol");
+let sfxVol = savedVol("mvm-sfx-vol");
+function applyVolumes() {
+  if (!ac) return;
+  musicBus.gain.setTargetAtTime(0.26 * (editorTrack ? 1 : musicVol), ac.currentTime, 0.03);
+  sfxBus.gain.setTargetAtTime(0.55 * sfxVol, ac.currentTime, 0.03);
+}
+export function getVolumes() { return { music: musicVol, sfx: sfxVol }; }
+export function setMusicVolume(v) { musicVol = v; localStorage.setItem("mvm-music-vol", String(v)); applyVolumes(); }
+export function setSfxVolume(v) { sfxVol = v; localStorage.setItem("mvm-sfx-vol", String(v)); applyVolumes(); }
 let musicOn = false;
 let timer = null;
 let step = 0;
@@ -45,6 +57,7 @@ export function editorPlay(track) {
   master.gain.setTargetAtTime(0.8, ac.currentTime, 0.02);
   if (!musicOn) startMusic();
   editorTrack = track;
+  applyVolumes();
   step = 0;
   if (ac) { fadeOutTrack(); nextTime = ac.currentTime + 0.05; }
 }
@@ -73,6 +86,7 @@ export function audition(kind, value, root = 45) {
 export function editorUpdate(track) { if (editorTrack) { editorTrack = track; applyMix(track); } }
 export function editorStop() {
   editorTrack = null;
+  applyVolumes();
   stopMusic();
   if (ac && muted) master.gain.setTargetAtTime(0, ac.currentTime, 0.05);
 }
@@ -151,10 +165,10 @@ function ensureAudio() {
     // music runs through a soft clipper for that blown-out sound
     const drive = ac.createWaveShaper();
     drive.curve = crushCurve(2.2);
-    musicBus = ac.createGain(); musicBus.gain.value = 0.26;
+    musicBus = ac.createGain(); musicBus.gain.value = 0.26 * musicVol;
     musicBus.connect(drive); drive.connect(master);
     newTrackBus();
-    sfxBus = ac.createGain(); sfxBus.gain.value = 0.55; sfxBus.connect(master);
+    sfxBus = ac.createGain(); sfxBus.gain.value = 0.55 * sfxVol; sfxBus.connect(master);
   }
   if (ac.state === "suspended") ac.resume();
 }
@@ -325,7 +339,7 @@ export function speak(text, volume = 1) {
   if (typeof speechSynthesis === "undefined" || muted && !editorTrack) return;
   const u = new SpeechSynthesisUtterance(text);
   const v = pickVoice(); if (v) u.voice = v;
-  u.rate = 1.35; u.pitch = 0.55; u.volume = Math.max(0, Math.min(1, volume));
+  u.rate = 1.35; u.pitch = 0.55; u.volume = Math.max(0, Math.min(1, volume * (editorTrack ? 1 : musicVol)));
   speechSynthesis.speak(u);
 }
 function calloutStep(T, i, t) {

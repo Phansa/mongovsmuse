@@ -8,7 +8,7 @@ import Hud from "./components/Hud.jsx";
 import Overlay from "./components/Overlay.jsx";
 import SideCharacter from "./components/SideCharacter.jsx";
 import { MONGO_LINES, MONGO_EVENTS, MUSE_LINES, MUSE_EVENTS, pick } from "./game/quotes.js";
-import { unlock, isMuted, setMuted, restartMusic, setTempoScale, trackName, nextTrack, isShuffle, setShuffle } from "./game/audio.js";
+import { getVolumes, setMusicVolume, setSfxVolume, unlock, isMuted, setMuted, restartMusic, setTempoScale, trackName, nextTrack, isShuffle, setShuffle } from "./game/audio.js";
 import "./App.css";
 
 function snapshot(st) {
@@ -51,6 +51,12 @@ export default function App() {
   }, []);
   const [muted, setMutedState] = useState(isMuted());
   const [speed, setSpeed] = useState(1);
+  const [vols, setVols] = useState(getVolumes);
+  const changeVol = (kind, v) => {
+    unlock();
+    if (kind === "music") setMusicVolume(v); else setSfxVolume(v);
+    setVols(getVolumes());
+  };
   useEffect(() => { setTempoScale(speed); }, [speed]);
   const [shuffle, setShuffleState] = useState(isShuffle());
   const toggleShuffle = () => { setShuffle(!isShuffle()); setShuffleState(isShuffle()); };
@@ -254,6 +260,14 @@ export default function App() {
           </button>
           <button onClick={restart}>Restart</button>
           <button onClick={toggleMute} aria-pressed={muted}>{muted ? "🔇 Sound off" : "🔊 Sound on"}</button>
+          <span className="volumes">
+            <label title="Music volume">🎵
+              <input type="range" min="0" max="100" value={Math.round(vols.music * 100)} onChange={(e) => changeVol("music", e.target.value / 100)} aria-label="Music volume" />
+            </label>
+            <label title="Effects volume">💥
+              <input type="range" min="0" max="100" value={Math.round(vols.sfx * 100)} onChange={(e) => changeVol("sfx", e.target.value / 100)} aria-label="Effects volume" />
+            </label>
+          </span>
           <span className="now-playing">♪ {snap.track}</span>
           <button onClick={skipTrack} title="Next track (N)">⏭ Next</button>
           <button onClick={toggleShuffle} aria-pressed={shuffle} className={shuffle ? "on" : ""}>🔀 Shuffle {shuffle ? "on" : "off"}</button>

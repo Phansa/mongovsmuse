@@ -169,3 +169,8 @@ button.on { border-color: #8be05a; background: #24502f; }
   position: absolute; right: 8px; bottom: 6px; font-size: 18px; font-weight: 800;
   color: #fff; background: rgba(0, 0, 0, 0.55); padding: 1px 8px; border-radius: 999px;
 }
+
+/* Music / effects volume sliders */
+.volumes { display: inline-flex; gap: 10px; align-items: center; }
+.volumes label { display: inline-flex; align-items: center; gap: 4px; font-size: 16px; }
+.volumes input[type="range"] { width: 80px; accent-color: #00ed64; }

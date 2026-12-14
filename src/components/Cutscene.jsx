@@ -50,6 +50,7 @@ export default function Cutscene({ id, onDone }) {
   const actors = useRef({});
   const beatRef = useRef(null);
   const shownRef = useRef(0);
+  const fullAt = useRef(0); // when the current line finished showing
   const beat = beats[i];
   beatRef.current = beat;
   shownRef.current = shown;
@@ -65,7 +66,7 @@ export default function Cutscene({ id, onDone }) {
       if (d.show !== undefined) a.show = d.show;
       if (d.form && d.form !== a.form) { a.prevForm = a.form; a.form = d.form; a.morphAt = now; }
     }
-    setShown(0);
+    setShown(0); shownRef.current = 0; fullAt.current = 0;
   }, [i]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // typewriter
@@ -75,16 +76,20 @@ export default function Cutscene({ id, onDone }) {
     return () => clearTimeout(id);
   }, [shown, beat]);
 
+  // first press finishes the line; only a later press moves on (and not a split second later)
+  useEffect(() => { if (beat && shown >= beat.text.length && fullAt.current === 0 && shownRef.current >= beat.text.length) fullAt.current = performance.now(); }, [shown, beat]);
   const next = useCallback(() => {
     const b = beatRef.current;
-    if (b && shown < b.text.length) { setShown(b.text.length); return; }
+    if (b && shownRef.current < b.text.length) { shownRef.current = b.text.length; fullAt.current = performance.now(); setShown(b.text.length); return; }
+    if (performance.now() - fullAt.current < 350) return;
+    fullAt.current = Infinity; // nothing more until the next line is on screen
     if (i + 1 >= beats.length) onDone();
     else setI(i + 1);
   }, [i, shown, beats.length, onDone]);
 
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key === " " || e.key === "Enter") { e.preventDefault(); e.stopImmediatePropagation(); next(); }
+      if (e.key === " " || e.key === "Enter") { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) next(); }
       else if (e.key === "Escape") { e.stopImmediatePropagation(); onDone(); }
     };
     window.addEventListener("keydown", onKey, true);

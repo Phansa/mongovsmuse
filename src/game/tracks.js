@@ -136,12 +136,14 @@ export const DEFAULT_TRACKS = [
     // ending on a "hey!" break; in round two the Muse runs in 16ths and Mongo climbs past it.
     // Bars 13-14: half time, and Mongo's last word is the main leitmotif on brass. Bars 15-16:
     // the riff returns on lead and bell.
-    // PART TWO, "the rematch" (bars 17-36, new harmony: D E C#m F#m): a breakdown (pan arpeggio,
-    // choir, the Muse humming), then breakcore drums and a new brass riff that climbs chord by
-    // chord. The trades get shorter: two bars each, then one bar, then half a bar, until the two
-    // sing together in harmony (bars 33-34). The first riff comes back for the finale and rolls
-    // into the top. Drums and bass are re-cut every bar, and in the game each pass hands the parts
-    // to new voices.
+    // PART TWO, "the rematch" (bars 17-36, new harmony: D E C#m F#m), a new groove every 4 bars,
+    // each starting with a record scratch: a breakdown (music box, pan arpeggio, choir, the Muse
+    // humming); breakcore drums and a new brass riff that climbs chord by chord; a trap-style
+    // bounce (triplet hats, sliding 808, kalimba) for two-bar trades on flute and organ; four on
+    // the floor (organ stabs, music box) for one-bar then half-bar trades on bell and brass; then
+    // the two sing together in harmony over a full-time anthem (supersaws, choir, bells). The first
+    // riff comes back for the finale and rolls into the top. Drums and bass are re-cut every bar,
+    // and in the game each pass hands the parts to new voices.
     name: "Root Note Showdown", bpm: 150, vocals: false, bars: 36,
     roots: [54, 50, 45, 52], // F#m D A E (part two follows prog)
     shapes: [[0, 3, 7, 10], [0, 4, 7, 11], [0, 4, 7, 14], [0, 4, 7, 10]],
@@ -153,8 +155,8 @@ export const DEFAULT_TRACKS = [
     sections: Array(9).fill("battle"),
     // what the band does under each bar (see "battle" in audio.js)
     battle: ["count", "intro", "riff", "riff", "muse", "muse", "mongo", "hey", "muse", "muse", "mongo", "mongo", "duet", "duet", "final", "final",
-      "rematch", "rematch", "rematch", "rematch", "rush", "rush", "rush", "rush", "muse", "muse", "mongo", "mongo", "muse", "mongo", "trade", "trade",
-      "duet", "duet", "final", "final"],
+      "rematch", "rematch", "rematch", "rematch", "rush", "rush", "rush", "rush", "bounce", "bounce", "bounce", "bounce", "stomp", "stomp", "stomp", "stomp",
+      "anthem", "anthem", "final", "final"],
     motif: [{ id: "mongo-vs-muse", bar: 12, inst: "brass", key: 45, minor: false, alt: ["brass", "lead"] }],
     lines: [
       // ---- part one ----
@@ -176,7 +178,9 @@ export const DEFAULT_TRACKS = [
         notes: [[0, 12, 1, "oh"], [1, 16, 1, "oh"], [2, 19, 1, "oh"], [3, 24, 1, "ah"], [4, 19, 2, "oh"], [6, 16, 2, "oh"], [8, 19, 1, "oh"], [9, 21, 1, "oh"], [10, 24, 2, "ah"], [12, 28, 2, "oh"], [14, 24, 2, "ah"],
           [16, 23, 2, "oh"], [18, 19, 1, "oh"], [19, 23, 1, "oh"], [20, 26, 3, "ah"], [23, 23, 1, "oh"], [24, 19, 2, "oh"], [26, 23, 2, "ah"], [28, 26, 4, "ah"]] },
       // ---- part two: the rematch ----
-      // the Muse hums over the breakdown
+      // a music box opens the rematch, then the Muse hums over the breakdown
+      { bar: 16, key: 45, oct: 0, inst: "musicbox", notes: [[0, 29, 2], [2, 24, 2], [4, 21, 2], [6, 24, 2], [8, 29, 4], [12, 28, 4],
+        [16, 31, 2], [18, 26, 2], [20, 23, 2], [22, 26, 2], [24, 31, 4], [28, 29, 4]] },
       { bar: 18, key: 45, inst: "voice", notes: [[0, 16, 7, "oo"], [8, 19, 7, "oo"], [16, 21, 7, "oo"], [24, 24, 6, "ah"], [30, 28, 2, "ee"]] },
       // a new brass riff that climbs chord by chord, square lead on top
       { bar: 20, key: 45, inst: ["brass", "lead"], alt: [["brass", "lead"], ["brass", "bell"]],
@@ -184,19 +188,19 @@ export const DEFAULT_TRACKS = [
           [16, 19, 1], [18, 23, 1], [19, 26, 2], [22, 23, 1], [23, 26, 1], [24, 31, 2], [26, 29, 2], [28, 26, 2], [30, 23, 2],
           [32, 16, 1], [34, 19, 1], [35, 23, 2], [38, 19, 1], [39, 23, 1], [40, 28, 2], [42, 26, 1], [43, 23, 1], [44, 19, 4],
           [48, 21, 1], [50, 24, 1], [51, 28, 2], [54, 24, 1], [55, 28, 1], [56, 33, 3], [59, 31, 1], [60, 28, 4]] },
-      // round three: two bars each
-      { bar: 24, key: 45, inst: ["voice", "lead"], alt: [["voice", "lead"], ["voice", "bell"]],
+      // round three, over the bounce: two bars each
+      { bar: 24, key: 45, inst: ["voice", "flute"], alt: [["voice", "flute"], ["voice", "musicbox"]],
         notes: [[0, 24, 1, "ee"], [1, 24, 1, "ee"], [2, 28, 2, "ah"], [4, 29, 2, "ee"], [6, 28, 1, "ee"], [7, 24, 1, "ee"], [8, 21, 2, "ah"], [10, 24, 2, "ee"], [12, 17, 2, "oh"], [14, 21, 2, "ee"],
           [16, 23, 1, "ee"], [17, 23, 1, "ee"], [18, 26, 2, "ah"], [20, 31, 2, "ee"], [22, 29, 2, "ah"], [24, 26, 1, "ee"], [25, 23, 1, "ee"], [26, 19, 2, "oh"], [28, 26, 4, "ah"]] },
-      { bar: 26, key: 45, oct: 0, inst: ["voice", "pan"], alt: [["voice", "pan"], ["voice", "brass"]],
+      { bar: 26, key: 45, oct: 0, inst: ["voice", "organ"], alt: [["voice", "organ"], ["voice", "harp"]],
         notes: [[0, 16, 2, "oh"], [2, 19, 1, "oh"], [3, 23, 2, "ah"], [6, 19, 2, "oh"], [8, 16, 1, "oh"], [9, 19, 1, "oh"], [10, 23, 2, "ah"], [12, 28, 2, "oh"], [14, 26, 2, "oo"],
           [16, 24, 2, "oh"], [18, 21, 2, "ah"], [20, 24, 1, "oh"], [21, 28, 1, "oh"], [22, 33, 3, "ah"], [25, 28, 1, "oh"], [26, 24, 2, "oh"], [28, 21, 4, "ah"]] },
-      // one bar each, then half a bar each
-      { bar: 28, key: 45, inst: ["voice", "lead"], alt: [["voice", "lead"], ["voice", "flute"]],
+      // over the stomp: one bar each, then half a bar each
+      { bar: 28, key: 45, inst: ["voice", "bell"], alt: [["voice", "bell"], ["voice", "lead"]],
         notes: [[0, 29, 1, "ee"], [1, 28, 1, "ee"], [2, 24, 2, "ah"], [4, 21, 1, "ee"], [5, 24, 1, "ee"], [6, 29, 2, "ah"], [8, 28, 1, "ee"], [9, 24, 1, "ee"], [10, 21, 2, "ee"], [12, 17, 4, "ah"],
           [32, 28, 1, "ee"], [33, 28, 1, "ee"], [34, 31, 2, "ah"], [36, 28, 2, "ee"], [38, 23, 2, "ah"],
           [48, 28, 1, "ee"], [49, 28, 1, "ee"], [50, 33, 2, "ah"], [52, 31, 2, "ee"], [54, 28, 2, "ah"]] },
-      { bar: 29, key: 45, oct: 0, inst: ["voice", "pan"], alt: [["voice", "pan"], ["voice", "organ"]],
+      { bar: 29, key: 45, oct: 0, inst: ["voice", "brass"], alt: [["voice", "brass"], ["voice", "pan"]],
         notes: [[0, 19, 1, "oh"], [1, 23, 1, "oh"], [2, 26, 2, "ah"], [4, 23, 1, "oh"], [5, 26, 1, "oh"], [6, 31, 2, "ah"], [8, 29, 1, "oh"], [9, 26, 1, "oh"], [10, 23, 2, "oh"], [12, 26, 4, "ah"],
           [24, 16, 1, "oh"], [25, 19, 1, "oh"], [26, 23, 2, "ah"], [28, 28, 2, "oh"], [30, 23, 2, "ah"],
           [40, 21, 1, "oh"], [41, 24, 1, "oh"], [42, 28, 2, "ah"], [44, 33, 4, "ah"]] },

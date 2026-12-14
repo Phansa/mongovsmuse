@@ -1146,88 +1146,216 @@ export function drawKanopyLeaf(ctx, x, y, s, t, hit) {
   ctx.restore();
 }
 
-// The Oracle: Monolith's fortune-telling AI. A tall robed seer in deep cobalt with gold trim,
-// floating on a pool of smog instead of feet. A great gold halo ring turns slowly behind a hooded
-// mask with one violet eye, and two long-fingered hands cradle a gold-caged orb in front.
-// Faces left. An original design (style cues only: robed seer, halo, caged orb, smoke).
+// The Oracle: Monolith's fortune-telling AI, the Act II boss. A towering robed seer in deep cobalt
+// and gold, rising out of a pool of smog. A great gold halo turns behind a crowned hood with two
+// burning eyes, tarot cards circle the halo, and two disembodied hands hover either side of a
+// gold-caged orb at the centre of her chest. An original design (style cues only).
+const TAROT = ["eye", "moon", "star", "tower", "sun"];
+function drawTarot(ctx, kind, w, h, gold, glowCol) {
+  const card = ctx.createLinearGradient(0, -h / 2, 0, h / 2);
+  card.addColorStop(0, "#1d1640"); card.addColorStop(1, "#0b0a1e");
+  ctx.fillStyle = card; roundRect(ctx, -w / 2, -h / 2, w, h, 1.6); ctx.fill();
+  ctx.strokeStyle = gold; ctx.lineWidth = 1; roundRect(ctx, -w / 2, -h / 2, w, h, 1.6); ctx.stroke();
+  ctx.strokeStyle = "rgba(217,178,76,.5)"; ctx.lineWidth = 0.6; roundRect(ctx, -w / 2 + 1.5, -h / 2 + 1.5, w - 3, h - 3, 1); ctx.stroke();
+  ctx.fillStyle = glowCol; ctx.strokeStyle = glowCol; ctx.lineWidth = 0.9;
+  if (kind === "eye") { ctx.beginPath(); ctx.ellipse(0, 0, 3.4, 1.8, 0, 0, Math.PI * 2); ctx.stroke(); ctx.beginPath(); ctx.arc(0, 0, 0.9, 0, Math.PI * 2); ctx.fill(); }
+  else if (kind === "moon") { ctx.beginPath(); ctx.arc(0, 0, 3, 0.6, Math.PI * 2 - 0.6); ctx.arc(1.4, 0, 2.2, Math.PI * 2 - 0.9, 0.9, true); ctx.fill(); }
+  else if (kind === "star") { ctx.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 1.3 : 3.4, a = -Math.PI / 2 + (i * Math.PI) / 5; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); ctx.fill(); }
+  else if (kind === "tower") { ctx.fillRect(-1.4, -3, 2.8, 6); ctx.beginPath(); ctx.moveTo(-2.2, -3); ctx.lineTo(0, -5); ctx.lineTo(2.2, -3); ctx.fill(); }
+  else { ctx.beginPath(); ctx.arc(0, 0, 1.8, 0, Math.PI * 2); ctx.fill(); for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 2.4, Math.sin(a) * 2.4); ctx.lineTo(Math.cos(a) * 3.6, Math.sin(a) * 3.6); ctx.stroke(); } }
+}
+function drawHand(ctx, t, side, skin, gold) {
+  // a long, bony hand with the palm cupped toward the orb (the orb is at -x once flipped),
+  // fingers fanned and slowly flexing like she is weaving something in the air
+  ctx.save(); ctx.scale(side, 1);
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  // wisp of smoke trailing from the wrist, where an arm should be
+  const wg = ctx.createLinearGradient(2, 4, 12, 14);
+  wg.addColorStop(0, "rgba(150,130,230,.45)"); wg.addColorStop(1, "rgba(150,130,230,0)");
+  ctx.fillStyle = wg; ctx.beginPath(); ctx.moveTo(0.5, 3); ctx.quadraticCurveTo(8, 6 + Math.sin(t * 2) * 1.5, 13, 15); ctx.lineTo(9, 16); ctx.quadraticCurveTo(4, 9, -1.5, 5); ctx.closePath(); ctx.fill();
+  // palm
+  ctx.fillStyle = skin; ctx.strokeStyle = "rgba(20,16,60,.55)"; ctx.lineWidth = 0.5;
+  ctx.beginPath(); ctx.moveTo(-1.5, 4.5); ctx.quadraticCurveTo(-3.4, 0, -2.2, -3.6); ctx.lineTo(2.2, -3.2); ctx.quadraticCurveTo(3.2, 0.5, 2, 4.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+  // four long fingers, two joints each, tipped with dark claws
+  const bases = [[-2, -3.4], [-0.6, -3.7], [0.8, -3.6], [2, -3.2]];
+  for (let i = 0; i < 4; i++) {
+    const flex = Math.sin(t * 1.5 + i * 0.8) * 0.12;
+    const len = [4.2, 4.8, 4.5, 3.6][i];
+    let a1 = -2.05 + i * 0.22 + flex;
+    const [bx, by] = bases[i];
+    const kx = bx + Math.cos(a1) * len, ky = by + Math.sin(a1) * len;
+    const a2 = a1 - 0.45 - flex;
+    const tx = kx + Math.cos(a2) * len * 0.85, ty = ky + Math.sin(a2) * len * 0.85;
+    ctx.strokeStyle = skin; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(kx, ky); ctx.stroke();
+    ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(kx, ky); ctx.lineTo(tx, ty); ctx.stroke();
+    // claw
+    ctx.fillStyle = "#2a1f55";
+    ctx.beginPath(); ctx.moveTo(tx + Math.cos(a2 + 1.57) * 0.55, ty + Math.sin(a2 + 1.57) * 0.55);
+    ctx.lineTo(tx + Math.cos(a2 - 0.2) * 1.9, ty + Math.sin(a2 - 0.2) * 1.9);
+    ctx.lineTo(tx + Math.cos(a2 - 1.57) * 0.55, ty + Math.sin(a2 - 1.57) * 0.55); ctx.closePath(); ctx.fill();
+  }
+  // thumb, reaching toward the orb
+  const ta = -2.75 + Math.sin(t * 1.2) * 0.1;
+  ctx.strokeStyle = skin; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(-2.4, 1.5); ctx.lineTo(-2.4 + Math.cos(ta) * 3.6, 1.5 + Math.sin(ta) * 3.6); ctx.lineTo(-2.4 + Math.cos(ta) * 3.6 + Math.cos(ta - 0.5) * 2.6, 1.5 + Math.sin(ta) * 3.6 + Math.sin(ta - 0.5) * 2.6); ctx.stroke();
+  // gold bracer cuff with a gem
+  ctx.fillStyle = gold; ctx.beginPath(); ctx.ellipse(0.3, 5.2, 3.2, 1.4, 0.15, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#e0306e"; ctx.beginPath(); ctx.arc(0.3, 5.2, 0.7, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
 export function drawOracle(ctx, m) {
   const def = MUSES.oracle;
   const t = m.phase;
-  const hover = Math.sin(t * 1.6) * 3;
-  const robe = m.flash > 0 ? "#ffffff" : m.slowed > 0 ? "#a9d8e6" : def.color;
-  const gold = "#d9b24c", goldDark = "#8a6a1c";
+  const hover = Math.sin(t * 1.4) * 3;
+  const hit = m.flash > 0;
+  const gold = hit ? "#ffffff" : "#e0b84e", goldDark = "#8c6a1e", teal = hit ? "#fff" : "#2f8f96";
+  const neon = def.neon;
   const pulse = 0.6 + 0.4 * Math.sin(t * 3);
   const flare = m.attacking ? 1 : 0;
-  ctx.save(); ctx.translate(m.x, m.y + 4); ctx.scale(def.size * 0.72, def.size * 0.72);
-  // smog pooling where feet would be
-  for (let k = 0; k < 7; k++) {
-    const ph = (t * 0.4 + k / 7) % 1;
-    ctx.fillStyle = `rgba(150,145,160,${0.35 * (1 - ph)})`;
-    ctx.beginPath(); ctx.ellipse(-26 + k * 9 + Math.sin(t + k) * 4, 30 - ph * 14, 12 + ph * 10, 6 + ph * 4, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.save(); ctx.translate(m.x, m.y + 4); ctx.scale(def.size * 0.62, def.size * 0.62);
+  // smog boiling up where her feet should be
+  for (let k = 0; k < 9; k++) {
+    const ph = (t * 0.35 + k / 9) % 1;
+    ctx.fillStyle = `rgba(120,118,140,${0.4 * (1 - ph)})`;
+    ctx.beginPath(); ctx.ellipse(-36 + k * 9 + Math.sin(t * 0.8 + k) * 5, 34 - ph * 22, 13 + ph * 12, 6 + ph * 5, 0, 0, Math.PI * 2); ctx.fill();
   }
   ctx.translate(0, hover);
-  // the halo: a big gold ring with little orbiting stars, turning slowly
-  ctx.save(); ctx.translate(6, -74);
-  ctx.strokeStyle = gold; ctx.lineWidth = 4; ctx.shadowColor = "#ffe9a0"; ctx.shadowBlur = 8 * pulse;
-  ctx.beginPath(); ctx.arc(0, 0, 30, 0, Math.PI * 2); ctx.stroke();
-  ctx.lineWidth = 1.5; ctx.strokeStyle = "rgba(217,178,76,.6)"; ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.stroke();
+  // ---- the halo, with tarot cards orbiting it ----
+  const hx = 0, hy = -92;
+  ctx.save(); ctx.translate(hx, hy);
+  const hg = ctx.createRadialGradient(0, 0, 10, 0, 0, 48);
+  hg.addColorStop(0, `rgba(160,120,255,${0.25 + 0.15 * pulse})`); hg.addColorStop(1, "rgba(160,120,255,0)");
+  ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(0, 0, 48, 0, Math.PI * 2); ctx.fill();
+  ctx.shadowColor = "#ffe7a0"; ctx.shadowBlur = 10 * pulse;
+  ctx.strokeStyle = gold; ctx.lineWidth = 3.2; ctx.beginPath(); ctx.arc(0, 0, 36, 0, Math.PI * 2); ctx.stroke();
   ctx.shadowBlur = 0;
-  for (let i = 0; i < 4; i++) {
-    const ang = t * 0.5 + (i * Math.PI) / 2;
-    ctx.fillStyle = i % 2 ? def.neon : "#9ff0ff";
-    ctx.beginPath(); ctx.arc(Math.cos(ang) * 30, Math.sin(ang) * 30, 3, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = goldDark; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(0, 0, 31, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 0, 40, 0, Math.PI * 2); ctx.stroke();
+  // rune ticks turning slowly between the rings
+  ctx.save(); ctx.rotate(t * 0.15);
+  ctx.strokeStyle = "rgba(224,184,78,.8)"; ctx.lineWidth = 1;
+  for (let i = 0; i < 24; i++) { const a = (i * Math.PI) / 12; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 32, Math.sin(a) * 32); ctx.lineTo(Math.cos(a) * (i % 3 ? 34 : 35.5), Math.sin(a) * (i % 3 ? 34 : 35.5)); ctx.stroke(); }
+  ctx.restore();
+  // inner orrery: a thin ring and a little planet
+  ctx.save(); ctx.rotate(-t * 0.4);
+  ctx.strokeStyle = "rgba(120,220,230,.55)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(0, 0, 24, 9, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = "#9ff0ff"; ctx.beginPath(); ctx.arc(24, 0, 2, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  // five tarot cards riding the halo, each tilted out along it
+  for (let i = 0; i < TAROT.length; i++) {
+    const a = t * 0.35 + (i * Math.PI * 2) / TAROT.length;
+    const bob = Math.sin(t * 2 + i) * 1.5;
+    ctx.save(); ctx.translate(Math.cos(a) * 46, Math.sin(a) * 46 + bob); ctx.rotate(a + Math.PI / 2);
+    ctx.shadowColor = neon; ctx.shadowBlur = 6;
+    drawTarot(ctx, TAROT[i], 11, 17, gold, i % 2 ? "#9ff0ff" : neon);
+    ctx.shadowBlur = 0;
+    ctx.restore();
   }
   ctx.restore();
-  // the robe: long, flaring out at the hem, frayed into smoke
-  const g = ctx.createLinearGradient(0, -60, 0, 30);
-  g.addColorStop(0, robe); g.addColorStop(1, m.flash > 0 ? "#ffffff" : "#16244a");
-  ctx.fillStyle = g;
+  // ---- the robe ----
+  const rg = ctx.createLinearGradient(0, -62, 0, 34);
+  rg.addColorStop(0, hit ? "#fff" : "#2c52a8"); rg.addColorStop(0.55, hit ? "#fff" : "#1a2f6e"); rg.addColorStop(1, hit ? "#fff" : "#0b1230");
+  ctx.fillStyle = rg;
   ctx.beginPath();
-  ctx.moveTo(-6, -58); ctx.quadraticCurveTo(-20, -20, -34, 26);
-  for (let i = 0; i <= 6; i++) ctx.lineTo(-34 + i * 12, 26 + (i % 2 ? 6 : 0) + Math.sin(t * 3 + i) * 2);
-  ctx.lineTo(38, 26); ctx.quadraticCurveTo(28, -20, 18, -58); ctx.closePath(); ctx.fill();
-  // gold trim: a centre panel down the robe and a hem band
-  ctx.strokeStyle = gold; ctx.lineWidth = 2.5;
-  ctx.beginPath(); ctx.moveTo(0, -40); ctx.lineTo(-4, 24); ctx.moveTo(12, -40); ctx.lineTo(16, 24); ctx.stroke();
-  ctx.fillStyle = "rgba(60,120,140,.55)"; ctx.beginPath(); ctx.moveTo(0, -40); ctx.lineTo(12, -40); ctx.lineTo(16, 24); ctx.lineTo(-4, 24); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = goldDark; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-32, 18); ctx.lineTo(36, 18); ctx.stroke();
-  // shoulders: gold-edged mantle with teal panels
-  ctx.fillStyle = "#2f7f86"; ctx.strokeStyle = gold; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(-20, -40); ctx.quadraticCurveTo(-26, -56, -8, -58); ctx.lineTo(20, -58); ctx.quadraticCurveTo(34, -54, 30, -38); ctx.quadraticCurveTo(6, -30, -20, -40); ctx.closePath(); ctx.fill(); ctx.stroke();
-  // hood with a masked face and one great eye
-  ctx.fillStyle = "#1c2a55"; ctx.strokeStyle = gold; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(-10, -56); ctx.quadraticCurveTo(-14, -90, 6, -94); ctx.quadraticCurveTo(24, -90, 22, -56); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = m.flash > 0 ? "#fff" : "#5f7fc4"; ctx.beginPath(); ctx.ellipse(3, -72, 9, 12, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = gold; ctx.beginPath(); ctx.moveTo(-6, -84); ctx.lineTo(12, -84); ctx.lineTo(3, -78); ctx.closePath(); ctx.fill(); // a gold brow piece
-  ctx.fillStyle = "#c2185b"; ctx.beginPath(); ctx.arc(3, -86, 2.6, 0, Math.PI * 2); ctx.fill(); // its jewel
-  ctx.fillStyle = "#0e1430"; ctx.beginPath(); ctx.ellipse(1, -72, 5.5, 3.5, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = def.neon; ctx.shadowColor = def.neon; ctx.shadowBlur = 10 * pulse;
-  ctx.beginPath(); ctx.arc(-1 + Math.sin(t * 0.7) * 1.5, -72, 2.6, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
-  // long sleeves reaching forward, hands round the orb
-  ctx.fillStyle = robe;
-  ctx.beginPath(); ctx.moveTo(-14, -44); ctx.quadraticCurveTo(-36, -40, -42, -24); ctx.lineTo(-32, -18); ctx.quadraticCurveTo(-24, -32, -8, -30); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = gold; ctx.lineWidth = 1.5; ctx.stroke();
-  ctx.strokeStyle = "#7f9ad8"; ctx.lineWidth = 2.5; ctx.lineCap = "round";
-  for (const [fx, fy, ex, ey] of [[-40, -28, -48, -34], [-36, -20, -50, -10], [-34, -22, -46, -2]]) { ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(ex, ey); ctx.stroke(); }
-  ctx.lineCap = "butt";
-  // the orb: glowing core inside a gold filigree cage, swirling; it flares when she attacks or casts
-  ctx.save(); ctx.translate(-52, -20);
-  const og = ctx.createRadialGradient(-2, -3, 2, 0, 0, 14);
-  og.addColorStop(0, "#f6ecff"); og.addColorStop(0.5, `rgba(190,140,255,${0.7 + 0.3 * pulse})`); og.addColorStop(1, "rgba(70,40,140,.9)");
-  ctx.fillStyle = og; ctx.shadowColor = def.neon; ctx.shadowBlur = 10 + 10 * pulse + 16 * flare;
-  ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+  ctx.moveTo(-16, -58);
+  ctx.bezierCurveTo(-30, -30, -40, 0, -46, 30);
+  for (let i = 0; i <= 9; i++) ctx.lineTo(-46 + i * 10.2, 30 + (i % 2 ? 7 : 0) + Math.sin(t * 2.4 + i) * 2.5);
+  ctx.bezierCurveTo(40, 0, 30, -30, 16, -58);
+  ctx.closePath(); ctx.fill();
+  // folds
+  ctx.strokeStyle = "rgba(5,10,30,.45)"; ctx.lineWidth = 1.6;
+  for (const fx of [-26, -14, 14, 26]) { ctx.beginPath(); ctx.moveTo(fx * 0.4, -40); ctx.quadraticCurveTo(fx * 0.8, -6, fx * 1.2 + Math.sin(t + fx) * 2, 30); ctx.stroke(); }
+  // centre panel: teal with a gold border and a diamond pattern
+  ctx.fillStyle = hit ? "#fff" : "#1f5f6a";
+  ctx.beginPath(); ctx.moveTo(-8, -34); ctx.lineTo(8, -34); ctx.lineTo(13, 30); ctx.lineTo(-13, 30); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = gold; ctx.lineWidth = 1.6; ctx.stroke();
+  ctx.strokeStyle = "rgba(224,184,78,.55)"; ctx.lineWidth = 0.9;
+  for (let i = 0; i < 5; i++) { const y = 6 + i * 5; ctx.beginPath(); ctx.moveTo(0, y - 2.5); ctx.lineTo(3, y); ctx.lineTo(0, y + 2.5); ctx.lineTo(-3, y); ctx.closePath(); ctx.stroke(); }
+  // gold hem band
   ctx.strokeStyle = gold; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2); ctx.stroke();
-  ctx.lineWidth = 1.4;
-  for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.ellipse(0, 0, 13, 4 + i * 3, t * 0.8 + i, 0, Math.PI * 2); ctx.stroke(); }
-  ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 1.2;
-  ctx.beginPath(); ctx.arc(0, 0, 6, t * 2, t * 2 + 2.4); ctx.stroke();
-  ctx.restore();
+  ctx.beginPath(); ctx.moveTo(-43, 22); ctx.quadraticCurveTo(0, 26, 43, 22); ctx.stroke();
+  // wide bell sleeves hanging at her sides (the hands float free of them)
+  for (const sd of [-1, 1]) {
+    ctx.save(); ctx.scale(sd, 1);
+    const sg = ctx.createLinearGradient(20, -48, 34, -6);
+    sg.addColorStop(0, hit ? "#fff" : "#27489a"); sg.addColorStop(1, hit ? "#fff" : "#101c48");
+    ctx.fillStyle = sg;
+    ctx.beginPath(); ctx.moveTo(16, -50); ctx.bezierCurveTo(30, -44, 38, -20, 42, -4); ctx.quadraticCurveTo(32, 2, 22, -6); ctx.quadraticCurveTo(22, -26, 12, -40); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = gold; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(42, -4); ctx.quadraticCurveTo(32, 2, 22, -6); ctx.stroke();
+    ctx.restore();
+  }
+  // ---- mantle: sweeping teal shoulder plates with gold filigree and gems ----
+  for (const sd of [-1, 1]) {
+    ctx.save(); ctx.scale(sd, 1);
+    ctx.fillStyle = teal; ctx.strokeStyle = gold; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(4, -62); ctx.bezierCurveTo(18, -66, 34, -60, 38, -46); ctx.quadraticCurveTo(26, -40, 14, -44); ctx.quadraticCurveTo(8, -50, 4, -50); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = "rgba(255,225,150,.6)"; ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.moveTo(10, -58); ctx.quadraticCurveTo(22, -60, 30, -50); ctx.stroke();
+    ctx.fillStyle = "#c2185b"; ctx.beginPath(); ctx.arc(26, -52, 2, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  // ---- head: crowned hood, shadowed face, two burning eyes ----
+  ctx.fillStyle = hit ? "#fff" : "#141c44";
+  ctx.beginPath(); ctx.moveTo(-14, -56); ctx.bezierCurveTo(-18, -84, -10, -100, 0, -102); ctx.bezierCurveTo(10, -100, 18, -84, 14, -56); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = gold; ctx.lineWidth = 1.4; ctx.stroke();
+  // the face in shadow
+  const fg = ctx.createLinearGradient(0, -86, 0, -60);
+  fg.addColorStop(0, hit ? "#fff" : "#0a0e26"); fg.addColorStop(1, hit ? "#fff" : "#1f2c6a");
+  ctx.fillStyle = fg; ctx.beginPath(); ctx.ellipse(0, -72, 7.5, 11, 0, 0, Math.PI * 2); ctx.fill();
+  // crown: a gold arch with a crescent and a gem over the brow
+  ctx.fillStyle = gold;
+  ctx.beginPath(); ctx.moveTo(-10, -82); ctx.quadraticCurveTo(0, -90, 10, -82); ctx.lineTo(8, -79); ctx.quadraticCurveTo(0, -85, -8, -79); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.arc(0, -96, 6, Math.PI * 0.15, Math.PI * 0.85, true); ctx.arc(0, -99, 5, Math.PI * 0.8, Math.PI * 0.2); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#e0306e"; ctx.shadowColor = "#ff5fa2"; ctx.shadowBlur = 6;
+  ctx.beginPath(); ctx.ellipse(0, -85, 2, 2.6, 0, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+  // eyes: narrow burning slits
+  ctx.fillStyle = neon; ctx.shadowColor = neon; ctx.shadowBlur = 10 + 6 * pulse;
+  // angled down toward the nose, so she always looks like she is judging you
+  for (const sd of [-1, 1]) {
+    const inner = sd * 1.2, outer = sd * 6.4;
+    ctx.beginPath(); ctx.moveTo(inner, -72.2); ctx.lineTo(outer, -76.4 - flare); ctx.lineTo(outer - sd * 0.6, -74.2); ctx.lineTo(inner + sd * 0.4, -71); ctx.closePath(); ctx.fill();
+  }
+  ctx.fillStyle = "#fff"; ctx.shadowBlur = 0;
+  for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 3.6, -73.6, 0.8, 0, Math.PI * 2); ctx.fill(); }
+  ctx.shadowBlur = 0;
+  // ---- the orb, centred at her chest, with the hands hovering either side ----
+  const oy = -30 + Math.sin(t * 1.8) * 1.5;
+  const og = ctx.createRadialGradient(-3, oy - 4, 2, 0, oy, 15);
+  og.addColorStop(0, "#fbf4ff"); og.addColorStop(0.45, `rgba(190,140,255,${0.75 + 0.25 * pulse})`); og.addColorStop(1, "rgba(40,20,110,.95)");
+  // light rays when she casts or attacks
+  if (flare || pulse > 0.95) {
+    ctx.save(); ctx.translate(0, oy); ctx.rotate(t * 0.6);
+    ctx.fillStyle = `rgba(210,180,255,${0.18 + 0.2 * flare})`;
+    for (let i = 0; i < 8; i++) { ctx.rotate(Math.PI / 4); ctx.beginPath(); ctx.moveTo(-2, 0); ctx.lineTo(0, -42 - flare * 10); ctx.lineTo(2, 0); ctx.fill(); }
+    ctx.restore();
+  }
+  ctx.fillStyle = og; ctx.shadowColor = neon; ctx.shadowBlur = 14 + 10 * pulse + 18 * flare;
+  ctx.beginPath(); ctx.arc(0, oy, 14, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+  // the gold filigree cage
+  ctx.strokeStyle = gold; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(0, oy, 14, 0, Math.PI * 2); ctx.stroke();
+  ctx.lineWidth = 1.1;
+  for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.ellipse(0, oy, 14, 4 + i * 4, t * 0.6 + i * 1.05, 0, Math.PI * 2); ctx.stroke(); }
+  ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.arc(0, oy, 7, t * 2.2, t * 2.2 + 2.2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, oy, 3.5, -t * 3, -t * 3 + 2); ctx.stroke();
+  // hands: no arms, just floating either side of the orb, gently drifting
+  const skin = hit ? "#fff" : "#b9b2e8";
+  for (const sd of [-1, 1]) {
+    const hx2 = sd * (30 + Math.sin(t * 1.3 + sd) * 1.5), hy2 = oy - 2 + Math.cos(t * 1.7 + sd) * 2.5;
+    // a faint thread of light from each palm to the orb
+    ctx.strokeStyle = `rgba(200,170,255,${0.25 + 0.25 * pulse})`; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(hx2 - sd * 6, hy2); ctx.quadraticCurveTo(sd * 18, oy - 8, sd * 13, oy); ctx.stroke();
+    ctx.save(); ctx.translate(hx2, hy2); ctx.scale(1.55, 1.55);
+    ctx.shadowColor = neon; ctx.shadowBlur = 8 + 4 * pulse;
+    drawHand(ctx, t, sd, skin, gold);
+    ctx.restore();
+  }
   ctx.restore();
   if (!m.noBar) {
-    const w = 110, y = m.y + hover - 112 * def.size * 0.72;
+    const w = 120, y = m.y + hover - 150 * def.size * 0.62;
     ctx.fillStyle = "rgba(0,0,0,.6)"; ctx.fillRect(m.x - w / 2, y, w, 8);
-    ctx.fillStyle = def.neon; ctx.fillRect(m.x - w / 2, y, w * Math.max(0, m.hp / m.maxHp), 8);
+    ctx.fillStyle = neon; ctx.fillRect(m.x - w / 2, y, w * Math.max(0, m.hp / m.maxHp), 8);
     ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1; ctx.strokeRect(m.x - w / 2, y, w, 8);
   }
 }

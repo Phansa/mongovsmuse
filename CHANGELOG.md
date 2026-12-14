@@ -2,6 +2,9 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.31.1
+- The Oracle redrawn: larger and more detailed, with a crowned hood, a shadowed face and two narrow glaring eyes, a layered robe with gold trim, and tarot cards circling her halo. Her caged orb now floats at the centre of her chest, with two long clawed hands hovering either side of it instead of an arm reaching out.
+
 ## 1.31.0
 - Songs can be any length now, in whole sections of 4 bars (up to 256 bars). In the Song Studio, set the length with − / + or by typing a number, or pick a section and insert 4 bars after it or remove its 4 bars; melodies, motifs, callouts and chords after it move along. The song map shows every bar with its own chord, and every bar picker goes up to the song's length.
 - Download MP3 renders long songs 16 bars at a time and joins the pieces, so long songs save quickly.

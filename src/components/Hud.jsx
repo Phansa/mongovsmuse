@@ -1,7 +1,9 @@
 import { PLANTS } from "../game/config.js";
 import PlantCard from "./PlantCard.jsx";
+import { foeName } from "../game/quotes.js";
 
 export default function Hud({ snap, selected, onPick, highlight, onRootAccess }) {
+  const foe = foeName(snap.act2);
   const ra = snap.rootAccess; // -1 used, 0 ready, >0 seconds to charge
   return (
     <div className="hud">
@@ -36,17 +38,17 @@ export default function Hud({ snap, selected, onPick, highlight, onRootAccess })
         <span className="recall-icon">↩</span>
         <span className="name">Recall</span>
       </button>
-      <button className={`card root-access${ra === 0 ? " ready" : ""}${ra < 0 ? " used" : ""}`} disabled={ra !== 0 || snap.status !== "playing"}
-        onClick={onRootAccess} title="Root Access (R): once per level, time stops and every Muse gets poked">
+      {ra !== null && ra !== undefined && <button className={`card root-access${ra === 0 ? " ready" : ""}${ra < 0 ? " used" : ""}`} disabled={ra !== 0 || snap.status !== "playing"}
+        onClick={onRootAccess} title="Root Access (R): once per level, time stops and every enemy gets poked">
         <span className="ra-icon">☝</span>
         <span className="name">Root Access</span>
         <span className="ra-state">{ra < 0 ? "used" : ra > 0 ? `${Math.ceil(ra)}s` : "READY!"}</span>
-      </button>
+      </button>}
       </div>
       <div className="wave">
         <div className="wave-labels">
-          <span>{snap.endless ? `${snap.label || "Atlas Infinite"} · Wave ${snap.wave}` : "Muse incursion"}</span>
-          <span>{snap.endless ? `${snap.stats.musesDropped} Muses dropped` : `${snap.left} Muses left`}</span>
+          <span>{snap.endless ? `${snap.label || "Atlas Infinite"} · Wave ${snap.wave}` : snap.act2 ? "Tusker stampede" : "Muse incursion"}</span>
+          <span>{snap.endless ? `${snap.stats.musesDropped} ${foe} dropped` : `${snap.left} ${foe} left`}</span>
         </div>
         <div className="wave-bar">
           <div className="fill" style={{ width: `${Math.max(3, snap.progress * 100)}%` }} />
@@ -55,7 +57,7 @@ export default function Hud({ snap, selected, onPick, highlight, onRootAccess })
             <span className="flag final" style={{ left: "100%" }} title="Final push">⚑</span>
           </>}
         </div>
-        {snap.countdown > 0 && <div className="hint">Muses arrive in {snap.countdown}s. {snap.label === "Magenta" ? "The gardener is planting." : "Plant Mongo Leafs first!"}</div>}
+        {snap.countdown > 0 && <div className="hint">{foe} arrive in {snap.countdown}s. {snap.label === "Magenta" ? "The gardener is planting." : "Plant Mongo Leafs first!"}</div>}
       </div>
     </div>
   );

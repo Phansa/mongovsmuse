@@ -1,4 +1,4 @@
-// Short, hands-off demos shown before a campaign level: a new plant or Muse in action.
+// Short, hands-off demos shown before a campaign level: a new plant or enemy in action.
 // Each runs in its own sandbox board while the real level waits.
 // setup(api) places things; at[] fires later steps; the demo ends after dur seconds.
 // api: plant(type, r, c), muse(type, lane, col, opts), sim (the sandbox state)
@@ -67,7 +67,7 @@ export const DEMOS = {
   },
   orchid: {
     title: "Arc Orchid", card: "orchid", dur: 6,
-    text: "Arc Orchid is paid for with Watts, not dew. Its lightning jumps between up to 3 Muses, even across rows.",
+    text: "Arc Orchid is paid for with Watts, not dew. Its lightning jumps between up to 3 enemies, even across rows.",
     setup: ({ plant, muse }) => { plant("orchid", 2, 1); muse("tusker", 2, 6, { speedMul: 2, hp: 100 }); muse("tusker", 1, 6.8, { speedMul: 2, hp: 100 }); muse("tusker", 3, 7.2, { speedMul: 2, hp: 100 }); },
   },
   tusker: {
@@ -76,7 +76,7 @@ export const DEMOS = {
     setup: ({ muse }) => { muse("calf", 1, 8.4, { speedMul: 2.5 }); muse("tusker", 2, 8.4, { speedMul: 2.5 }); muse("bull", 3, 8.4, { speedMul: 2.5 }); },
   },
   auditor: {
-    title: "New Muse: Licence Auditor", dur: 7,
+    title: "New enemy: Licence Auditor", dur: 7,
     text: "New enemy: the Licence Auditor! Its armour halves damage from { } docs, but Arc Orchid lightning goes straight through.",
     setup: ({ plant, muse }) => { plant("brace", 1, 1); plant("orchid", 3, 1); muse("auditor", 1, 6, { speedMul: 2.5, hp: 300 }); muse("auditor", 3, 6, { speedMul: 2.5, hp: 300 }); },
   },

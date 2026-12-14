@@ -11,7 +11,7 @@ export default function SideCharacter({ who, quote, line }) {
   }, [line]);
   useEffect(() => {
     let id;
-    const muse = { type: "mega", x: 0, y: 0, hp: 1, maxHp: 1, flash: 0, phase: 0, attacking: true, slowed: 0 };
+    const muse = { type: who === "tusker" ? "bull" : "mega", noBar: true, x: 0, y: 0, hp: 1, maxHp: 1, flash: 0, phase: 0, attacking: true, slowed: 0 };
     const draw = (now) => {
       const c = ref.current;
       const ctx = c?.getContext("2d");
@@ -23,6 +23,14 @@ export default function SideCharacter({ who, quote, line }) {
         if (who === "mongo") {
           const bob = talk > 0 ? Math.abs(Math.sin(t * 6)) * 2.5 : 0;
           drawLeafPlant(ctx, c.width / 2, c.height / 2 - bob, 2.6, t, false, talk);
+        } else if (who === "tusker") {
+          // a Bull Tusker stomping in place, trunk swinging while it talks
+          const loom = 1.75 + Math.sin(t * 1.2) * 0.04;
+          const stomp = Math.abs(Math.sin(t * 2.4)) * 4;
+          ctx.translate(c.width / 2 + 18, c.height / 2 + 30 - stomp);
+          ctx.scale(loom, loom);
+          muse.phase = t; muse.attacking = talk > 0;
+          drawMuse(ctx, muse);
         } else {
           // looming: slow breathing scale, occasional glitch jolt
           const loom = 2.3 + Math.sin(t * 1.5) * 0.08;
@@ -42,7 +50,7 @@ export default function SideCharacter({ who, quote, line }) {
   }, [who]);
 
   return (
-    <aside className={`side ${who}`}>
+    <aside className={`side ${who}${who === "tusker" ? " muse" : ""}`}>
       <div key={line || quote} className={`bubble${line ? " talking" : ""}`}>{line || quote}</div>
       <canvas ref={ref} width={220} height={300} />
     </aside>

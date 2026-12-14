@@ -30,7 +30,7 @@ export const PLANTS = {
     name: "Replica Set Root", cost: 75, hp: 800, blurb: "Wall, fails over once", cooldown: 20,
   },
   ivy: {
-    name: "Index Ivy", cost: 150, hp: 300, blurb: "Slows Muses",
+    name: "Index Ivy", cost: 150, hp: 300, blurb: "Slows enemies",
     fireEvery: 1.6, damage: 15, lanes: [0], slow: 3, cooldown: 10,
   },
   shard: {
@@ -55,6 +55,10 @@ export const PLANTS = {
     name: "Arc Orchid", cost: 0, wattCost: 60, hp: 300, blurb: "Chain lightning",
     act2: true, fireEvery: 2, damage: 34, chain: 3, chainRange: 150, cooldown: 8,
   },
+  fern: {
+    name: "Scrubber Fern", cost: 75, hp: 300, blurb: "Clears smog nearby",
+    act2: true, clean: 1, cooldown: 10,
+  },
 };
 // Plants for Quick Battle, Atlas Infinite and Magenta (Act II plants need vents).
 export const BASE_PLANTS = Object.keys(PLANTS).filter((k) => !PLANTS[k].act2);
@@ -71,6 +75,8 @@ export const MUSES = {
   tusker: { hp: 220, speed: 16, dps: 45, color: "#6b6f78", dark: "#3a3d45", neon: "#ff2a2a", size: 1, tusker: true },
   calf: { hp: 140, speed: 27, dps: 35, color: "#7b7f88", dark: "#44474f", neon: "#ff4a3a", size: 0.78, tusker: true },
   bull: { hp: 600, speed: 11, dps: 75, color: "#5a5d66", dark: "#2c2e35", neon: "#ff1a1a", size: 1.32, tusker: true },
+  // Smog Belcher: a Tusker with a smokestack on its back; while it lives the smog gets thicker
+  belcher: { hp: 320, speed: 13, dps: 45, color: "#65666c", dark: "#36373d", neon: "#ff5a2a", size: 1.1, tusker: true, belch: 0.08 },
   // Licence Auditor: slow, armoured clipboard bot; { } docs only do half damage to it
   auditor: { hp: 520, speed: 9, dps: 50, color: "#8d93a3", dark: "#5c6272", neon: "#ff6b3d", size: 1.15, armor: 0.5 },
   overseer: { hp: 2800, speed: 4.5, dps: 120, color: "#9b86c9", dark: "#5e4a8a", neon: "#ffe75e", size: 1.75, boss: true, summonEvery: 14 },

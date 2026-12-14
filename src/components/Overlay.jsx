@@ -1,13 +1,13 @@
 // Pause and end-of-level screens. On a finished level it shows a leaf rating
 // and the run's stats as a little JSON document.
-export default function Overlay({ status, paused, onRestart, onResume, title: custom, subtitle, actions, stats, time, stars }) {
+export default function Overlay({ foe = "Muses", status, paused, onRestart, onResume, title: custom, subtitle, actions, stats, time, stars }) {
   if (status === "playing" && !paused) return null;
   const title = paused && status === "playing" ? "Paused"
-    : custom ? custom : status === "won" ? "The Grove is safe!" : "The Muses got in!";
+    : custom ? custom : status === "won" ? "The Grove is safe!" : `The ${foe} got in!`;
   const done = status !== "playing";
   const mins = Math.floor((time || 0) / 60), secs = String(Math.floor((time || 0) % 60)).padStart(2, "0");
   const doc = stats && {
-    muses_dropped: stats.musesDropped, dew_collected: stats.dewCollected, plants_planted: stats.planted,
+    [`${foe.toLowerCase()}_dropped`]: stats.musesDropped, dew_collected: stats.dewCollected, plants_planted: stats.planted,
     plants_lost: stats.plantsLost, rollbacks_used: stats.rollbacks, time: `${mins}:${secs}`,
   };
   return (

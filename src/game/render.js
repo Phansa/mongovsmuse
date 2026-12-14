@@ -2,9 +2,9 @@
 import {
   ROWS, COLS, BOARD_X, BOARD_Y, CELL_W, CELL_H, BOARD_W, BOARD_H, CANVAS_W, CANVAS_H, PLANTS,
 } from "./config.js";
-import { cellAt, cellCenter, canPlant } from "./engine.js";
+import { cellAt, cellCenter, canPlant, smogLevel } from "./engine.js";
 import {
-  roundRect, drawLeafPlant, drawBraceSprout, drawTwinBrace, drawReplicaRoot, drawIndexIvy, drawShardShrub, drawDropBloom, drawTTLThistle, drawThermalMoss, drawArcOrchid, drawMuse, drawDrop, drawDoc, drawRollback,
+  roundRect, drawLeafPlant, drawBraceSprout, drawTwinBrace, drawReplicaRoot, drawIndexIvy, drawShardShrub, drawDropBloom, drawTTLThistle, drawThermalMoss, drawArcOrchid, drawScrubberFern, drawMuse, drawDrop, drawDoc, drawRollback,
 } from "./sprites.js";
 import { SHOT_COLORS, ROOT_ACCESS_DUR } from "./engine.js";
 
@@ -16,7 +16,7 @@ export function drawPlant(ctx, type, x, y, s, t, opts = {}) {
   const draw = {
     leaf: drawLeafPlant, brace: drawBraceSprout, twin: drawTwinBrace, root: drawReplicaRoot,
     ivy: drawIndexIvy, shard: drawShardShrub, drop: drawDropBloom, ttl: drawTTLThistle,
-    moss: drawThermalMoss, orchid: drawArcOrchid,
+    moss: drawThermalMoss, orchid: drawArcOrchid, fern: drawScrubberFern,
   }[type];
   draw(ctx, x, y, s, t, !!opts.hit, !!opts.firing, opts.plant);
 }
@@ -42,6 +42,8 @@ function drawBackground(ctx, st) {
     ctx.strokeStyle = "rgba(94,242,255,.15)";
     ctx.beginPath(); ctx.moveTo(BOARD_X, y + CELL_H - 1); ctx.lineTo(CANVAS_W, y + CELL_H - 1); ctx.stroke();
   }
+  // Act II: the polluted river and the server racks (no planting on either)
+  for (const b of st.blocked || []) (b.kind === "water" ? drawWater : drawRack)(ctx, b, st.time);
   // Act II: Heat Vents (grates that breathe out waste heat)
   for (const v of st.vents || []) drawVent(ctx, v, st.time, !!st.grid[v.r][v.c]);
   // the Grove: a mossy hedge with burrows on the left edge
@@ -100,19 +102,76 @@ function drawVent(ctx, v, t, covered) {
   ctx.restore();
 }
 
+// The Dying River: murky, slow, grey-green water flowing down the board, with junk floating in it.
+function drawWater(ctx, b, t) {
+  const x = BOARD_X + b.c * CELL_W, y = BOARD_Y + b.r * CELL_H;
+  ctx.save();
+  const g = ctx.createLinearGradient(x, 0, x + CELL_W, 0);
+  g.addColorStop(0, "#2b3a33"); g.addColorStop(0.5, "#3b4a3c"); g.addColorStop(1, "#2b3a33");
+  ctx.fillStyle = g; ctx.fillRect(x, y, CELL_W, CELL_H);
+  ctx.beginPath(); ctx.rect(x, y, CELL_W, CELL_H); ctx.clip();
+  ctx.strokeStyle = "rgba(160,170,120,.28)"; ctx.lineWidth = 2;
+  for (let i = 0; i < 4; i++) {
+    const fy = y + ((t * 14 + i * 26 + b.r * 13) % CELL_H);
+    const fx = x + 12 + i * 20;
+    ctx.beginPath(); ctx.moveTo(fx, fy - 8); ctx.quadraticCurveTo(fx + 5, fy, fx, fy + 8); ctx.stroke();
+  }
+  // oily sheen and a floating can
+  ctx.fillStyle = `rgba(190,120,255,${0.1 + 0.05 * Math.sin(t + b.r)})`;
+  ctx.beginPath(); ctx.ellipse(x + 30 + Math.sin(t * 0.5 + b.r) * 10, y + 30, 16, 6, 0.3, 0, Math.PI * 2); ctx.fill();
+  if (b.r % 2 === 0) {
+    const cy = y + ((t * 10 + b.r * 40) % (CELL_H + 20)) - 10;
+    ctx.fillStyle = "#8a8f96"; ctx.save(); ctx.translate(x + 62, cy); ctx.rotate(0.6 + Math.sin(t) * 0.2); ctx.fillRect(-6, -3, 12, 6); ctx.fillStyle = "#b8322a"; ctx.fillRect(-2, -3, 4, 6); ctx.restore();
+  }
+  ctx.restore();
+  // banks
+  ctx.fillStyle = "#4a4436"; ctx.fillRect(x - 2, y, 4, CELL_H); ctx.fillRect(x + CELL_W - 2, y, 4, CELL_H);
+}
+
+// A server rack: a dark cabinet with blinking status lights. Walkers squeeze past it.
+function drawRack(ctx, b, t) {
+  const x = BOARD_X + b.c * CELL_W, y = BOARD_Y + b.r * CELL_H;
+  ctx.save();
+  ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.fillRect(x + 14, y + CELL_H - 14, CELL_W - 22, 8);
+  ctx.fillStyle = "#1c1e24"; roundRect(ctx, x + 12, y + 6, CELL_W - 24, CELL_H - 14, 4); ctx.fill();
+  ctx.strokeStyle = "#3c404b"; ctx.lineWidth = 2; roundRect(ctx, x + 12, y + 6, CELL_W - 24, CELL_H - 14, 4); ctx.stroke();
+  for (let i = 0; i < 7; i++) {
+    const uy = y + 12 + i * 10.5;
+    ctx.fillStyle = "#2a2d35"; ctx.fillRect(x + 17, uy, CELL_W - 34, 8);
+    for (let k = 0; k < 3; k++) {
+      const on = Math.sin(t * (3 + k) + i * 1.7 + b.c * 2 + b.r) > 0;
+      ctx.fillStyle = on ? (k === 2 ? "#ff3a3a" : "#ffb347") : "#3a2a22";
+      ctx.fillRect(x + CELL_W - 30 + k * 5, uy + 3, 3, 2);
+    }
+  }
+  ctx.restore();
+}
+
 // Drifting smog over the board; thicker the higher the smog level.
 const smogPuffs = Array.from({ length: 14 }, (_, i) => ({ x: (i * 173) % 1000, y: 40 + ((i * 97) % 440), r: 90 + (i * 37) % 80, sp: 6 + (i % 4) * 3 }));
 function drawSmog(ctx, st) {
-  if (!st.smog) return;
+  const smog = smogLevel(st);
+  if (!smog) return;
   ctx.save();
-  ctx.fillStyle = `rgba(70,64,58,${0.45 * st.smog + 0.05})`; ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+  // clean-air pockets: the smog isn't drawn over the 3x3 around a Scrubber Fern
+  const clean = st.grid.flat().filter((p) => p && PLANTS[p.type].clean);
+  if (clean.length) {
+    ctx.beginPath(); ctx.rect(0, 0, CANVAS_W, CANVAS_H);
+    for (const p of clean) roundRect(ctx, p.x - CELL_W * 1.5 + 4, p.y - CELL_H * 1.5 + 4, CELL_W * 3 - 8, CELL_H * 3 - 8, 22);
+    ctx.clip("evenodd");
+  }
+  ctx.fillStyle = `rgba(70,64,58,${0.45 * smog + 0.05})`; ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
   for (const p of smogPuffs) {
     const x = ((p.x + st.time * p.sp) % (CANVAS_W + 300)) - 150;
     const g = ctx.createRadialGradient(x, p.y, 10, x, p.y, p.r);
-    g.addColorStop(0, `rgba(130,122,110,${0.6 * st.smog + 0.08})`); g.addColorStop(1, "rgba(120,112,100,0)");
+    g.addColorStop(0, `rgba(130,122,110,${0.6 * smog + 0.08})`); g.addColorStop(1, "rgba(120,112,100,0)");
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
   }
   ctx.restore();
+  for (const p of clean) {
+    ctx.strokeStyle = `rgba(170,255,210,${0.25 + 0.1 * Math.sin(st.time * 2 + p.c)})`; ctx.lineWidth = 2;
+    roundRect(ctx, p.x - CELL_W * 1.5 + 4, p.y - CELL_H * 1.5 + 4, CELL_W * 3 - 8, CELL_H * 3 - 8, 22); ctx.stroke();
+  }
 }
 
 function drawZap(ctx, p) {

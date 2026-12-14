@@ -46,14 +46,34 @@ export function createState(level = level1()) {
     endless: !!level.endless, wave: level.endless ? 1 : 0,
     // Act II: smog slows dew; Heat Vents feed Thermal Moss, which makes Watts
     smog: level.smog || 0, vents: level.vents || [], watts: level.startWatts || 0,
+    // tiles you can't plant on: the polluted river (slows walkers), server racks
+    blocked: level.blocked || [],
+    rootAccessOn: !!level.rootAccess, // only Magenta mode gets the Root Access power-up
   };
 }
 
 export const isVent = (st, r, c) => st.vents.some((v) => v.r === r && v.c === c);
+export const blockedAt = (st, r, c) => (st.blocked || []).find((b) => b.r === r && b.c === c);
+// How thick the smog is right now: the level's base plus whatever the Smog Belchers pump out.
+export function smogLevel(st) {
+  let s = st.smog;
+  for (const m of st.muses) s += MUSES[m.type].belch || 0;
+  return Math.min(1, s);
+}
+// Scrubber Ferns (and the Kanopy Leaf) keep the air clean in the 3x3 around them.
+export function cleanAir(st, r, c) {
+  for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+    const p = st.grid[r + dr]?.[c + dc];
+    if (p && PLANTS[p.type].clean) return true;
+  }
+  return false;
+}
+export const smogAt = (st, r, c) => (cleanAir(st, r, c) ? 0 : smogLevel(st));
 export const affordable = (st, type) => st.dew >= PLANTS[type].cost && st.watts >= (PLANTS[type].wattCost || 0);
 export function canPlant(st, type, r, c) {
   // Heat Vents only take Thermal Moss, and Thermal Moss only grows on vents
   if (!!PLANTS[type].ventOnly !== isVent(st, r, c)) return false;
+  if (blockedAt(st, r, c)) return false;
   return st.status === "playing" && !st.demo && st.plants.includes(type) && !st.grid[r][c] && affordable(st, type) && cooldownLeft(st, type) <= 0;
 }
 
@@ -150,11 +170,12 @@ function detonate(st, p) {
 export const ROOT_ACCESS_READY = 40; // seconds of play before it charges up
 export const ROOT_ACCESS_DUR = 3.6;
 export function rootAccessLeft(st) {
+  if (!st.rootAccessOn) return null; // not in this mode
   if (st.rootAccessUsed) return -1;
   return Math.max(0, ROOT_ACCESS_READY - st.time);
 }
 export function rootAccess(st) {
-  if (st.status !== "playing" || st.timeStop || st.demo || rootAccessLeft(st) !== 0) return false;
+  if (!st.rootAccessOn || st.status !== "playing" || st.timeStop || st.demo || rootAccessLeft(st) !== 0) return false;
   st.rootAccessUsed = true;
   const targets = st.muses.filter((m) => !m.ghost).sort((a, b) => a.x - b.x);
   // each target gets poked at its own moment during the flurry
@@ -364,7 +385,7 @@ function nextDemo(st) {
   d.i++;
   if (d.i >= d.list.length) { st.demo = null; return; }
   const def = DEMOS[d.list[d.i]];
-  const sim = createState({ spawns: [{ t: 1e9, type: "muse" }], checkpoint: { t: 1e9, warn: 0, length: 0 }, startDew: 1e6, vents: def.vents, smog: def.smog, startWatts: 1e6, label: def.label || (def.card ? `New plant: ${def.title}` : def.title) });
+  const sim = createState({ spawns: [{ t: 1e9, type: "muse" }], checkpoint: { t: 1e9, warn: 0, length: 0 }, startDew: 1e6, vents: def.vents, smog: def.smog, blocked: def.blocked, startWatts: 1e6, label: def.label || (def.card ? `New plant: ${def.title}` : def.title) });
   sim.sandbox = true;
   const api = {
     sim,
@@ -429,7 +450,9 @@ export function update(st, dt) {
     spawnMuse(st, st.schedule[st.nextSpawn].type);
     st.nextSpawn++;
   }
-  st.skyTimer -= dt * (1 - st.smog);
+  const smogNow = smogLevel(st);
+  st.smogNow = smogNow;
+  st.skyTimer -= dt * (1 - smogNow);
   if (st.skyTimer <= 0 && !st.sandbox && st.time >= (st.dewFrozenUntil || 0)) {
     st.skyTimer = DEW.skyEvery;
     const x = BOARD_X + 40 + Math.random() * (BOARD_W - 80);
@@ -447,7 +470,8 @@ export function update(st, dt) {
     p.hijacked = Math.max(0, (p.hijacked || 0) - dt);
     if (p.hijacked > 0 || (p.type === "leaf" && st.time < (st.dewFrozenUntil || 0))) continue; // frozen or taken over: does nothing
     // smog chokes the Mongo Leafs: at 25% smog they grow dew 25% slower
-    const smogK = p.type === "leaf" ? 1 - st.smog : 1;
+    // (a Scrubber Fern next to it keeps the air clean)
+    const smogK = p.type === "leaf" ? 1 - (cleanAir(st, r, c) ? 0 : smogNow) : 1;
     p.timer -= (p.chewed > 0 && !PLANTS[p.type].bomb ? dt * CHEWED_RATE : dt) * smogK;
     if (p.type === "leaf" && p.timer <= 0) {
       p.timer = PLANTS.leaf.dropEvery;
@@ -553,7 +577,10 @@ export function update(st, dt) {
       if (target.hp <= 0) { st.grid[target.r][target.c] = null; st.events.push("chomp"); st.stats.plantsLost++; }
     } else {
       m.attacking = false;
-      m.x -= md.speed * (m.speedMul || 1) * k * dt;
+      // wading through the polluted river is slow going
+      const wc = Math.floor((m.x - BOARD_X) / CELL_W);
+      const wade = blockedAt(st, m.lane, wc)?.kind === "water" && !md.flies ? 0.55 : 1;
+      m.x -= md.speed * (m.speedMul || 1) * k * wade * dt;
     }
     const rb = st.rollbacks[m.lane];
     if (m.x < BOARD_X - 5 && rb.state === "ready") {

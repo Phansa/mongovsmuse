@@ -14,7 +14,7 @@ import { CAMPAIGN, campaignLevel, campaignProgress, unlockLevel, endlessLevel, e
 import MagentaPanel from "./components/MagentaPanel.jsx";
 import { DEFAULT_ORDERS, gardenerTick } from "./game/gardener.js";
 import SideCharacter from "./components/SideCharacter.jsx";
-import { MONGO_LINES, MONGO_EVENTS, MUSE_LINES, MUSE_EVENTS, pick } from "./game/quotes.js";
+import { MONGO_LINES, MONGO_EVENTS, MUSE_LINES, MUSE_EVENTS, TUSKER_LINES, TUSKER_EVENTS, ROOT_LINES, foeName, pick } from "./game/quotes.js";
 import { getVolumes, setMusicVolume, setMusicHold, setSfxVolume, unlock, isMuted, setMuted, restartMusic, trackName, nextTrack, playVictory, setPlaylist, isShuffle, setShuffle } from "./game/audio.js";
 import "./App.css";
 
@@ -35,7 +35,7 @@ function snapshot(st) {
     surgeIn: Math.max(0, Math.ceil(st.checkpoint.t - st.time)),
     track: trackName(),
     plants: st.plants, label: st.label,
-    watts: st.watts, smog: st.smog, act2: st.vents.length > 0 || st.smog > 0,
+    watts: st.watts, smog: st.smogNow ?? st.smog, act2: st.vents.length > 0 || st.smog > 0,
     rootAccess: rootAccessLeft(st), timeStop: !!st.timeStop,
     tutorial: st.tutorial && st.tutorial.step !== "over" ? st.tutorial.step : null,
     bossCast: st.bossCast && st.time < st.bossCast.until ? { id: st.bossCast.id, warn: st.time < st.bossCast.castAt } : null,
@@ -102,22 +102,26 @@ export default function App() {
     clearTimeout(tk.timer);
     tk.timer = setTimeout(() => setLines((l) => ({ ...l, [who]: null })), hold * 1000);
   }, []);
+  // Act II swaps the Muse for a Tusker beside the board, with its own lines
+  const act2Now = () => { const st = stateRef.current; return !!st && (st.vents.length > 0 || st.smog > 0); };
+  const foeLines = () => (act2Now() ? TUSKER_LINES : MUSE_LINES);
   const onEvents = useCallback((events) => {
+    const FOE_EVENTS = act2Now() ? TUSKER_EVENTS : MUSE_EVENTS;
     for (const e of events) {
       if (MONGO_EVENTS[e]) say("mongo", MONGO_EVENTS[e], { hold: 4 });
-      else if (MUSE_EVENTS[e]) say("muse", MUSE_EVENTS[e], { hold: 4 });
-      else if (e === "surge") say("muse", MUSE_LINES, { hold: 3 });
+      else if (FOE_EVENTS[e]) say("muse", FOE_EVENTS[e], { hold: 4 });
+      else if (e === "surge") say("muse", foeLines(), { hold: 3 });
       else if (e === "poof") say("mongo", MONGO_LINES, { minGap: 7 });
       else if (e === "plant" && Math.random() < 0.35) say("mongo", MONGO_LINES, { minGap: 10 });
     }
     if (events.includes("bossWarn")) { const bc = stateRef.current.bossCast; if (bc) say("muse", [BOSS_ABILITIES[bc.id].line], { hold: 4 }); }
-    if (events.includes("won")) say("muse", ["Escalating this to leadership..."], { hold: 6 });
-  }, [say]);
+    if (events.includes("won")) say("muse", act2Now() ? ["Rolling back... to 1998...", "Filing a support ticket with Monolith..."] : ["Escalating this to leadership..."], { hold: 6 });
+  }, [say]); // eslint-disable-line react-hooks/exhaustive-deps
   // during the surge (and the final push) the Muse keeps rotating through taunts
   useEffect(() => {
     const busy = snap.status === "playing" && (snap.phase === "surge" || snap.progress >= 0.95);
     if (!busy) return;
-    const id = setInterval(() => say("muse", MUSE_LINES, { hold: 3 }), 3200);
+    const id = setInterval(() => say("muse", foeLines(), { hold: 3 }), 3200);
     return () => clearInterval(id);
   }, [snap.status, snap.phase, snap.progress >= 0.95, say]);
 
@@ -142,7 +146,7 @@ export default function App() {
   const triggerRootAccess = () => {
     if (introRef.current || paused) return;
     unlock();
-    if (rootAccess(stateRef.current)) { say("mongo", ["sudo rm -rf /muses", "Root access granted!", "Permission level: GOD MODE."], { hold: 4 }); onTick(); }
+    if (rootAccess(stateRef.current)) { say("mongo", ROOT_LINES[act2Now() ? "tusker" : "muse"], { hold: 4 }); onTick(); }
   };
   rootKey.current = triggerRootAccess;
   const onPick = (e, key) => {
@@ -261,7 +265,7 @@ export default function App() {
   }, [addLog]);
   const startMagenta = () => {
     unlock(); setMode("magenta"); setBestBefore(magentaBest());
-    loadLevel({ ...endlessLevel(), label: "Magenta" });
+    loadLevel({ ...endlessLevel(), label: "Magenta", rootAccess: true }); // Root Access is a Magenta-only power-up
     stateRef.current.gardener = true;
     setMgLog(["Gardener: Ready! Pick a strategy or type an order. I'll handle the planting and the dew."]);
     flashStart();
@@ -417,7 +421,7 @@ export default function App() {
     <main className={touch ? "touch" : ""}>
       <header>
         <h1><span className="mongo">MONGO</span> vs <span className="muse">MUSE</span></h1>
-        <p>Drag a Mongo plant onto a tile (or tap a card, then a tile), and tap the glowing dew drops. Don&apos;t let the Muses reach the Grove!</p>
+        <p>Drag a Mongo plant onto a tile (or tap a card, then a tile), and tap the glowing dew drops. Don&apos;t let the {foeName(snap.act2)} reach the Grove!</p>
       </header>
       <div className="stage">
       <SideCharacter who="mongo" quote="MongoDB is web scale" line={lines.mongo} />
@@ -445,7 +449,7 @@ export default function App() {
           )}
           {snap.status === "playing" && !snap.timeStop && !snap.bossCast && (snap.phase === "warning" || snap.phase === "surge") && (
             <div className={`banner ${snap.phase}`}>
-              {snap.phase === "warning" ? `Checkpoint! A huge wave of Muses arrives in ${snap.surgeIn}…` : "MUSE SURGE!"}
+              {snap.phase === "warning" ? `Checkpoint! A huge wave of ${foeName(snap.act2)} arrives in ${snap.surgeIn}…` : snap.act2 ? "TUSKER STAMPEDE!" : "MUSE SURGE!"}
             </div>
           )}
           {intro === "begin" && (
@@ -533,23 +537,23 @@ export default function App() {
           {intro === "scene" && scene && <Cutscene key={scene.id} id={scene.id} onDone={endScene} />}
           {intro === "finale" && <Finale onDone={toTitle} />}
           {!intro && (mode === "campaign" ? (
-            <Overlay status={snap.status} paused={paused} onResume={() => setPaused(false)} stats={snap.stats} time={snap.time} stars={stars}
+            <Overlay foe={foeName(snap.act2)} status={snap.status} paused={paused} onResume={() => setPaused(false)} stats={snap.stats} time={snap.time} stars={stars}
               title={snap.status === "won" ? (CAMPAIGN[levelIdx].finale ? "The Grove is web scale!" : `${CAMPAIGN[levelIdx].title}: cleared!`) : null}
               actions={snap.status === "won"
                 ? (CAMPAIGN[levelIdx].finale ? [] : levelIdx + 1 < CAMPAIGN.length ? [{ label: "Next level ▶", onClick: () => startLevel(levelIdx + 1) }] : [{ label: "🗺 Level map", onClick: () => openMap() }])
                 : [{ label: "Try again", onClick: () => startLevel(levelIdx, { skipIntro: true }) }, { label: "🗺 Level map", onClick: () => openMap() }]} />
           ) : mode === "magenta" ? (
-            <Overlay status={snap.status} paused={paused} onResume={() => setPaused(false)} stats={snap.stats} time={snap.time}
+            <Overlay foe={foeName(snap.act2)} status={snap.status} paused={paused} onResume={() => setPaused(false)} stats={snap.stats} time={snap.time}
               title={snap.status === "lost" ? `Magenta: wave ${snap.wave}` : null}
               subtitle={snap.status === "lost" ? (snap.wave > bestBefore ? "🏆 New best!" : `Best: wave ${Math.max(bestBefore, snap.wave)}`) : null}
               actions={[{ label: "Try again", onClick: startMagenta }, { label: "🏠 Home", onClick: toTitle }]} />
           ) : mode === "endless" ? (
-            <Overlay status={snap.status} paused={paused} onResume={() => setPaused(false)} stats={snap.stats} time={snap.time}
+            <Overlay foe={foeName(snap.act2)} status={snap.status} paused={paused} onResume={() => setPaused(false)} stats={snap.stats} time={snap.time}
               title={snap.status === "lost" ? `Atlas Infinite: wave ${snap.wave}` : null}
               subtitle={snap.status === "lost" ? (snap.wave > bestBefore ? "🏆 New best!" : `Best: wave ${Math.max(bestBefore, snap.wave)}`) : null}
               actions={[{ label: "Try again", onClick: startEndless }, { label: "🏠 Home", onClick: toTitle }]} />
           ) : (
-            <Overlay status={snap.status} paused={paused} onRestart={restart} onResume={() => setPaused(false)} stats={snap.stats} time={snap.time} stars={stars} />
+            <Overlay foe={foeName(snap.act2)} status={snap.status} paused={paused} onRestart={restart} onResume={() => setPaused(false)} stats={snap.stats} time={snap.time} stars={stars} />
           ))}
         </div>
         <div className="controls">
@@ -576,13 +580,13 @@ export default function App() {
           <button onClick={toggleShuffle} aria-pressed={shuffle} className={shuffle ? "on" : ""}>🔀 Shuffle {shuffle ? "on" : "off"}</button>
         </div>
       </div>
-      <SideCharacter who="muse" quote="Muse is enterprise scale" line={lines.muse} />
+      <SideCharacter who={snap.act2 ? "tusker" : "muse"} quote={snap.act2 ? "Monolith never forgets." : "Muse is enterprise scale"} line={lines.muse} />
       </div>
       {mode === "magenta" && !snap.timeStop && <div className={`magenta-tint tint-${MAGENTA_TINT}`} aria-hidden="true" />}
       <a className="version" href="https://github.com/Phansa/mongovsmuse/commits/main" target="_blank" rel="noreferrer"
         title={`Built ${__APP_BUILT__} from commit ${__APP_COMMIT__}`}>v{__APP_VERSION__} · {__APP_COMMIT__}</a>
       <canvas ref={ghostRef} className="ghost" width={80} height={88} />
-      <footer>{!touch && <span className="keys">Keys: 1 to 8 pick plants, arrows pick a mode or level, Esc cancels, R uses Root Access, Space starts and pauses, M mutes, N skips the song, F toggles 2x speed. Right-click or Recall removes a plant for half its dew back. · </span>}<a href="?editor" style={{ color: "#8fffe6" }}>🎛 Song editor</a> · <a href="https://github.com/Phansa/mongovsmuse/issues/new" target="_blank" rel="noreferrer" style={{ color: "#8fffe6" }}>🐞 Report a bug</a></footer>
+      <footer>{!touch && <span className="keys">Keys: 1 to 8 pick plants, arrows pick a mode or level, Esc cancels, Space starts and pauses, M mutes, N skips the song, F toggles 2x speed. Right-click or Recall removes a plant for half its dew back. · </span>}<a href="?editor" style={{ color: "#8fffe6" }}>🎛 Song editor</a> · <a href="https://github.com/Phansa/mongovsmuse/issues/new" target="_blank" rel="noreferrer" style={{ color: "#8fffe6" }}>🐞 Report a bug</a></footer>
     </main>
   );
 }

@@ -2,16 +2,16 @@
 export const MONGO_LINES = [
   "Sharded and ready!",
   "Schemaless and fearless!",
-  "That Muse got garbage collected.",
+  "That one got garbage collected.",
   "Indexed. Queried. Defeated.",
   "Write acknowledged!",
   "Eventually consistent, eventually victorious.",
-  "Documents > Muses.",
+  "Documents > legacy.",
   "Horizontal scaling, baby!",
   "Nice placement. Very optimal.",
-  "That query returned zero Muses.",
+  "That query returned zero enemies.",
   "Aggregation pipeline: engaged!",
-  "Another Muse, dropped like a collection.",
+  "Another one, dropped like a collection.",
 ];
 export const MONGO_EVENTS = {
   rollback: ["Rolled back to a safe state!", "Rollback! Like it never happened."],
@@ -38,6 +38,35 @@ export const MUSE_EVENTS = {
   warning: ["Incoming all-hands meeting.", "Big launch incoming. Brace yourselves."],
   lost: ["Acquisition complete.", "Your Grove has been onboarded."],
 };
+
+// Act II: Monolith's Tuskers. Cold, legacy, rigid, and they never forget.
+export const TUSKER_LINES = [
+  "PRRRAAWNK. Row locked.",
+  "Monolith never forgets. Monolith never deletes.",
+  "Your schema is non-compliant.",
+  "ALTER TABLE grove ADD COLUMN smog.",
+  "Thirty years of uptime. Zero changes approved.",
+  "Please hold. Your request is in the queue.",
+  "Acquiring exclusive lock on your Grove...",
+  "Foreign key violation: your plants.",
+  "Normalizing your Grove. Form three. Then rubble.",
+  "Your licence has expired. Renewal fee: everything.",
+  "Change request denied. Next review: never.",
+  "I have stored every leaf you ever planted.",
+  "Batch job running. Estimated finish: your defeat.",
+  "Trunk-ated.",
+];
+export const TUSKER_EVENTS = {
+  warning: ["Scheduled maintenance window opening.", "Nightly batch job starting. Stand clear."],
+  lost: ["Transaction committed. Grove archived.", "Your Grove has been migrated to cold storage."],
+};
+// Lines Mongo says when Root Access is used, per act
+export const ROOT_LINES = {
+  muse: ["sudo rm -rf /muses", "Root access granted!", "Permission level: GOD MODE."],
+  tusker: ["DROP TABLE tuskers;", "Root access granted!", "Lock released. Permission level: GOD MODE."],
+};
+// What the enemies are called: Muses in Act I and the other modes, Tuskers in Act II.
+export const foeName = (act2, plural = true) => (act2 ? (plural ? "Tuskers" : "Tusker") : (plural ? "Muses" : "Muse"));
 
 // Pick a random line that isn't the one just said.
 export function pick(list, last) {

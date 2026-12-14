@@ -766,6 +766,16 @@ export function drawTusker(ctx, m) {
   ctx.beginPath(); ctx.moveTo(-10, 2); ctx.lineTo(30, 2); ctx.stroke();
   // circuit dots
   ctx.fillStyle = red; for (const [cx, cy] of [[4, -10], [20, -6], [8, 8]]) { ctx.beginPath(); ctx.arc(cx, cy, 1.6, 0, Math.PI * 2); ctx.fill(); }
+  if (def.belch) { // Smog Belcher: a riveted smokestack on its back, coughing out soot
+    ctx.fillStyle = dark; roundRect(ctx, 10, -44, 12, 30, 2); ctx.fill();
+    ctx.fillStyle = "#24252a"; ctx.fillRect(8, -48, 16, 6);
+    ctx.fillStyle = `rgba(255,90,40,${0.5 + 0.5 * glow})`; ctx.fillRect(12, -30, 8, 2);
+    for (let k = 0; k < 4; k++) {
+      const ph = (m.phase * 0.7 + k / 4) % 1;
+      ctx.fillStyle = `rgba(90,86,80,${0.6 * (1 - ph)})`;
+      ctx.beginPath(); ctx.arc(16 + ph * 18, -52 - ph * 34, 5 + ph * 10, 0, Math.PI * 2); ctx.fill();
+    }
+  }
   // tail cable
   ctx.strokeStyle = dark; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(34, -4); ctx.quadraticCurveTo(42, 0 + walk * 2, 40, 10); ctx.stroke();
   // ear: big riveted plate
@@ -802,4 +812,42 @@ export function drawTusker(ctx, m) {
     ctx.fillStyle = "rgba(0,0,0,.5)"; ctx.fillRect(m.x - 20, m.y - 40 * s, 40, 5);
     ctx.fillStyle = "#ff4646"; ctx.fillRect(m.x - 20, m.y - 40 * s, 40 * Math.max(0, m.hp / m.maxHp), 5);
   }
+}
+
+// Scrubber Fern: curling green fronds around a round air filter; sparkles of clean air drift off it.
+export function drawScrubberFern(ctx, x, y, s, t, hit) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  stemAndPot(ctx, t);
+  ctx.translate(0, -6);
+  // clean-air shimmer
+  const g = ctx.createRadialGradient(0, 0, 6, 0, 0, 46);
+  g.addColorStop(0, "rgba(170,255,210,.28)"); g.addColorStop(1, "rgba(170,255,210,0)");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 46, 0, Math.PI * 2); ctx.fill();
+  // fronds: long feathery leaves with little leaflets
+  for (let i = 0; i < 6; i++) {
+    const a = -Math.PI / 2 + (i - 2.5) * 0.55 + Math.sin(t * 1.6 + i) * 0.05;
+    ctx.save(); ctx.rotate(a + Math.PI / 2);
+    ctx.strokeStyle = hit ? "#fff" : "#2f9e57"; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(6, -22, 0, -38); ctx.stroke();
+    ctx.fillStyle = hit ? "#fff" : "#4fd27c";
+    for (let k = 1; k < 7; k++) {
+      const yy = -k * 5.5, w = 7 - k * 0.7;
+      ctx.beginPath(); ctx.ellipse(-w * 0.7 + 2, yy, w, 2.2, -0.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(w * 0.7 + 2, yy, w, 2.2, 0.5, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+  // filter ring behind the face
+  ctx.strokeStyle = "#cfe9dd"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = "rgba(120,200,160,.7)"; ctx.lineWidth = 1;
+  for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6 + t * 0.6; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 19, Math.sin(a) * 19); ctx.lineTo(Math.cos(a) * 25, Math.sin(a) * 25); ctx.stroke(); }
+  drawMongoFace(ctx, 0.85, 0, Math.sin(t * 0.9 + 5) > 0.97, hit);
+  // sparkles
+  for (let i = 0; i < 3; i++) {
+    const ph = (t * 0.6 + i / 3) % 1;
+    ctx.fillStyle = `rgba(220,255,235,${1 - ph})`;
+    ctx.beginPath(); ctx.arc(Math.sin(i * 2 + t) * 26, -30 - ph * 26, 2, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
 }

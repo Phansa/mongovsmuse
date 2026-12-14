@@ -2,6 +2,9 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 2.3.3
+- Fix: the plain board no longer flashes up when a campaign level starts. Each cutscene now hands over to the board through a short dark fade, so "Start!" (or the new-plant demos) appears without a blink, most noticeable on iPhone. Tests in tests/scene-fade.test.mjs.
+
 ## 2.3.2
 - Fix: on the home screen, highlighting Campaign Act III or Magenta (hover or arrow keys) now shows Magenta's TV on the right, saying hello. It stays there on the Act III level map.
 

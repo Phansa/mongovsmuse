@@ -10,6 +10,7 @@ import { PLANTS, MUSES } from "./game/config.js";
 import GameCanvas from "./components/GameCanvas.jsx";
 import Hud from "./components/Hud.jsx";
 import Overlay from "./components/Overlay.jsx";
+import { SCENE_FADE_MS } from "./game/sceneFade.js";
 import Cutscene from "./components/Cutscene.jsx";
 import Finale from "./components/Finale.jsx";
 import AllyPortrait from "./components/AllyPortrait.jsx";
@@ -100,6 +101,10 @@ export default function App() {
     </>
   );
   const [scene, setScene] = useState(null); // { id, then }
+  // When a cutscene ends, a dark cover (the cutscene's own background) fades away over the board,
+  // so the plain board never flashes up between the cutscene and "Start!" (or the demos).
+  const [sceneFade, setSceneFade] = useState(0);
+  const fadeTimer = useRef(null);
   const [muted, setMutedState] = useState(isMuted());
   const [speed, setSpeed] = useState(1);
   // Fast forward: 1x/2x everywhere; Magenta mode alone also offers 3x, 4x and 5x.
@@ -323,6 +328,9 @@ export default function App() {
     if (status === "won") playVictory(); else setMusicHold(status !== "playing");
     setScene(null);
     setIntro(null);
+    clearTimeout(fadeTimer.current);
+    setSceneFade((n) => n + 1);
+    fadeTimer.current = setTimeout(() => setSceneFade(0), SCENE_FADE_MS + 100);
     then?.();
   };
   // A boss fight plays its own song while the boss is on the board (the Overseer, the Oracle).
@@ -411,6 +419,7 @@ export default function App() {
     if (demos) startDemos(stateRef.current, CAMPAIGN[i].demos);
     // with demos, "Start!" waits until they're over
     const go = demos ? () => setIntro(null) : flashStart;
+    onTick(); // the snapshot loadLevel took was before the tutorial, demos and gardener were set up
     if (skipIntro) go();
     else playScene(CAMPAIGN[i].intro, go);
   };
@@ -701,6 +710,7 @@ export default function App() {
           )}
           {!intro && snap.status === "playing" && !snap.timeStop && <AllyPortrait portrait={snap.portrait} />}
           {intro === "scene" && scene && <Cutscene key={scene.id} id={scene.id} onDone={endScene} />}
+          {sceneFade > 0 && intro !== "scene" && <div key={sceneFade} className="scene-fade" aria-hidden="true" style={{ animationDuration: `${SCENE_FADE_MS}ms` }} />}
           {intro === "finale" && <Finale onDone={toTitle} />}
           {!intro && (mode === "campaign" ? (
             <Overlay foe={foeName(snap.foe)} status={snap.status} paused={paused} onResume={() => setPaused(false)} stats={snap.stats} time={snap.time} stars={stars} grove={{ earned: snap.stats.musesDropped * CREDITS_PER_FOE * (snap.hard ? HARD_CREDITS : 1), hard: snap.hard, gift: giftNew, onOpen: openGrove }}

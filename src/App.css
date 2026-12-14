@@ -240,6 +240,13 @@ button.on { border-color: #8be05a; background: #24502f; }
   border-radius: 0 0 14px 14px; overflow: hidden; user-select: none;
 }
 .cutscene canvas { display: block; width: 100%; height: auto; }
+/* a cutscene hands over to the board through this cover, which starts as dark as the cutscene
+   (opacity 1 before the animation runs, so a late-starting animation on iPhone still hides the board) */
+.scene-fade {
+  position: absolute; inset: 0; z-index: 8; background: #120c2a; pointer-events: none;
+  border-radius: 0 0 14px 14px; opacity: 1; animation: scene-fade 450ms ease-in forwards;
+}
+@keyframes scene-fade { from { opacity: 1; } to { opacity: 0; } }
 .dialog {
   position: absolute; left: 4%; right: 4%; bottom: 4%;
   background: rgba(12, 8, 30, 0.9); border: 2px solid #6d4bff; border-radius: 14px;
@@ -387,7 +394,7 @@ button.on { border-color: #8be05a; background: #24502f; }
   .overlay h2 { font-size: 30px; text-align: center; }
 
   /* cutscenes and the finale fill the screen, dialogue under the picture */
-  .cutscene, .finale {
+  .cutscene, .finale, .scene-fade {
     position: fixed; inset: 0; z-index: 50; border-radius: 0;
     display: flex; flex-direction: column; justify-content: center;
   }

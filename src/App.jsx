@@ -418,7 +418,7 @@ export default function App() {
             </label>
           </span>
           <span className="now-playing">♪ {snap.track}</span>
-          <button onClick={skipTrack} title="Next track (N)">⏭ Next</button>
+          <button onClick={skipTrack} title="Next track (N)">⏭ Next track</button>
           <button onClick={toggleShuffle} aria-pressed={shuffle} className={shuffle ? "on" : ""}>🔀 Shuffle {shuffle ? "on" : "off"}</button>
         </div>
       </div>

@@ -22,8 +22,21 @@ export const MOTIFS = Object.freeze({
       { s: 24, n: 24, len: 2 }, { s: 26, n: 29, len: 2 }, { s: 28, n: 33, len: 2 }, { s: 30, n: 36, len: 2 },
     ].map(Object.freeze)),
   }),
+  // Act II's own theme, for Iron Bloom and the foundry. Nothing like the main theme: no rising
+  // call. It hammers the root like a piston, climbs through the tritone, and grinds back down
+  // to an unresolved minor third. Best on the gear bell, calliope or organ, in minor.
+  "foundry": Object.freeze({
+    name: "Foundry",
+    about: "Act II's own theme: a hammered root like a piston, a climb through the tritone to the fifth, then a grinding fall that never resolves.",
+    notes: Object.freeze([
+      { s: 0, n: 0, len: 2 }, { s: 2, n: 0, len: 1 }, { s: 3, n: 3, len: 2 }, { s: 6, n: 6, len: 2 },
+      { s: 8, n: 7, len: 3 }, { s: 11, n: 3, len: 1 }, { s: 12, n: 5, len: 4 },
+      { s: 16, n: 0, len: 2 }, { s: 18, n: 0, len: 1 }, { s: 19, n: 3, len: 2 }, { s: 22, n: 8, len: 2 },
+      { s: 24, n: 7, len: 2 }, { s: 26, n: 5, len: 2 }, { s: 28, n: 3, len: 4 },
+    ].map(Object.freeze)),
+  }),
 });
-export const MOTIF_INSTRUMENTS = ["lead", "brass", "musicbox", "organ", "calliope", "bell", "harp"];
+export const MOTIF_INSTRUMENTS = ["lead", "brass", "musicbox", "organ", "calliope", "bell", "gearbell", "harp"];
 
 // Semitone offset of a motif note in major or minor.
 export function motifPitch(n, minor) {

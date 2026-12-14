@@ -465,7 +465,7 @@ function calliope(freq, t, dur, vol = 0.07) {
 }
 
 // Gear bell: a metallic FM bell (a sine bent by a fast, inharmonic modulator), like a
-// struck brass cog. Used by track.gearbells = [fromBar, toBar]: a chord-tone figure.
+// struck brass cog. The "gearbell" motif voice and the sparks in Iron Bloom's "smog" sections.
 function gearBell(freq, t, dur, vol = 0.06, { ratio = 3.53, depth = 2.2, bus = P.lead } = {}) {
   const c = ac.createOscillator(), m = ac.createOscillator(), mg = ac.createGain(), g = ac.createGain();
   c.frequency.value = freq; m.frequency.value = freq * ratio;
@@ -473,15 +473,6 @@ function gearBell(freq, t, dur, vol = 0.06, { ratio = 3.53, depth = 2.2, bus = P
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   m.connect(mg); mg.connect(c.frequency); c.connect(g); g.connect(bus);
   c.start(t); m.start(t); c.stop(t + dur + 0.05); m.stop(t + dur + 0.05);
-}
-function gearBellStep(T, i, t, STEP) {
-  const [a, b] = T.gearbells, bar = Math.floor(i / BAR) % 16, s = i % BAR;
-  if (bar < a || bar > b) return;
-  const root = T.roots[bar % 4], shape = T.shapes[bar % 4];
-  const order = [0, 2, 1, 3, 2, 0, 3, 1];
-  if (s % 2 === 0) gearBell(midi(root + 24 + shape[order[s / 2] % shape.length]), t, STEP * 3, 0.05);
-  if (s === 0) gearBell(midi(root + 12), t, STEP * 10, 0.04); // a big low cog on the downbeat
-  if (s % 4 === 3) noise(P.fx, t, 0.04, { vol: 0.05, freq: 3800, q: 6 }); // ratchet click
 }
 
 // Rising chord-tone arpeggios (always in key): track.arps = [{ from, to, inst, oct }], bars 0-15.
@@ -518,6 +509,11 @@ export function motifNote(inst, freq, t, dur, bus) {
     // a bright, in-tune FM bell (harmonic modulator) with a soft octave shimmer
     gearBell(freq * 2, t, Math.max(dur, 0.6), 0.07, { ratio: 2, depth: 1.6, bus: b });
     tone(b, freq * 4, t, 0.25, { type: "sine", vol: 0.015 });
+  } else if (inst === "gearbell") {
+    // a struck brass cog: an FM bell on odd harmonics (in tune, but metallic), a dull clang under it
+    gearBell(freq * 2, t, Math.max(dur * 1.6, 0.3), 0.075, { ratio: 3, depth: 2.4, bus: b });
+    gearBell(freq, t, Math.max(dur, 0.18), 0.03, { ratio: 3.53, depth: 1.1, bus: b });
+    noise(b, t, 0.02, { vol: 0.05, freq: 4200, q: 4 });
   } else if (inst === "calliope") {
     if (bus) { tone(b, freq, t, dur, { type: "triangle", vol: 0.08, attack: 0.02 }); tone(b, freq * 1.004, t, dur, { type: "sine", vol: 0.05, attack: 0.03 }); noise(b, t, 0.1, { vol: 0.06, freq: Math.min(9000, freq * 3), q: 3 }); }
     else calliope(freq, t, dur, 0.08);
@@ -538,10 +534,12 @@ function motifStep(T, i, t, STEP) {
     const rel = loopBar - m.bar;
     if (rel !== 0 && rel !== 1) continue;
     const at = rel * 16 + s;
+    // m.alt: a different voice on each pass through the song in the game, so it never plays twice the same way
+    const inst = m.alt && !editorTrack ? m.alt[Math.floor(Math.floor(i / BAR) / 16) % m.alt.length] : m.inst;
     const key = (m.key ?? T.roots[0]) + 12 * (m.oct ?? 1);
     // in a decay song the theme turns minor halfway, and starts losing notes near the end
     const minor = T.decay ? d > 0.5 : m.minor;
-    for (const nt of def.notes) if (nt.s === at && !(T.decay && d > 0.7 && (nt.s * 7 + i) % 10 < (d - 0.7) * 20)) motifNote(m.inst || "lead", midi(key + motifPitch(nt.n, minor)), t, STEP * nt.len * 0.95 * (1 + d * 0.6));
+    for (const nt of def.notes) if (nt.s === at && !(T.decay && d > 0.7 && (nt.s * 7 + i) % 10 < (d - 0.7) * 20)) motifNote(inst || "lead", midi(key + motifPitch(nt.n, minor)), t, STEP * nt.len * 0.95 * (1 + d * 0.6));
   }
 }
 // Play a motif once from the Song Studio, without touching any track.
@@ -575,9 +573,8 @@ function scheduleStep(i, t) {
   if (!T.decay && sk < 0 && i % BAR === 0 && decayFilter && decayFilter.frequency.value < 19000) decayFilter.frequency.setTargetAtTime(20000, t, 0.3);
   if (s0Mix !== T.mix) { s0Mix = T.mix; applyMix(T); }
   calloutStep(T, i, t);
-  if (T.steam) steamStep(T, i, t, STEP);
+  if (T.steam && sk < 0) steamStep(T, i, t, STEP); // in smogcore the "smog" section brings its own foundry kit
   if (T.motif?.length) motifStep(T, i, t, STEP);
-  if (T.gearbells) gearBellStep(T, i, t, STEP);
   if (T.arps) arpStep(T, i, t, STEP);
   const ROOTS = T.roots, SHAPES = T.shapes, SECTIONS = T.sections, HOOK = T.hook;
   const BREAK_A = T.breaks[0], BREAK_B = T.breaks[1];
@@ -612,6 +609,7 @@ function scheduleStep(i, t) {
   const lastBarOfPhrase = chordIdx === 3;
   if (section === "meadow") return meadowStep(T, i, s, barNo, root, t, STEP);
   if (section === "foundry") return foundryStep(T, i, s, barNo, root, shape, t, STEP);
+  if (section === "smog") return smogStep(T, i, s, barNo, root, shape, t, STEP, Math.max(0, sk));
   if (section === "title" || section === "anthem") return titleStep(T, section, s, barNo, root, shape, t, STEP);
   const hasBass = bassStep(T, barNo, s, root, t, STEP);
   const hasVox = section !== "break" && voxStep(T, barNo, s, root, shape, t, STEP);
@@ -758,6 +756,70 @@ function foundryStep(T, i, s, barNo, root, shape, t, STEP) {
   if (s === 0 || s === 3) tone(P.kick, 70, t, 0.25, { type: "sine", vol: s ? 0.18 : 0.26, slideTo: 40 });
   if (s % 4 === 2) noise(P.hats, t, 0.015, { vol: 0.06, freq: 5200, q: 8 });
   if (s % 2 === 0 && barNo % 4 >= 2) tone(P.lead, midi(root + 12 + shape[(s / 2) % 3]), t, STEP * 1.6, { type: "triangle", vol: 0.035, cutoff: 1500 });
+}
+
+// "smog": Iron Bloom's fast half. Breakcore rebuilt every bar from cut-up pieces (no two bars
+// alike), a reese bass on safe chord tones, steam-organ stabs on the offbeats, and the foundry's
+// own percussion (pistons, anvil, steam hiss), all thickening as the smog gets worse (sk 0-1).
+// Bars without the Foundry motif (track.motif) get scattered gear-bell sparks instead.
+const SMOG_HALVES = ["k.k.s..k", "k...s.k.", "k.s..ks.", "kk..s..g", "k..ks.k.", "k.g.s.ss", "..k.s..k", "k..k..s."];
+const SMOG_BASS = [ // half-bar bass cells: semitones from the chord root (0, fifths, octaves only, so always in key)
+  [0, null, null, 0, null, null, 12, null], [0, null, 0, null, -5, null, 0, 7], [0, null, null, null, 12, null, 7, null],
+  [0, 0, null, 0, null, 12, null, 0], [-5, null, 0, null, null, 0, 12, null], [0, null, null, 7, null, null, 0, null],
+];
+function anvilHit(t, vol = 1) {
+  tone(P.fx, 2350, t, 0.25, { type: "square", vol: 0.035 * vol }); tone(P.fx, 3520, t, 0.18, { type: "triangle", vol: 0.04 * vol });
+  tone(P.fx, 180, t, 0.12, { type: "triangle", vol: 0.22 * vol, slideTo: 90 }); noise(P.fx, t, 0.05, { vol: 0.22 * vol, freq: 2500, q: 1 });
+}
+function smogStep(T, i, s, barNo, root, shape, t, STEP, sk) {
+  const bar = editorTrack ? barNo % 16 : barNo;
+  const R = (k) => rnd(barNo, k); // one choice per bar
+  const half = s < 8 ? 0 : 1, hs = s % 8;
+  const pattern = SMOG_HALVES[Math.floor(R(21 + half) * SMOG_HALVES.length)];
+  const phraseEnd = bar % 4 === 3, choke = bar % 8 === 7 && s >= 8 && s < 12;
+  // drums
+  if (s === 0 && bar % 4 === 0) noise(P.fx, t, 0.6, { vol: 0.18, freq: 7000, q: 0.4 }); // crash on each new phrase
+  if (choke) { // the machine chokes: the beat drops out under a blast of steam
+    if (s === 8) noise(P.fx, t, STEP * 4, { vol: 0.16 + sk * 0.08, freq: 3000, q: 0.5, sweepTo: 900 });
+  } else if (phraseEnd && s >= 12) {
+    const n = s >= 14 ? 4 : 2; // a roll that speeds up into the next phrase
+    for (let k = 0; k < n; k++) snare(t + (STEP / n) * k, 0.2 + (s - 12) * 0.05, 1 + (s - 12) * 0.07);
+  } else {
+    const hit = s === 0 ? "k" : pattern[hs];
+    const stut = rnd(i, 22) < 0.06 + sk * 0.14, fill = rnd(i, 23) < 0.15 + sk * 0.25;
+    if (hit === "k") kick(t, 0.85);
+    else if (hit === "s") {
+      if (rnd(i, 24) < 0.06) anvilHit(t, 0.8); // now and then the anvil takes the backbeat
+      else snare(t, 0.5, 0.95 + rnd(i, 25) * 0.3);
+      if (stut) snare(t + STEP / 2, 0.32, 1.2);
+    } else if (hit === "g") snare(t, 0.2, 1.4);
+    else if (fill) snare(t, 0.12 + rnd(i, 26) * 0.1, 1.3 + rnd(i, 27) * 0.3); // ghosts in the gaps
+    else if (stut && hs % 2) kick(t, 0.5);
+  }
+  if (!choke) {
+    hat(t, s % 4 === 2 ? 0.12 : s % 2 ? 0.05 : 0.08);
+    if (s % 2 === 1 && rnd(i, 28) < 0.3) noise(P.hats, t, 0.04, { vol: 0.04, freq: 1800, q: 1.5 }); // piston chuff
+  }
+  if (s === 0 && bar % 4 === 0 && R(29) < 0.5) anvilHit(t, 0.6); // sparing anvil on a downbeat
+  // bass: a new cut-up rhythm each half bar, held until the next note
+  if (!choke) {
+    const cell = SMOG_BASS[Math.floor(R(31 + half) * SMOG_BASS.length)];
+    const v = cell[hs];
+    if (v !== null) {
+      let len = 1;
+      while (hs + len < 8 && len < 3 && cell[hs + len] === null) len++;
+      reese(midi(root - 12 + v), t, STEP * len * 0.92);
+    }
+  }
+  // steam organ: a pumping chord on the offbeats, choked darker by the smog
+  if (s % 4 === 2 && !choke) for (const n of shape.slice(0, 3)) tone(P.chords, midi(root + 12 + n), t, STEP * 1.4, { type: "sawtooth", vol: 0.016, cutoff: 1800 - sk * 900, detune: 10 });
+  if (s === 0) for (const n of shape.slice(0, 3)) tone(P.chords, midi(root + n), t, STEP * 15, { type: "triangle", vol: 0.03, attack: STEP * 2, cutoff: 700 });
+  // gear-bell sparks where the motif isn't playing
+  const loopBar = barNo % 16;
+  const motifOn = T.motif?.some((m) => loopBar - m.bar === 0 || loopBar - m.bar === 1);
+  if (!motifOn && s % 2 === 0 && rnd(i, 41) < 0.22 + sk * 0.12) gearBell(midi(root + 24 + shape[Math.floor(rnd(i, 42) * shape.length)]), t, STEP * 3, 0.035, { ratio: 3, depth: 1.6 });
+  // smog: steam escaping at random, thicker as it gets worse
+  if (rnd(i, 43) < 0.03 + sk * 0.04) noise(P.fx, t, STEP * 3, { vol: 0.06, freq: 5000, q: 0.4, sweepTo: 1800 });
 }
 
 function meadowStep(T, i, s, barNo, root, t, STEP) {

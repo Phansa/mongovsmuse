@@ -21,6 +21,7 @@ const SECTION_INFO = {
   title: "Home screen: soft pads, music-box arpeggio, snaps and shaker (no bass)",
   anthem: "Home screen, fuller: the title groove with a stronger beat and a counter-line",
   foundry: "Cold tick, slow heartbeat and a low minor pad: where Last Light leaves off",
+  smog: "Fast foundry breakcore, cut up fresh every bar: reese bass, steam-organ stabs, anvil, pistons, gear-bell sparks",
   meadow: "No machines: warm pad, plucked figure, birdsong. In a decay song it sours into soot as it plays",
 };
 const DRUMS = [["k", "Kick"], ["s", "Snare"], ["g", "Ghost"]];

@@ -2,7 +2,11 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
-## 1.14.0
+## 1.15.0
+- Iron Bloom (Last Light, Part II): the slow foundry groove is gone. After the opening (about 0:12) a factory whistle snaps it into fast foundry breakcore that speeds up (160 to 196 bpm) as the smog spreads. Drums and bass are cut up fresh every bar, so it no longer loops the same two bars, and the old calliope hook is gone.
+- New Act II theme "Foundry" (in the Song Studio's motif library): a piston-like hammered root, a climb through the tritone and a grinding fall. Iron Bloom plays it on gear bells, calliope and organ, a different voice on each pass in the game.
+- Song Studio: new "smog" section and "gearbell" motif instrument.
+
 - Main Theme: bars 11-16 reworked with new material (a climbing harp counter-line, rising bell arpeggios, then brass and bells together an octave up) instead of repeating the theme lower. The Home Screen arrangement gets the same fix.
 - Song Studio: select several parts at once (tap part 3, then part 4) to loop and edit just that stretch; new "harp" motif instrument and "Grove Rise" counter-line.
 

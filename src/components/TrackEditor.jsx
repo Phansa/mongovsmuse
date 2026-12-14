@@ -70,6 +70,16 @@ export default function TrackEditor() {
   // Loop range in bars (inclusive), or null for the whole 16-bar song.
   const [loop, setLoop] = useState(null);
   const focus = loop && loop.a % 4 === 0 && loop.b === loop.a + 3 ? loop.a / 4 : null; // section being looped
+  const secCtx = loop ? Math.floor(loop.a / 4) : null; // section the loop starts in
+  const loopLabel = !loop ? "" : (() => {
+    const sa = Math.floor(loop.a / 4), sb = Math.floor(loop.b / 4);
+    const name = (i) => `${i + 1}. ${track.sections[i]}`;
+    if (sa === sb) {
+      if (loop.b - loop.a === 3) return `Looping section ${name(sa)} (all 4 bars)`;
+      return `Looping ${name(sa)} · ${loop.a === loop.b ? `bar ${(loop.a % 4) + 1}` : `bars ${(loop.a % 4) + 1}–${(loop.b % 4) + 1}`}`;
+    }
+    return `Looping ${name(sa)} bar ${(loop.a % 4) + 1} → ${name(sb)} bar ${(loop.b % 4) + 1}`;
+  })();
   const setFocus = (i) => setLoop(i === null ? null : { a: i * 4, b: i * 4 + 3 });
   const shiftLoop = (dir) => setLoop((l) => {
     if (!l) return dir > 0 ? { a: 0, b: 3 } : { a: 12, b: 15 };
@@ -196,16 +206,34 @@ export default function TrackEditor() {
         <span className="lbl">Play</span>
         <button className={loop === null ? "seg on" : "seg"} onClick={() => setLoop(null)}>Whole song</button>
         {track.sections.map((sec, i) => (
-          <button key={i} className={`seg sec-${sec}${focus === i ? " on" : ""}`} onClick={() => setFocus(i)}>
+          <button key={i} className={`seg sec-${sec}${focus === i ? " on" : secCtx === i ? " ctx" : ""}`} onClick={() => setFocus(i)}>
             {i + 1}. {sec}
           </button>
         ))}
         <button className="seg" title="Move the loop back" onClick={() => shiftLoop(-1)}>◀</button>
         <button className="seg" title="Move the loop forward" onClick={() => shiftLoop(1)}>▶</button>
-        <span className="hint">
-          {loop ? `Looping ${loop.a === loop.b ? `bar ${loop.a + 1}` : `bars ${loop.a + 1}–${loop.b + 1}`} only` : "Tip: click a bar below to loop just that bar, or drag across bars for a range."}
-        </span>
+        <span className="hint">{loopLabel || "Tip: pick a section, then a bar inside it. Or click / drag bars in the map below."}</span>
       </div>
+      {secCtx !== null && (
+        <div className="row barpicker">
+          <span className="lbl">{secCtx + 1}. {track.sections[secCtx]}</span>
+          <button className={`seg${focus === secCtx ? " on" : ""}`} onClick={() => setFocus(secCtx)}>All 4 bars</button>
+          {[0, 1, 2, 3].map((k) => {
+            const gb = secCtx * 4 + k;
+            const on = loop && gb >= loop.a && gb <= loop.b && !(focus === secCtx);
+            return (
+              <button key={k} className={`seg${on ? " on" : ""}`}
+                title="Click to loop this bar. Shift-click to loop a range."
+                onClick={(e) => {
+                  if (e.shiftKey && loop) setLoop({ a: Math.min(loop.a, gb), b: Math.max(loop.b, gb) });
+                  else setLoop({ a: gb, b: gb });
+                }}>
+                Bar {k + 1} <small>{chordLabel(track.roots[k], track.shapes[k])}</small>
+              </button>
+            );
+          })}
+        </div>
+      )}
       <div className="songmap" onPointerMove={(e) => {
         if (drag.current === null) return;
         const el = document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-bar]");

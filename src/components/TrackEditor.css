@@ -87,3 +87,8 @@
 .songmap .barno { position: absolute; left: 4px; bottom: 2px; font-size: 9px; opacity: .6; }
 .songmap .chord { margin-left: 10px; }
 .editor .tip { font-size: 11px; opacity: .6; margin-left: auto; }
+
+.barpicker { background: #1b1545; border-radius: 10px; padding: 6px 8px; }
+.barpicker .lbl { font-weight: bold; text-transform: capitalize; color: #ffe75e; }
+.barpicker button small { opacity: .7; margin-left: 4px; }
+.editor button.seg.ctx { border-color: #ffe75e; color: #ffe75e; }

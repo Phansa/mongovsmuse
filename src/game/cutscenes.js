@@ -110,7 +110,7 @@ export const CUTSCENES = {
     { who: "architect", text: "A Smog Belcher. Every one of those makes the air even thicker. Take them down first." },
     { who: "mongo", text: "But how do we fight with half our power?" },
     { who: "architect", text: "Mongo Labs has been growing something in the back greenhouse. A fern that scrubs the air clean." },
-    { who: "narrator", text: "New plant! Scrubber Fern clears the smog in the 3×3 around it, so the plants next to it work at full power. Tuskers wade slowly through the river, and nothing can be planted in it." },
+    { who: "narrator", text: "New plants! Scrubber Fern clears the smog in the 3×3 around it for 60 seconds, then wilts. Coolant Lily floats on the river, the only thing that grows there, and slows Tuskers as they wade." },
     { who: "mongo", text: "Clean air, full power, web scale. Let's go!" },
   ],
 };

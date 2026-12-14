@@ -88,12 +88,18 @@ export const DEMOS = {
   },
   fern: {
     title: "Scrubber Fern", card: "fern", dur: 8, smog: 0.5, label: "New plant: Scrubber Fern · Smog 50%",
-    text: "Smog 50%: all plants at half power. Scrubber Fern clears the air in the 3×3 around it, so the plants next to it work at full power. Watch the top Leaf race ahead.",
+    text: "Smog 50%: all plants at half power. Scrubber Fern clears the air in the 3×3 around it, so the plants next to it work at full power. It wilts after 60 seconds: watch its ring.",
     setup: ({ plant, sim }) => {
       for (const r of [1, 3]) plant("leaf", r, 0);
       for (const p of sim.grid.flat()) if (p) { p.timer = 3; p.period = 11; }
     },
     at: [{ t: 0.6, fn: ({ plant }) => plant("fern", 1, 1) }],
+  },
+  lily: {
+    title: "Coolant Lily", card: "lily", dur: 6.5, smog: 0.5,
+    blocked: [0, 1, 2, 3, 4].map((r) => ({ r, c: 4, kind: "water" })),
+    text: "Coolant Lily is the only plant that grows on the river. Its icy coolant slows Tuskers right down while they wade.",
+    setup: ({ plant, muse }) => { plant("lily", 2, 4); muse("tusker", 2, 7.5, { speedMul: 2, hp: 900 }); muse("tusker", 1, 7.5, { speedMul: 2, hp: 900 }); },
   },
   belcher: {
     title: "New enemy: Smog Belcher", dur: 7, smog: 0.5,

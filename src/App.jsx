@@ -415,7 +415,7 @@ export default function App() {
   }, []);
 
   // For quick testing from the browser console.
-  useEffect(() => { window.__mongo = { stateRef, update }; }, []);
+  useEffect(() => { window.__mongo = { stateRef, update, plant }; }, []);
 
   return (
     <main className={touch ? "touch" : ""}>
@@ -540,7 +540,7 @@ export default function App() {
             <Overlay foe={foeName(snap.act2)} status={snap.status} paused={paused} onResume={() => setPaused(false)} stats={snap.stats} time={snap.time} stars={stars}
               title={snap.status === "won" ? (CAMPAIGN[levelIdx].finale ? "The Grove is web scale!" : `${CAMPAIGN[levelIdx].title}: cleared!`) : null}
               actions={snap.status === "won"
-                ? (CAMPAIGN[levelIdx].finale ? [] : levelIdx + 1 < CAMPAIGN.length ? [{ label: "Next level ▶", onClick: () => startLevel(levelIdx + 1) }] : [{ label: "🗺 Level map", onClick: () => openMap() }])
+                ? (CAMPAIGN[levelIdx].finale ? [] : levelIdx + 1 < CAMPAIGN.length ? [{ label: "Next level ▶", onClick: () => startLevel(levelIdx + 1) }] : [{ label: "🏠 Home", onClick: toTitle }])
                 : [{ label: "Try again", onClick: () => startLevel(levelIdx, { skipIntro: true }) }, { label: "🗺 Level map", onClick: () => openMap() }]} />
           ) : mode === "magenta" ? (
             <Overlay foe={foeName(snap.act2)} status={snap.status} paused={paused} onResume={() => setPaused(false)} stats={snap.stats} time={snap.time}
@@ -557,11 +557,12 @@ export default function App() {
           ))}
         </div>
         <div className="controls">
-          <button onClick={() => setPaused((p) => !p)} disabled={snap.status !== "playing" || intro !== null}>
-            {paused ? "Resume" : "Pause"}
+          <button className={`pause-btn${paused ? " paused" : ""}`} onClick={() => setPaused((p) => !p)} disabled={snap.status !== "playing" || intro !== null}
+            aria-label={paused ? "Resume" : "Pause"} title={paused ? "Resume (Space)" : "Pause (Space)"}>
+            <span className="pause-icon">{paused ? "▶" : "❚❚"}</span>{paused ? "Resume" : "Pause"}
           </button>
           <button onClick={() => setSpeed((v) => (v === 1 ? 2 : 1))} aria-pressed={speed === 2} className={speed === 2 ? "on" : ""} title="Fast forward (F)">
-            {speed === 2 ? "⏩ 2x" : "▶ 1x"}
+            {speed === 2 ? "⏩ 2x" : "1x"}
           </button>
           <button onClick={restart}>Restart</button>
           {mode === "campaign" && <button onClick={() => openMap()} disabled={intro === "scene"}>🗺 Levels</button>}

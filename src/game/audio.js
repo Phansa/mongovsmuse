@@ -28,10 +28,10 @@ let step = 0;
 let nextTime = 0;
 let intensity = 0; // 0 calm, 1 Muses on the board
 
-const SURGE_BPM = 200;
 let surge = false; // overdrive mode during the checkpoint surge
 let tempoScale = 1; // 2 when the game runs at 2x
-const stepLen = () => 60 / (surge && !special ? SURGE_BPM : curTrack().bpm) / 4 / tempoScale;
+// the surge adds layers (kicks, snare, siren) but never changes the tempo, so every song stays in time
+const stepLen = () => 60 / curTrack().bpm / 4 / tempoScale;
 export function setTempoScale(v) { tempoScale = v; }
 const BAR = 16;
 

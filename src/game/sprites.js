@@ -858,31 +858,58 @@ export function drawStormOrchid(ctx, x, y, s, t, hit, firing, plant) {
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
   stemAndPot(ctx, t);
   ctx.translate(0, -10);
-  // storm cloud halo
-  ctx.fillStyle = `rgba(60,50,110,${0.55 + 0.2 * zap})`;
-  for (const [cx, cy, r] of [[-18, -30, 12], [0, -36, 15], [18, -30, 12]]) { ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill(); }
-  // big petals
-  for (let i = 0; i < 6; i++) {
-    const a = i * Math.PI / 3 + Math.sin(t * 1.5 + i) * 0.04;
-    ctx.save(); ctx.rotate(a);
-    const g = ctx.createLinearGradient(0, 0, 0, -30);
-    g.addColorStop(0, "#3b1c8f"); g.addColorStop(1, zap ? "#e8f6ff" : "#8f6bff");
-    ctx.fillStyle = hit ? "#fff" : g;
-    ctx.beginPath(); ctx.ellipse(0, -18, 11, 18, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
-  }
-  // three forked prongs, each tipped with a spark
-  ctx.strokeStyle = "#d9dcf2"; ctx.lineWidth = 2.5; ctx.lineCap = "round";
-  for (const a of [-0.55, 0, 0.55]) {
-    const ex = Math.sin(a) * 40, ey = -Math.cos(a) * 40;
-    ctx.beginPath(); ctx.moveTo(Math.sin(a) * 18, -Math.cos(a) * 18); ctx.lineTo(ex, ey);
-    ctx.moveTo(ex, ey); ctx.lineTo(ex - 5, ey - 6); ctx.moveTo(ex, ey); ctx.lineTo(ex + 5, ey - 6); ctx.stroke();
-    ctx.fillStyle = `rgba(190,240,255,${0.5 + 0.5 * Math.max(zap, Math.sin(t * 9 + a * 5) > 0.6 ? 1 : 0)})`;
-    ctx.beginPath(); ctx.arc(ex, ey - 4, 3.5, 0, Math.PI * 2); ctx.fill();
+  // three tall forked prongs rising behind the bloom, each tipped with a spark
+  ctx.strokeStyle = hit ? "#fff" : "#9fb2d8"; ctx.lineWidth = 3; ctx.lineCap = "round";
+  for (const a of [-0.5, 0, 0.5]) {
+    const ex = Math.sin(a) * 52, ey = -Math.cos(a) * 52;
+    ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(ex, ey);
+    ctx.lineTo(ex - 6, ey - 8); ctx.moveTo(ex, ey); ctx.lineTo(ex + 6, ey - 8); ctx.stroke();
+    const on = Math.max(zap, Math.sin(t * 9 + a * 7) > 0.5 ? 0.8 : 0.25);
+    ctx.fillStyle = `rgba(120,240,255,${on})`; ctx.shadowColor = "#78f0ff"; ctx.shadowBlur = 10 * on;
+    ctx.beginPath(); ctx.arc(ex, ey - 6, 4, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
   }
   ctx.lineCap = "butt";
+  // dark storm-blue petals with cyan edges
+  for (let i = 0; i < 6; i++) {
+    const a = i * Math.PI / 3 + Math.PI / 6 + Math.sin(t * 1.5 + i) * 0.04;
+    ctx.save(); ctx.rotate(a);
+    const g = ctx.createLinearGradient(0, 0, 0, -30);
+    g.addColorStop(0, "#14204a"); g.addColorStop(1, zap ? "#e8f6ff" : "#2f6fb0");
+    ctx.fillStyle = hit ? "#fff" : g; ctx.strokeStyle = "#62e3ff"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.ellipse(0, -18, 11, 18, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
   drawMongoFace(ctx, 0.95, 1, Math.sin(t * 0.8 + 1) > 0.97, hit);
-  ctx.fillStyle = "#ffd65a"; roundRect(ctx, 14, -40, 22, 15, 4); ctx.fill();
-  ctx.fillStyle = "#4a3000"; ctx.font = "bold 10px sans-serif"; ctx.textAlign = "center"; ctx.fillText("⚡3", 25, -29);
+  ctx.fillStyle = "#ffd65a"; roundRect(ctx, 16, -36, 22, 15, 4); ctx.fill();
+  ctx.fillStyle = "#4a3000"; ctx.font = "bold 10px sans-serif"; ctx.textAlign = "center"; ctx.fillText("⚡3", 27, -25);
+  ctx.restore();
+}
+
+// Coolant Lily: a lily pad floating on the river, with a frosty blue bloom that spits coolant.
+export function drawCoolantLily(ctx, x, y, s, t, hit, firing) {
+  ctx.save(); ctx.translate(x, y + Math.sin(t * 1.5) * 1.5); ctx.scale(s, s);
+  // ripples
+  ctx.strokeStyle = "rgba(180,230,255,.35)"; ctx.lineWidth = 1.5;
+  const ph = (t * 0.6) % 1;
+  ctx.beginPath(); ctx.ellipse(0, 26, 30 + ph * 12, 8 + ph * 3, 0, 0, Math.PI * 2); ctx.stroke();
+  // pad with a notch
+  ctx.fillStyle = hit ? "#fff" : "#2f8f5a";
+  ctx.beginPath(); ctx.ellipse(0, 24, 32, 10, 0, 0.25, Math.PI * 2 - 0.05); ctx.lineTo(0, 24); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = "#1f6b42"; ctx.lineWidth = 1; for (let i = 0; i < 5; i++) { const a = 0.6 + i * 1.1; ctx.beginPath(); ctx.moveTo(0, 24); ctx.lineTo(Math.cos(a) * 26, 24 + Math.sin(a) * 8); ctx.stroke(); }
+  // frosty petals
+  ctx.translate(0, -2);
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4 + Math.sin(t + i) * 0.03;
+    ctx.save(); ctx.rotate(a);
+    const g = ctx.createLinearGradient(0, 0, 0, -26);
+    g.addColorStop(0, "#d8f4ff"); g.addColorStop(1, firing ? "#ffffff" : "#7fd3ff");
+    ctx.fillStyle = hit ? "#fff" : g;
+    ctx.beginPath(); ctx.ellipse(0, -16, 7, 14, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  drawMongoFace(ctx, 0.8, 1, Math.sin(t * 0.9 + 4) > 0.97, hit);
+  // frost sparkle
+  ctx.fillStyle = "rgba(230,250,255,.9)";
+  for (let i = 0; i < 3; i++) { const a = t * 1.3 + i * 2.1; ctx.fillRect(Math.cos(a) * 24 - 1, -10 + Math.sin(a) * 14 - 1, 2.5, 2.5); }
   ctx.restore();
 }

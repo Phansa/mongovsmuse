@@ -80,7 +80,8 @@ export const CAMPAIGN = [
   // ---- Act II: The Smog of Monolith ----
   {
     id: "smoke", act: 2, title: "Smoke on the Horizon", blurb: "A new menace: smog drifts in from a data center upriver.",
-    plants: ["leaf", "brace", "twin", "ivy", "root", "shard", "drop", "ttl", "moss", "orchid", "storm"], startDew: 225,
+    // Act II only carries over Leaf, Sprout and Root; everything else is new
+    plants: ["leaf", "brace", "root", "moss", "orchid", "storm"], startDew: 225,
     intro: "smog", unlocks: ["moss", "orchid", "storm"], demos: ["tusker", "smog", "moss", "orchid", "storm", "auditor"],
     smog: 0.25, vents: [{ r: 0, c: 5 }, { r: 2, c: 6 }, { r: 4, c: 5 }],
     build: () => ({
@@ -96,17 +97,17 @@ export const CAMPAIGN = [
   },
   {
     id: "river", act: 2, title: "The Dying River", blurb: "The river runs grey. Even the water has given up.",
-    plants: ["leaf", "brace", "twin", "ivy", "root", "shard", "drop", "ttl", "moss", "orchid", "storm", "fern"], startDew: 450,
-    intro: "river", unlocks: ["fern"], demos: ["river", "fern", "belcher"],
+    plants: ["leaf", "brace", "root", "moss", "orchid", "storm", "fern", "lily"], startDew: 500,
+    intro: "river", unlocks: ["fern", "lily"], demos: ["river", "fern", "lily", "belcher"],
     smog: 0.5, vents: [{ r: 0, c: 3 }, { r: 2, c: 6 }, { r: 4, c: 3 }],
     blocked: [0, 1, 2, 3, 4].map((r) => ({ r, c: 4, kind: "water" })),
     build: () => ({
       spawns: waves((add) => {
-        add(30, "tusker"); add(46, "calf"); add(58, "belcher"); add(70, "tusker", 2, 4);
+        add(30, "tusker"); add(46, "calf"); add(58, "belcher"); add(70, "tusker");
         add(84, "auditor"); add(92, "calf", 2, 1.5);
-        add(104, "belcher"); add(106, "tusker", 4, 1.2); add(112, "calf", 3, 0.8); // checkpoint surge
-        add(138, "auditor"); add(144, "belcher"); add(150, "bull", 2, 4); add(160, "tusker", 3, 2);
-        add(176, "belcher"); add(178, "auditor"); add(182, "calf", 4, 0.8); add(186, "tusker", 2, 2);
+        add(104, "belcher"); add(106, "tusker", 3, 1.5); add(112, "calf", 3, 0.8); // checkpoint surge
+        add(138, "auditor"); add(144, "belcher"); add(152, "bull"); add(160, "tusker", 2, 3);
+        add(176, "belcher"); add(182, "calf", 4, 0.8); add(186, "tusker", 2, 2);
       }),
       checkpoint: { t: 104, warn: 5, length: 15 },
     }),

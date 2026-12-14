@@ -58,6 +58,10 @@ export const PLANTS = {
     // the starter Watt shooter: one arc, one enemy
     act2: true, smogProof: true, fireEvery: 2, damage: 34, chain: 1, chainRange: 150, cooldown: 8,
   },
+  lily: {
+    name: "Coolant Lily", cost: 125, hp: 300, blurb: "Floats on the river, slows",
+    act2: true, waterOnly: true, fireEvery: 1.6, damage: 18, lanes: [0], slow: 3, cooldown: 10,
+  },
   storm: {
     name: "Storm Orchid", cost: 0, wattCost: 150, hp: 300, blurb: "Chain lightning ×3",
     // the big one you save Watts for: the arc jumps to up to 3 enemies, even across rows
@@ -65,7 +69,7 @@ export const PLANTS = {
   },
   fern: {
     name: "Scrubber Fern", cost: 50, hp: 300, blurb: "Clears smog nearby",
-    act2: true, clean: 1, cooldown: 10,
+    act2: true, clean: 1, lifetime: 60, cooldown: 12, // wilts after 60 seconds
   },
 };
 // Plants for Quick Battle, Atlas Infinite and Magenta (Act II plants need vents).

@@ -4,7 +4,7 @@ import {
 } from "./config.js";
 import { cellAt, cellCenter, canPlant, smogLevel } from "./engine.js";
 import {
-  roundRect, drawLeafPlant, drawBraceSprout, drawTwinBrace, drawReplicaRoot, drawIndexIvy, drawShardShrub, drawDropBloom, drawTTLThistle, drawThermalMoss, drawArcOrchid, drawScrubberFern, drawStormOrchid, drawMuse, drawDrop, drawDoc, drawRollback,
+  roundRect, drawLeafPlant, drawBraceSprout, drawTwinBrace, drawReplicaRoot, drawIndexIvy, drawShardShrub, drawDropBloom, drawTTLThistle, drawThermalMoss, drawArcOrchid, drawScrubberFern, drawStormOrchid, drawCoolantLily, drawMuse, drawDrop, drawDoc, drawRollback,
 } from "./sprites.js";
 import { SHOT_COLORS, ROOT_ACCESS_DUR } from "./engine.js";
 
@@ -16,7 +16,7 @@ export function drawPlant(ctx, type, x, y, s, t, opts = {}) {
   const draw = {
     leaf: drawLeafPlant, brace: drawBraceSprout, twin: drawTwinBrace, root: drawReplicaRoot,
     ivy: drawIndexIvy, shard: drawShardShrub, drop: drawDropBloom, ttl: drawTTLThistle,
-    moss: drawThermalMoss, orchid: drawArcOrchid, fern: drawScrubberFern, storm: drawStormOrchid,
+    moss: drawThermalMoss, orchid: drawArcOrchid, fern: drawScrubberFern, storm: drawStormOrchid, lily: drawCoolantLily,
   }[type];
   draw(ctx, x, y, s, t, !!opts.hit, !!opts.firing, opts.plant);
 }
@@ -359,6 +359,16 @@ function renderScene(ctx, st, ui) {
         ctx.beginPath(); ctx.roundRect(p.x - 32, p.y - 38, 64, 72, 12); ctx.fill(); ctx.stroke();
         ctx.font = "18px sans-serif"; ctx.textAlign = "center";
         ctx.fillText(frozen ? "❄" : "💼", p.x + 22, p.y - 22);
+        ctx.restore();
+      }
+      if (PLANTS[p.type].lifetime) {
+        // a ring that empties as the plant's lifetime runs out (turns orange near the end)
+        const left = Math.max(0, 1 - (p.age || 0) / PLANTS[p.type].lifetime);
+        ctx.save();
+        ctx.strokeStyle = "rgba(0,0,0,.45)"; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.arc(p.x + 28, p.y - 30, 10, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = left < 0.25 ? `rgba(255,150,70,${0.7 + 0.3 * Math.sin(st.time * 10)})` : "#9dffc8"; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(p.x + 28, p.y - 30, 10, -Math.PI / 2, -Math.PI / 2 + left * Math.PI * 2); ctx.stroke();
         ctx.restore();
       }
       if (p.chewed > 0) {

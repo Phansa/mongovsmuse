@@ -73,7 +73,9 @@ export const affordable = (st, type) => st.dew >= PLANTS[type].cost && st.watts 
 export function canPlant(st, type, r, c) {
   // Heat Vents only take Thermal Moss, and Thermal Moss only grows on vents
   if (!!PLANTS[type].ventOnly !== isVent(st, r, c)) return false;
-  if (blockedAt(st, r, c)) return false;
+  // Coolant Lilies float on the river; nothing else can be planted on water or racks
+  const b = blockedAt(st, r, c);
+  if (PLANTS[type].waterOnly ? b?.kind !== "water" : b) return false;
   return st.status === "playing" && !st.demo && st.plants.includes(type) && !st.grid[r][c] && affordable(st, type) && cooldownLeft(st, type) <= 0;
 }
 
@@ -130,7 +132,7 @@ export function musesLeft(st) {
 }
 
 const plantDef = (p) => PLANTS[p.type];
-export const SHOT_COLORS = { brace: "183,255,90", twin: "183,255,90", ivy: "94,242,255", shard: "255,200,90" };
+export const SHOT_COLORS = { lily: "140,230,255", brace: "183,255,90", twin: "183,255,90", ivy: "94,242,255", shard: "255,200,90" };
 
 function spawnMuse(st, type, at = {}) {
   let lane = at.lane;
@@ -468,6 +470,16 @@ export function update(st, dt) {
     p.chewed = Math.max(0, (p.chewed || 0) - dt);
     // a plant being chewed on works at half speed
     p.hijacked = Math.max(0, (p.hijacked || 0) - dt);
+    // plants with a lifetime (Scrubber Fern) wilt away when it runs out
+    if (PLANTS[p.type].lifetime) {
+      p.age = (p.age || 0) + dt;
+      if (p.age >= PLANTS[p.type].lifetime) {
+        st.grid[r][c] = null;
+        st.events.push("recall");
+        st.pops.push({ kind: "text", x: p.x, y: p.y - 30, text: "wilted", life: 1.4, color: "200,190,160" });
+        continue;
+      }
+    }
     if (p.hijacked > 0 || (p.type === "leaf" && st.time < (st.dewFrozenUntil || 0))) continue; // frozen or taken over: does nothing
     // smog chokes the Mongo Leafs: at 25% smog they grow dew 25% slower
     // smog saps every plant's power (dew and firing speed); a Scrubber Fern next to it keeps the air clean

@@ -2,6 +2,14 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.4.0
+- New plant: Coolant Lily (level 7), the only plant that grows on the river; slows Tuskers.
+- Act II only carries over Mongo Leaf, Brace Sprout and Replica Set Root from Act I (no bombs).
+- Scrubber Fern wilts after 60 seconds, with a ring showing its time left.
+- Pause button is now a big pause/play icon.
+- The checkpoint surge no longer speeds up the music (it adds drums and a siren instead).
+- The win screen no longer shows a "Level map" button.
+
 ## 1.3.0
 - Level 7 "The Dying River": 50% smog, a polluted river you can't plant in (Tuskers wade through it slowly), Smog Belchers, Scrubber Fern.
 - New plant: Storm Orchid (150 Watts), chain lightning across 3 enemies.

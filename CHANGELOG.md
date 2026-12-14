@@ -2,6 +2,10 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.9.0
+- Song Studio steam kit: "Radio static on bars" setting.
+- Subtle radio static in Ashen Gears (bars 2-3), Piston March and Soot Lullaby.
+
 ## 1.8.0
 - New Song Studio track "Mongo vs Muse (Main Theme)": the leitmotif as a full piece, passed between instruments (editor only).
 - "Last Light Over the Grove": the Act II steam instruments (drone, bellows, anvil, chime, clanks, a factory whistle and the calliope theme) take over in the last bars.

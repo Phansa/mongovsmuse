@@ -426,6 +426,13 @@ function steamStep(T, i, t, STEP) {
     const f = midi(root + 36 + shape[(barNo + s) % shape.length]);
     tone(P.fx, f, t, 0.5, { type: "sine", vol: 0.06 }); tone(P.fx, f * 2.76, t, 0.25, { type: "sine", vol: 0.02 });
   }
+  // radio static: a detuned-radio wash that cuts in and out, on the listed bars of the 16-bar loop (0-based)
+  if (st.static?.includes(barNo % 16)) {
+    if (s === 0) noise(P.fx, t, STEP * 16, { vol: 0.045, freq: 3200, q: 0.5, sweepTo: 1800 });
+    const r = Math.sin(i * 78.233 + 1.7) * 43758.5453, k = r - Math.floor(r);
+    if (k < 0.55) noise(P.fx, t, STEP * (0.4 + k), { vol: 0.03 + k * 0.05, freq: 1200 + k * 3000, q: 1.5 }); // crackling bursts
+    if (s % 4 === 1 && k > 0.7) tone(P.fx, 900 + k * 2200, t, STEP * 0.8, { type: "sine", vol: 0.012, slideTo: 700 + k * 1600 }); // tuning whine
+  }
   // gramophone crackle: a bed of hiss and random pops, like an old record
   if (st.crackle) {
     if (s === 0) noise(P.fx, t, STEP * 16, { vol: 0.025, freq: 3500, q: 0.4 });

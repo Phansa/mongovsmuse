@@ -15,7 +15,7 @@
 // steam (optional): steampunk colour: { clank: 16-step "x" metal / "o" pipe hits, anvil: 16-step "a" foundry strikes,
 //   hiss: steam bursts, organ: wheezing organ pad, musicbox: detuned music-box lead, calliope: steam-calliope lead,
 //   whistle: brief factory whistle, crackle: gramophone hiss and pops, drone: hurdy-gurdy drone,
-//   bellows: breathing air swells, chime: 16-step "c" clockwork bell }.
+//   bellows: breathing air swells, chime: 16-step "c" clockwork bell, static: loop bars (0-15) with radio static }.
 export const DEFAULT_TRACKS = [
   {
     name: "Grove Overdrive", bpm: 172, vocals: false,
@@ -78,7 +78,7 @@ export const DEFAULT_TRACKS = [
            3, -1, -1, 2, -1, -1, 1, -1, 0, -1, -1, -1, -1, -1, -1, -1],
     bass: [0, null, null, null, null, null, null, null, -5, null, null, null, -2, null, null, null,
            0, null, null, null, null, null, 3, null, -5, null, null, null, -7, null, null, null],
-    steam: { clank: "....o.......o...", hiss: true, organ: true, whistle: true, crackle: true, drone: true, bellows: true, anvil: "................", chime: "c.......c......." },
+    steam: { static: [1, 2], clank: "....o.......o...", hiss: true, organ: true, whistle: true, crackle: true, drone: true, bellows: true, anvil: "................", chime: "c.......c......." },
     mix: { kick: 0.9, snare: 0.7, hats: 0.5, bass: 0.4, chords: 1.3, lead: 0.8, vocals: 0, fx: 1 },
   },
   {
@@ -92,7 +92,7 @@ export const DEFAULT_TRACKS = [
            0, -1, 0, -1, 2, -1, 1, -1, 0, -1, -1, -1, -1, -1, -1, -1],
     bass: [0, null, 0, null, 7, null, 0, null, 0, null, 0, null, 7, null, 5, null,
            0, null, 0, null, 7, null, 0, null, 3, null, 2, null, 0, null, -5, null],
-    steam: { clank: "x.x.x.x.x.x.x.x.", hiss: true, anvil: "a.......a.......", whistle: true, bellows: true, chime: "....c.......c..." },
+    steam: { static: [9], clank: "x.x.x.x.x.x.x.x.", hiss: true, anvil: "a.......a.......", whistle: true, bellows: true, chime: "....c.......c..." },
     mix: { kick: 1.1, snare: 0.9, hats: 0.6, bass: 0.65, chords: 0.9, lead: 0.9, vocals: 0, fx: 0.9 },
   },
   {
@@ -106,7 +106,7 @@ export const DEFAULT_TRACKS = [
            3, -1, 2, -1, 1, -1, 0, -1, 1, -1, 2, -1, 1, -1, -1, -1],
     bass: [0, 0, null, 0, null, 1, 0, null, 0, 0, null, 3, null, 1, 0, null,
            0, 0, null, 0, null, 1, 0, null, -1, -1, null, -1, -2, null, -1, null],
-    steam: { clank: "..x...x...x..x..", calliope: true, crackle: true, drone: true, anvil: "............a...", chime: "c...c...c...c..." },
+    steam: { static: [13], clank: "..x...x...x..x..", calliope: true, crackle: true, drone: true, anvil: "............a...", chime: "c...c...c...c..." },
     mix: { kick: 0.9, snare: 0.8, hats: 0.5, bass: 0.9, chords: 0.7, lead: 1.1, vocals: 0, fx: 0.8 },
   },
   {

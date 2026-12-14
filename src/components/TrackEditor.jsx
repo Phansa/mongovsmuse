@@ -72,6 +72,14 @@ function BpmField({ value, onChange }) {
 
 function clone(t) { return JSON.parse(JSON.stringify(t)); }
 
+// "2, 3" in the box <-> [1, 2] in the track (bars are 1-based on screen, 0-based in data)
+function StaticBars({ value, onChange }) {
+  const [draft, setDraft] = useState(value.map((b) => b + 1).join(", "));
+  useEffect(() => { setDraft(value.map((b) => b + 1).join(", ")); }, [value.join()]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <input className="name pattern" value={draft} placeholder="e.g. 2, 3" onChange={(e) => setDraft(e.target.value)}
+    onBlur={() => onChange([...new Set(draft.split(/[^0-9]+/).map(Number).filter((n) => n >= 1 && n <= 16).map((n) => n - 1))].sort((a, b) => a - b))} />;
+}
+
 export default function TrackEditor() {
   const [tracks, setTracks] = useState(() => trackList().map(clone));
   const [vol, setVol] = useState(() => getVolumes().music); // overall playback volume (shared with the game's music slider)
@@ -371,6 +379,8 @@ export default function TrackEditor() {
             onChange={(e) => { const v = e.target.value; edit((t) => { t.steam = { ...(t.steam || {}), chime: v }; }); }} /></label>
           <label>Anvil <input className="name pattern" maxLength={16} value={track.steam?.anvil || ""} placeholder="a = strike, . = rest"
             onChange={(e) => { const v = e.target.value; edit((t) => { t.steam = { ...(t.steam || {}), anvil: v }; }); }} /></label>
+          <label title="Bars 1–16 of the loop that get a wash of radio static, e.g. 2, 3">Radio static on bars <StaticBars value={track.steam?.static || []}
+            onChange={(bars) => edit((t) => { t.steam = { ...(t.steam || {}), static: bars }; })} /></label>
         </div>
       </div>
 

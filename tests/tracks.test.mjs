@@ -60,7 +60,7 @@ test("Root Note Showdown is a 36-bar Act I track in A major, at one tempo", () =
 
 test("the boss songs are about 2 minutes, one tempo, and in key", async () => {
   const { MOTIFS, motifPitch } = await import("../src/game/motifs.js");
-  for (const [boss, tonic, scale] of [["oracle", 48, [0, 2, 3, 5, 7, 8, 10, 11]]]) {
+  for (const [boss, tonic, scale] of [["overseer", 45, [0, 2, 3, 5, 7, 8, 10, 11]], ["oracle", 48, [0, 2, 3, 5, 7, 8, 10, 11]]]) {
     const t = T.DEFAULT_TRACKS.find((x) => x.boss === boss);
     assert.ok(t, `${boss} has a song`);
     const secs = (t.bars * 4 * 60) / t.bpm;

@@ -29,6 +29,7 @@ const SECTION_INFO = {
   alarm: "Boss incoming: dark pad, siren, data ticks and bleeps. A heartbeat at the start of a song, a pounding kick later on; winds up on its last bar",
   assault: "Boss fight breakcore, cut up fresh every bar: reese bass, supersaw stabs in a new rhythm each bar, chops, a choke every 8 bars",
   glitch: "A stuck record: each half bar repeats a slice of the break, creeping up, with stuttering vocal chops",
+  march: "Boss march, no breakcore: a straight heavy beat, rolling octave bass, offbeat stabs. Grows over a run of blocks and winds up into what comes next",
   oracle: "Act II boss cathedral: pipe organ, choir, huge half-time drums with anvil and tom runs (no drums at the very top of the song)",
   ascend: "The Muses join the Grove: pumping supersaws, a driving breakbeat, bouncing bass, an 'ah' choir and climbing bells",
 };

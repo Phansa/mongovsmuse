@@ -745,6 +745,7 @@ function scheduleStep(i, t) {
   if (section === "alarm") return alarmStep(T, i, s, barNo, root, shape, t, STEP);
   if (section === "assault") return assaultStep(T, i, s, barNo, root, shape, t, STEP);
   if (section === "glitch") return glitchStep(T, i, s, barNo, root, shape, t, STEP);
+  if (section === "march") return marchStep(T, i, s, barNo, root, shape, t, STEP);
   if (section === "oracle") return oracleStep(T, i, s, barNo, root, shape, t, STEP);
   if (section === "ascend") return ascendStep(T, i, s, barNo, root, shape, t, STEP);
   const hasBass = bassStep(T, barNo, s, root, t, STEP);
@@ -1440,7 +1441,7 @@ function battleStep(T, i, t, STEP) {
 }
 
 // ---- Boss fights: songs of 32-64 bars (track.bars) with a chord per bar (track.prog) ----
-// Act I's Overseer battle uses "alarm", "assault" and "glitch"; Act II's Oracle battle uses
+// Act I's Overseer battle uses "alarm", "march", "assault" and "glitch"; Act II's Oracle battle uses
 // "oracle" and "ascend" (plus "smog" and "foundry"). Each one looks at where it sits in the song,
 // so the same section can open quietly at the start and come back harder later on.
 
@@ -1530,11 +1531,14 @@ function glitchStep(T, i, s, barNo, root, shape, t, STEP) {
   if (s === 0) supersaw(root, tri, t, STEP * 2.5, 0.02);
   if (s === 0 && k === 0) noise(P.fx, t, 0.5, { vol: 0.18, freq: 7000, q: 0.4 });
   if (k === 3 && s >= 8) {
-    const n = s >= 14 ? 4 : s >= 12 ? 3 : 2; // the stutter speeds up into the next part
-    for (let q = 0; q < n; q++) snare(t + (STEP / n) * q, 0.2 + (s - 8) * 0.03, 1 + (s - 8) * 0.07);
-    if (s === 8) noise(P.fx, t, STEP * 8, { vol: 0.18, freq: 400, q: 1, sweepTo: 9000 });
+    const n = s >= 14 ? 3 : s >= 12 ? 2 : 1; // the stutter speeds up into the next part, gently
+    for (let q = 0; q < n; q++) snare(t + (STEP / n) * q, 0.11 + (s - 8) * 0.018, 1 + (s - 8) * 0.07);
+    if (s === 8) noise(P.fx, t, STEP * 8, { vol: 0.11, freq: 400, q: 1, sweepTo: 9000 });
   } else {
-    if (src === "k" || s === 0) kick(t, 0.85);
+    // a kick slice only booms on its first hit; its repeats turn into light ticks, so the stuck
+    // record never becomes a row of low thumps
+    if (s === 0 || (src === "k" && rep === 0)) kick(t, 0.85);
+    else if (src === "k") snare(t, 0.12, 1.4 + rep * 0.05);
     else if (src === "s") snare(t, 0.5, lift);
     else if (src === "g") snare(t, 0.22, 1.4 * lift);
     else if (first) snare(t, 0.12, 1.5);
@@ -1545,7 +1549,7 @@ function glitchStep(T, i, s, barNo, root, shape, t, STEP) {
     const n = tri[Math.floor(rnd(barNo * 2 + half, 71) * 3)];
     vox(midi(root + 24 + n), t, STEP * Math.min(slice, 2) * 0.8, ["ah", "ee", "oh", "ee"][rep % 4], 0.09);
   }
-  if (first && rnd(i, 72) < 0.8) reese(midi(root - 12 + (rep % 2 ? 12 : 0)), t, STEP * slice * 0.9);
+  if (first && hs % 4 === 0 && rnd(i, 72) < 0.8) reese(midi(root - 12 + (rep % 2 ? 12 : 0)), t, STEP * 3.6);
   if (s % 2 === 1 && rnd(i, 73) < 0.25) tone(P.fx, midi(root + 36 + shape[Math.floor(rnd(i, 74) * shape.length)]), t, STEP * 0.4, { type: "square", vol: 0.02 }); // bit bleeps
 }
 
@@ -1665,6 +1669,48 @@ function gritStep(T, i, t, STEP) {
     if (s % 4 === 3 && rnd(i, 102) < 0.18) metalHit(t + STEP * 0.5, 0.35 * v);
     if (s === 8) crushSnare(t, v);
   }
+}
+
+// "march": the Overseer's army on the move, before the breakcore. A straight, heavy beat (a kick on
+// every beat, claps on two and four, open hats on the offbeats), an octave bass that rolls in a new
+// cell each bar and pumping supersaw stabs on the offbeats. It grows over its run of blocks: the
+// first block is only kick, an offbeat bass and a filtered pad opening up; the next adds the stabs and 16th
+// ticks; the last adds formant "hey" shouts and ghost claps. The last bar before a different section
+// winds up with a riser and a roll.
+const MARCH_BASS = [ // one bar of 8ths: semitones from the root (roots, fifths and octaves, always in key)
+  [0, 12, 0, 12, 0, 12, 7, 12], [0, 0, 12, 0, 7, 0, 12, 7], [0, 12, 7, 12, 0, 12, 7, 0], [0, 7, 12, 7, 0, 7, 12, 19],
+];
+function marchStep(T, i, s, barNo, root, shape, t, STEP) {
+  const L = songBars(T), lb = barNo % L, k = lb % 4, blk = Math.floor(lb / 4), tri = shape.slice(0, 3);
+  let run = 0; // how many march blocks came straight before this one
+  while (run < 3 && T.sections[(blk - run - 1 + T.sections.length) % T.sections.length] === "march" && blk - run - 1 >= 0) run++;
+  const lvl = surge ? 2 : Math.min(2, run);
+  const windup = k === 3 && T.sections[(blk + 1) % T.sections.length] !== "march";
+  const roll = windup && s >= 8;
+  // drums
+  if (s % 4 === 0 && !(roll && s >= 12)) kick(t, lvl ? 0.95 : 0.75);
+  if ((s === 4 || s === 12) && !roll) { snare(t, lvl ? 0.42 : 0.32, 0.9); noise(P.hats, t, 0.06, { vol: 0.05, freq: 1800, q: 0.8 }); }
+  if (s % 4 === 2) noise(P.hats, t, 0.11, { vol: lvl ? 0.06 : 0.045, freq: 7500, q: 1 }); // open hat on the offbeat
+  if (lvl >= 1 && s % 2 === 1) noise(P.hats, t, 0.02, { vol: 0.03, freq: 9000, q: 3 }); // 16th ticks
+  if (lvl >= 2 && !roll && rnd(i, 81) < 0.18 && s % 4 !== 0) snare(t, 0.1, 1.35); // ghost claps
+  if (s === 0 && k === 0) noise(P.fx, t, 0.6, { vol: lvl ? 0.16 : 0.1, freq: 7000, q: 0.4 }); // crash
+  if (roll) { // into the next part: a roll that speeds up and a riser
+    const n = s >= 14 ? 4 : s >= 12 ? 2 : 1;
+    for (let q = 0; q < n; q++) snare(t + (STEP / n) * q, 0.16 + (s - 8) * 0.04, 1 + (s - 8) * 0.07);
+  }
+  if (windup && s === 0) noise(P.fx, t, STEP * 16, { vol: 0.2, freq: 300, q: 1.1, sweepTo: 9000 });
+  else if (!windup && k === 3 && lvl >= 1 && s >= 14) snare(t, 0.22, 1.1); // a little pickup each phrase
+  // bass: 8ths in a new cell each bar, ducking under the kick (only the offbeats in the first block)
+  if (s % 2 === 0 && (lvl >= 1 || s % 4 === 2)) {
+    const cell = MARCH_BASS[Math.floor(rnd(barNo, 82) * MARCH_BASS.length)], v = cell[s / 2];
+    reese(midi(root - 12 + v), t + (s % 4 === 0 ? STEP * 0.15 : 0), STEP * (s % 4 === 0 ? 1.4 : 1.7));
+  }
+  // chords: a filtered pad opening up in the first block, then pumping offbeat stabs
+  if (lvl === 0) {
+    if (s === 0) tri.forEach((iv, n) => tone(P.chords, midi(root + 12 + iv), t, STEP * 16, { type: "sawtooth", vol: 0.02, attack: STEP * 2, cutoff: 700 + k * 450, detune: n % 2 ? 9 : -9 }));
+  } else if (s % 4 === 2 || (lvl >= 2 && s === 15)) supersaw(root, tri, t, STEP * 1.4, 0.018);
+  // the Overseer's shouts: formant "hey!" chops (synth vowels, no real voices)
+  if (T.vocals && lvl >= 2 && (s === 6 || (k % 2 && s === 14))) vox(midi(root + 12 + tri[s === 6 ? 2 : 1]), t, STEP * 1.2, s === 6 ? "ah" : "ee", 0.09);
 }
 
 // "oracle": the Oracle's cathedral. A wheezing pipe organ and a formant choir ("oo" while she is

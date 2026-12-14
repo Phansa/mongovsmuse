@@ -34,7 +34,12 @@ const THEME = [[0, 16, 3], [3, 19, 3], [6, 21, 2], [8, 19, 3], [11, 16, 1], [12,
 const RIFF = [[0, 19, 2], [2, 16, 1], [3, 19, 2], [6, 21, 2], [8, 19, 1], [9, 16, 1], [10, 12, 2], [12, 16, 3], [15, 14, 1],
   [16, 14, 2], [18, 11, 1], [19, 14, 2], [22, 16, 2], [24, 19, 3], [27, 21, 1], [28, 23, 2], [30, 19, 2]];
 // Chord shapes for the boss songs' bar-by-bar progressions.
-const MIN8 = [0, 3, 7, 12], MIN7 = [0, 3, 7, 10], MAJ7 = [0, 4, 7, 11], MAJ8 = [0, 4, 7, 12], DOM7 = [0, 4, 7, 10];
+const AM = [0, 3, 7, 12], MIN8 = [0, 3, 7, 12], MIN7 = [0, 3, 7, 10], MAJ7 = [0, 4, 7, 11], MAJ8 = [0, 4, 7, 12], DOM7 = [0, 4, 7, 10];
+// The Overseer's riffs (semitones above A, an octave up): a 3-3-2 jab over Am then F, and a climb over Dm then G.
+const OVERSEER_RIFF = [[0, 0, 2], [3, 0, 1], [4, 3, 2], [6, 7, 2], [8, 10, 3], [11, 7, 1], [12, 12, 2], [14, 10, 2],
+  [16, 8, 3], [19, 7, 3], [22, 5, 2], [24, 3, 2], [26, 5, 2], [28, 7, 4]];
+const OVERSEER_CLIMB = [[0, 5, 2], [2, 7, 2], [4, 8, 3], [7, 7, 1], [8, 5, 2], [10, 3, 2], [12, 2, 4],
+  [16, 3, 2], [18, 5, 2], [20, 7, 2], [22, 10, 2], [24, 12, 6], [30, 14, 2]];
 export const DEFAULT_TRACKS = [
   {
     name: "Grove Overdrive", bpm: 172, vocals: false,
@@ -357,6 +362,72 @@ export const DEFAULT_TRACKS = [
     mix: { kick: 0.8, snare: 0.8, hats: 0.7, bass: 0, chords: 0.9, lead: 1.3, vocals: 0, fx: 0.7 },
   },
   // ---- Boss fights: twice as long (about 2 minutes), a chord in every bar ----
+  {
+    // The Overseer's battle (Act I boss, level 5). One steady 128 bpm in A minor, 64 bars.
+    // Built on the new Muse theme (motifs.js "muse"), which moves through a different voice each
+    // time: music box, brass, sung formant chops, low organ, square lead, bells. The breakcore is
+    // held back: bars 1-4 are the alarm (siren, ticks, the theme alone on a music box), then bars
+    // 5-16 are the Overseer's march, a straight heavy beat that grows block by block (kick and
+    // rolling octave bass, then offbeat stabs and the Overseer's riffs, then formant shouts) and
+    // winds up into the breakcore. It lands at bar 17 (0:30): the assault, cut up fresh every bar,
+    // then a stuck-record glitch. Bars 25-28: the Grove regroups, the Mongo vs Muse leitmotif on a
+    // music box and a climbing harp. Bars 29-40: the alarm again (now pounding), then the duel: the
+    // leitmotif on brass, answered by the Muse theme. Bars 41-48 trade riffs and chops, bars 49-52
+    // drop back to the march under an eerie music-box Muse theme, and the last 12 bars are the duel
+    // again, a glitch and a hot finale with the theme on brass and bells an octave up before looping.
+    name: "Enterprise Scale (Overseer Battle)", bpm: 128, vocals: true, bars: 64, boss: "overseer",
+    roots: [45, 48, 41, 43], // Am C F G
+    shapes: [AM, MAJ8, MAJ7, DOM7],
+    prog: [
+      [45, AM], [48, MAJ8], [41, MAJ7], [40, DOM7], // 1-4 alarm: Am C F E7
+      [45, AM], [48, MAJ8], [45, AM], [41, MAJ7], // 5-8 the march
+      [50, MIN7], [43, DOM7], [45, AM], [48, MAJ8], // 9-12 the march: Dm G Am C
+      [41, MAJ7], [43, DOM7], [52, MIN7], [40, DOM7], // 13-16 the march at full stride: F G Em E7
+      [45, AM], [41, MAJ7], [48, MAJ8], [43, DOM7], // 17-20 the breakcore lands: Am F C G
+      [45, AM], [41, MAJ7], [50, MIN7], [40, DOM7], // 21-24 glitch
+      [45, AM], [48, MAJ8], [41, MAJ7], [43, DOM7], // 25-28 break: the Grove regroups
+      [45, AM], [48, MAJ8], [41, MAJ7], [40, DOM7], // 29-32 alarm, pounding now
+      [45, AM], [48, MAJ8], [45, AM], [48, MAJ8], // 33-36 assault: the duel
+      [50, MIN7], [43, DOM7], [52, MIN7], [40, DOM7], // 37-40 glitch
+      [50, MIN7], [43, DOM7], [45, AM], [41, MAJ7], // 41-44 assault
+      [45, AM], [41, MAJ7], [50, MIN7], [40, DOM7], // 45-48 chop
+      [45, AM], [48, MAJ8], [41, MAJ7], [40, DOM7], // 49-52 the march returns
+      [45, AM], [48, MAJ8], [45, AM], [48, MAJ8], // 53-56 assault: the duel again
+      [41, MAJ7], [43, DOM7], [52, MIN7], [40, DOM7], // 57-60 glitch
+      [45, AM], [48, MAJ8], [41, MAJ7], [40, DOM7], // 61-64 the finale, E7 back round to the alarm
+    ],
+    sections: ["alarm", "march", "march", "march", "assault", "glitch", "break", "alarm",
+      "assault", "glitch", "assault", "chop", "march", "assault", "glitch", "assault"],
+    motif: [
+      { id: "muse", bar: 0, inst: "musicbox" },
+      { id: "muse", bar: 4, inst: "brass" },
+      { id: "muse", bar: 10, inst: "voice" }, { id: "muse", bar: 10, inst: "bell", oct: 2 },
+      { id: "mongo-vs-muse", bar: 24, inst: "musicbox", minor: true }, // the Grove regroups
+      { id: "muse", bar: 28, inst: "organ", oct: 0 },
+      { id: "mongo-vs-muse", bar: 32, inst: "brass", minor: true }, { id: "muse", bar: 34, inst: "lead" }, // the duel
+      { id: "muse", bar: 48, inst: "musicbox", oct: 2 },
+      { id: "mongo-vs-muse", bar: 52, inst: "lead", minor: true, oct: 2 }, { id: "muse", bar: 54, inst: "voice" }, { id: "muse", bar: 54, inst: "brass" },
+      { id: "muse", bar: 60, inst: "brass", oct: 2 }, { id: "muse", bar: 60, inst: "bell", oct: 2 },
+    ],
+    // the Overseer's riffs (semitones above A): one over Am-F, one climbing over Dm-G; and the harp's climb
+    lines: [
+      { bar: 6, inst: "lead", oct: 2, notes: OVERSEER_RIFF },
+      { bar: 8, inst: "lead", oct: 2, notes: OVERSEER_CLIMB },
+      { bar: 16, inst: "brass", notes: OVERSEER_RIFF },
+      { bar: 26, inst: "harp", notes: [[0, 8, 4], [4, 12, 4], [8, 15, 4], [12, 20, 4], [16, 10, 4], [20, 14, 4], [24, 17, 4], [28, 22, 4]] },
+      { bar: 40, inst: "brass", notes: OVERSEER_CLIMB },
+      { bar: 42, inst: "lead", oct: 2, notes: OVERSEER_RIFF },
+    ],
+    arps: [{ from: 18, to: 19, inst: "bell", oct: 1 }, { from: 62, to: 62, inst: "bell", oct: 2 }],
+    breaks: ["k..s..ksk.k.s.gs", "k.ks.gs.k..ks.ss"],
+    hook: Array(32).fill(-1), // the themes and riffs are the melody
+    // sung chops for the "chop" sections (synth formant vowels, no real voices)
+    vox: [{ n: 0, v: "ah" }, null, { n: 0, v: "ah" }, null, { n: 2, v: "ee" }, null, null, { n: 1, v: "oh" },
+      null, { n: 2, v: "ah" }, null, { n: 3, v: "ee" }, null, null, { n: 2, v: "oh" }, null,
+      { n: 1, v: "ah" }, null, { n: 1, v: "ah" }, { n: 2, v: "ee" }, null, { n: 3, v: "oh" }, null, null,
+      { n: 2, v: "ah" }, null, { n: 1, v: "ee" }, null, { n: 0, v: "oh" }, null, null, null],
+    mix: { kick: 0.55, snare: 1.2, hats: 0.8, bass: 0.2, chords: 0.9, lead: 1.25, vocals: 0.9, fx: 0.9 },
+  },
   {
     // The Oracle's battle (Act II finale, level 10). One steady 96 bpm in C minor, 48 bars.
     // Act II's Foundry theme is the Oracle's world; the Muse theme is the Muses coming to help.

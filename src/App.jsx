@@ -498,7 +498,7 @@ export default function App() {
                 </div>
                 <div className="mode-row act3-row">
                   <button className="act3 soon" disabled aria-label="Campaign Act III, coming soon">
-                    🌐 Campaign Act III<small>Coming soon · the network is listening…</small>
+                    🌐 Campaign Act III<small>Coming soon · everything is always connected</small>
                   </button>
                 </div>
                 <div className="mode-row">

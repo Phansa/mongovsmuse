@@ -2,6 +2,9 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.36.7
+- The Act III teaser on the home screen now reads "Coming soon · everything is always connected".
+
 ## 1.36.6
 - The home screen now teases Act III: a "Campaign Act III · Coming soon" card in neon cyberpunk colours sits under Act I and Act II. It can't be picked yet.
 

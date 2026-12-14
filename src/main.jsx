@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import App from "./App.jsx";
 import TrackEditor from "./components/TrackEditor.jsx";
 import StingEditor from "./components/StingEditor.jsx";
+import VersionTag from "./components/VersionTag.jsx";
 import ErrorBoundary from "./components/ErrorBoundary.jsx";
 import "./App.css";
 
@@ -14,5 +15,6 @@ const isStings = /^\?stings(&|=|$)/.test(location.search);
 createRoot(document.getElementById("root")).render(
   <StrictMode>
     <ErrorBoundary>{isStings ? <StingEditor /> : isEditor ? <TrackEditor /> : <App />}</ErrorBoundary>
+    {(isStings || isEditor) && <VersionTag />}
   </StrictMode>,
 );

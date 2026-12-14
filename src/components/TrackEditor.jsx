@@ -53,6 +53,18 @@ function linkedSong(list) {
   const want = songSlug(decodeURIComponent(m[1]));
   return list.findIndex((t) => songSlug(t.name) === want || (t.aliases || []).includes(want));
 }
+// Why a parsed JSON value isn't a playable song (or null if it is).
+function songProblem(t) {
+  if (!t || typeof t !== "object" || Array.isArray(t)) return "it should be one song object";
+  if (typeof t.bpm !== "number" || t.bpm < 40 || t.bpm > 300) return "bpm must be a number from 40 to 300";
+  if (!Array.isArray(t.roots) || t.roots.length !== 4 || !t.roots.every((r) => Number.isFinite(r))) return "roots must be 4 note numbers";
+  if (!Array.isArray(t.shapes) || t.shapes.length !== 4 || !t.shapes.every((sh) => Array.isArray(sh) && sh.length && sh.every(Number.isFinite))) return "shapes must be 4 chords";
+  if (!Array.isArray(t.sections) || t.sections.length !== 4 || !t.sections.every((x) => x in SECTION_INFO)) return `sections must be 4 of: ${Object.keys(SECTION_INFO).join(", ")}`;
+  if (t.breaks && (!Array.isArray(t.breaks) || t.breaks.length !== 2 || !t.breaks.every((x) => typeof x === "string" && x.length === 16))) return "breaks must be two 16-step patterns";
+  if (t.hook && (!Array.isArray(t.hook) || t.hook.length !== 32)) return "hook must have 32 steps";
+  if (t.bass && (!Array.isArray(t.bass) || t.bass.length !== 32)) return "bass must have 32 steps";
+  return null;
+}
 function sharedTrack() {
   const m = location.hash.match(/t=([^&]+)/);
   return m ? decode(m[1]) : null;
@@ -201,6 +213,35 @@ export default function TrackEditor() {
     navigator.clipboard?.writeText(songLink(track)).then(() => flash("Song link copied"), () => flash(songLink(track)));
   };
   const pickTrack = (i) => { setIdx(i); setSavedName(tracks[i].name); const t = clone(tracks[i]); setTrackRaw(t); if (playing) editorPlay(t); };
+  // ⬆ Upload song: open a song saved as JSON (from 📋 Copy JSON or ⬇ JSON file) as a new track.
+  const fileRef = useRef(null);
+  const uploadSong = async (file) => {
+    if (!file) return;
+    let t;
+    try { t = JSON.parse(await file.text()); } catch { flash(`"${file.name}" isn't a JSON file.`); return; }
+    const problem = songProblem(t);
+    if (problem) { flash(`That file isn't a song: ${problem}.`); return; }
+    const song = { ...blankTrack(), ...t };
+    for (const k of ["home", "next", "partTwo", "victory", "aliases"]) delete song[k]; // game wiring stays with the built-in songs
+    // never overwrite a song that's already here: an upload with the same name gets a new one
+    let name = String(song.name || file.name.replace(/\.json$/i, "")).trim() || "Uploaded song", n = 1;
+    const base = name;
+    while (tracks.some((x) => x.name === name)) name = `${base} (uploaded${n > 1 ? " " + n : ""})`, n++;
+    song.name = name;
+    setTracks((ts) => [...ts, song]);
+    setIdx(tracks.length);
+    setTrackRaw(clone(song));
+    setLoop(null);
+    if (playing) editorPlay(song);
+    flash(`Opened "${name}". Press 💾 Use in my game to keep it.`);
+  };
+  const downloadJson = () => {
+    const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = `${track.name.replace(/[\\/:*?"<>|]/g, "").trim() || "song"}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  };
   const newTrack = () => {
     let n = 1;
     while (tracks.some((t) => t.name === `My Track ${n}`)) n++;
@@ -317,6 +358,10 @@ export default function TrackEditor() {
         )}
         <button onClick={share}>🔗 Share link</button>
         <button onClick={() => { navigator.clipboard?.writeText(json); flash("JSON copied. Paste it over this track in src/game/tracks.js."); }}>📋 Copy JSON</button>
+        <button onClick={downloadJson} title="Save this song as a .json file you can upload again later">⬇ JSON file</button>
+        <button onClick={() => fileRef.current?.click()} title="Open a song saved as JSON as a new track">⬆ Upload song</button>
+        <input ref={fileRef} type="file" accept=".json,application/json" style={{ display: "none" }}
+          onChange={(e) => { uploadSong(e.target.files?.[0]); e.target.value = ""; }} />
         {msg && <span className="msg">{msg}</span>}
       </div>
 

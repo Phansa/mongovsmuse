@@ -484,8 +484,8 @@ export function update(st, dt) {
         st.events.push("watt");
         st.pops.push({ kind: "text", x: p.x, y: p.y - 34, text: `+⚡${PLANTS.moss.watts}`, life: 1, color: "255,214,90" });
       }
-    } else if (p.type === "orchid") {
-      const d = PLANTS.orchid;
+    } else if (PLANTS[p.type].chain) {
+      const d = PLANTS[p.type];
       const first = st.muses.filter((m) => m.lane === r && m.x > p.x - 10 && m.x < CANVAS_W - 10 && !m.ghost).sort((a, b) => a.x - b.x)[0];
       if (first && p.timer <= 0) {
         // chain lightning: hits the first Muse in its row, then jumps to the nearest others (armour doesn't help)

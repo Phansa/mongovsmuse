@@ -80,8 +80,8 @@ export const CAMPAIGN = [
   // ---- Act II: The Smog of Monolith ----
   {
     id: "smoke", act: 2, title: "Smoke on the Horizon", blurb: "A new menace: smog drifts in from a data center upriver.",
-    plants: ["leaf", "brace", "twin", "ivy", "root", "shard", "drop", "ttl", "moss", "orchid"], startDew: 225,
-    intro: "smog", unlocks: ["moss", "orchid"], demos: ["tusker", "smog", "moss", "orchid", "auditor"],
+    plants: ["leaf", "brace", "twin", "ivy", "root", "shard", "drop", "ttl", "moss", "orchid", "storm"], startDew: 225,
+    intro: "smog", unlocks: ["moss", "orchid", "storm"], demos: ["tusker", "smog", "moss", "orchid", "storm", "auditor"],
     smog: 0.25, vents: [{ r: 0, c: 5 }, { r: 2, c: 6 }, { r: 4, c: 5 }],
     build: () => ({
       spawns: waves((add) => {
@@ -94,9 +94,26 @@ export const CAMPAIGN = [
       checkpoint: { t: 100, warn: 5, length: 15 },
     }),
   },
+  {
+    id: "river", act: 2, title: "The Dying River", blurb: "The river runs grey. Even the water has given up.",
+    plants: ["leaf", "brace", "twin", "ivy", "root", "shard", "drop", "ttl", "moss", "orchid", "storm", "fern"], startDew: 450,
+    intro: "river", unlocks: ["fern"], demos: ["river", "fern", "belcher"],
+    smog: 0.5, vents: [{ r: 0, c: 3 }, { r: 2, c: 6 }, { r: 4, c: 3 }],
+    blocked: [0, 1, 2, 3, 4].map((r) => ({ r, c: 4, kind: "water" })),
+    build: () => ({
+      spawns: waves((add) => {
+        add(30, "tusker"); add(46, "calf"); add(58, "belcher"); add(70, "tusker", 2, 4);
+        add(84, "auditor"); add(92, "calf", 2, 1.5);
+        add(104, "belcher"); add(106, "tusker", 4, 1.2); add(112, "calf", 3, 0.8); // checkpoint surge
+        add(138, "auditor"); add(144, "belcher"); add(150, "bull", 2, 4); add(160, "tusker", 3, 2);
+        add(176, "belcher"); add(178, "auditor"); add(182, "calf", 4, 0.8); add(186, "tusker", 2, 2);
+      }),
+      checkpoint: { t: 104, warn: 5, length: 15 },
+    }),
+  },
 ];
 // Act II levels still to come (shown locked on the map).
-export const ACT2_SOON = ["The Dying River", "Vendor Lock-In", "The Server Farm", "The Oracle"];
+export const ACT2_SOON = ["Vendor Lock-In", "The Server Farm", "The Oracle"];
 export const ACT2_START = CAMPAIGN.findIndex((l) => l.act === 2);
 
 // Endless mode: every plant, waves forever. The engine adds waves as it goes.
@@ -121,7 +138,7 @@ export const starsFor = (stats) => 1 + (stats.rollbacks === 0 ? 1 : 0) + (stats.
 export function campaignLevel(i) {
   const def = CAMPAIGN[i];
   return { ...def.build(), plants: def.plants, startDew: def.startDew, goldenBoss: !!def.goldenBoss, label: `Level ${i + 1}: ${def.title}`,
-    smog: def.smog || 0, vents: def.vents || [], act2: def.act === 2 };
+    smog: def.smog || 0, vents: def.vents || [], blocked: def.blocked || [], act2: def.act === 2 };
 }
 
 // Saved progress: how many levels are unlocked (at least 1).

@@ -851,3 +851,38 @@ export function drawScrubberFern(ctx, x, y, s, t, hit) {
   }
   ctx.restore();
 }
+
+// Storm Orchid: a bigger, darker bloom with three forked prongs that crackle with lightning.
+export function drawStormOrchid(ctx, x, y, s, t, hit, firing, plant) {
+  const zap = plant ? Math.min(1, (plant.firing || 0) / 0.2) : firing ? 1 : 0;
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  stemAndPot(ctx, t);
+  ctx.translate(0, -10);
+  // storm cloud halo
+  ctx.fillStyle = `rgba(60,50,110,${0.55 + 0.2 * zap})`;
+  for (const [cx, cy, r] of [[-18, -30, 12], [0, -36, 15], [18, -30, 12]]) { ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill(); }
+  // big petals
+  for (let i = 0; i < 6; i++) {
+    const a = i * Math.PI / 3 + Math.sin(t * 1.5 + i) * 0.04;
+    ctx.save(); ctx.rotate(a);
+    const g = ctx.createLinearGradient(0, 0, 0, -30);
+    g.addColorStop(0, "#3b1c8f"); g.addColorStop(1, zap ? "#e8f6ff" : "#8f6bff");
+    ctx.fillStyle = hit ? "#fff" : g;
+    ctx.beginPath(); ctx.ellipse(0, -18, 11, 18, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  // three forked prongs, each tipped with a spark
+  ctx.strokeStyle = "#d9dcf2"; ctx.lineWidth = 2.5; ctx.lineCap = "round";
+  for (const a of [-0.55, 0, 0.55]) {
+    const ex = Math.sin(a) * 40, ey = -Math.cos(a) * 40;
+    ctx.beginPath(); ctx.moveTo(Math.sin(a) * 18, -Math.cos(a) * 18); ctx.lineTo(ex, ey);
+    ctx.moveTo(ex, ey); ctx.lineTo(ex - 5, ey - 6); ctx.moveTo(ex, ey); ctx.lineTo(ex + 5, ey - 6); ctx.stroke();
+    ctx.fillStyle = `rgba(190,240,255,${0.5 + 0.5 * Math.max(zap, Math.sin(t * 9 + a * 5) > 0.6 ? 1 : 0)})`;
+    ctx.beginPath(); ctx.arc(ex, ey - 4, 3.5, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.lineCap = "butt";
+  drawMongoFace(ctx, 0.95, 1, Math.sin(t * 0.8 + 1) > 0.97, hit);
+  ctx.fillStyle = "#ffd65a"; roundRect(ctx, 14, -40, 22, 15, 4); ctx.fill();
+  ctx.fillStyle = "#4a3000"; ctx.font = "bold 10px sans-serif"; ctx.textAlign = "center"; ctx.fillText("⚡3", 25, -29);
+  ctx.restore();
+}

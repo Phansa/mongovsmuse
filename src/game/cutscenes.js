@@ -5,7 +5,7 @@
 
 export const NAMES = {
   mongo: "Mongo Leaf", architect: "The Architect", overseer: "Muse Overseer",
-  scout: "Muse Scout", narrator: "", auditor: "Licence Auditor", tusker: "Tusker",
+  scout: "Muse Scout", narrator: "", auditor: "Licence Auditor", tusker: "Tusker", belcher: "Smog Belcher",
 };
 
 // Act II cutscenes are drained of colour as the smog spreads (cutscenes only, not gameplay):
@@ -96,7 +96,21 @@ export const CUTSCENES = {
       set: { auditor: { x: 720, show: true } } },
     { who: "architect", text: "Licence Auditors. Slow, armoured, and they never, ever leave." },
     { who: "architect", text: "But all that waste heat comes out of Heat Vents. Mongo Labs grew something for exactly this." },
-    { who: "narrator", text: "New plants! Thermal Moss grows only on Heat Vents and turns waste heat into Watts ⚡. Arc Orchid spends Watts on a lightning arc that ignores armour." },
+    { who: "narrator", text: "New plants! Thermal Moss grows only on Heat Vents and turns waste heat into Watts ⚡. Arc Orchid spends Watts on a lightning arc that ignores armour, and Storm Orchid saves up for chain lightning that jumps between three." },
     { who: "mongo", text: "Smog or not, we're still web scale. Let's clear the air!" },
+  ],
+  river: [
+    { who: "narrator", text: "Downstream of Monolith, the river that once fed the Grove runs slow and grey. Nothing grows in it any more.",
+      smog: 0.5, set: { mongo: { x: 230, show: true }, architect: { x: 430, show: true, form: "gardener" } } },
+    { who: "mongo", text: "The water smells like a server room that hasn't been dusted since 1998." },
+    { who: "architect", text: "Smog's at 50% now. Every plant we've got is running at half power." },
+    { who: "narrator", text: "Something wades out of the haze, coughing black soot from a smokestack on its back.",
+      set: { tusker1: { x: 860, show: true, form: "belcher" } } },
+    { who: "belcher", text: "PRRAWNK. COMPACTING... EMISSIONS... NOW." },
+    { who: "architect", text: "A Smog Belcher. Every one of those makes the air even thicker. Take them down first." },
+    { who: "mongo", text: "But how do we fight with half our power?" },
+    { who: "architect", text: "Mongo Labs has been growing something in the back greenhouse. A fern that scrubs the air clean." },
+    { who: "narrator", text: "New plant! Scrubber Fern clears the smog in the 3×3 around it, so the plants next to it work at full power. Tuskers wade slowly through the river, and nothing can be planted in it." },
+    { who: "mongo", text: "Clean air, full power, web scale. Let's go!" },
   ],
 };

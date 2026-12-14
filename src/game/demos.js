@@ -60,8 +60,8 @@ export const DEMOS = {
     at: [{ t: 3.2, fn: ({ plant }) => plant("moss", 1, 5) }, { t: 3.8, fn: ({ plant }) => plant("moss", 3, 5) }],
   },
   moss: {
-    title: "Thermal Moss", card: "moss", dur: 6, vents: [{ r: 2, c: 4 }],
-    text: "Thermal Moss only grows on a Heat Vent. It soaks up Monolith's waste heat and turns it into Watts ⚡, smog or no smog.",
+    title: "Thermal Moss", card: "moss", dur: 8, vents: [{ r: 2, c: 4 }], meters: true,
+    text: "Thermal Moss only grows on a Heat Vent and turns waste heat into Watts ⚡. Watts and dew are separate: Watts buy heat plants like Arc Orchid, dew still buys all your regular plants. Keep planting both!",
     at: [{ t: 0.8, fn: ({ plant }) => plant("moss", 2, 4) }],
     setup: ({ sim }) => { sim.watts = 0; },
   },
@@ -70,10 +70,35 @@ export const DEMOS = {
     text: "Arc Orchid is paid for with Watts, not dew, and smog can't touch it. It zaps the first enemy in its row with an arc of lightning.",
     setup: ({ plant, muse }) => { plant("orchid", 2, 1); muse("tusker", 2, 6, { speedMul: 2, hp: 100 }); muse("calf", 2, 7.4, { speedMul: 2, hp: 70 }); },
   },
+  storm: {
+    title: "Storm Orchid", card: "storm", dur: 6,
+    text: "Save up 150 Watts for a Storm Orchid: its lightning jumps between up to 3 enemies, even across rows.",
+    setup: ({ plant, muse }) => { plant("storm", 2, 1); muse("tusker", 2, 6, { speedMul: 2, hp: 100 }); muse("tusker", 1, 6.8, { speedMul: 2, hp: 100 }); muse("calf", 3, 7.2, { speedMul: 2, hp: 100 }); },
+  },
   tusker: {
     title: "New enemy: Tuskers", dur: 7,
     text: "Monolith doesn't send Muses. It sends Tuskers: machine-elephants from the data center. Calves are quick, Bulls are heavy, and that trunk hits hard.",
     setup: ({ muse }) => { muse("calf", 1, 8.4, { speedMul: 2.5 }); muse("tusker", 2, 8.4, { speedMul: 2.5 }); muse("bull", 3, 8.4, { speedMul: 2.5 }); },
+  },
+  river: {
+    title: "The Dying River", label: "The Dying River", dur: 7, smog: 0.5,
+    blocked: [0, 1, 2, 3, 4].map((r) => ({ r, c: 4, kind: "water" })),
+    text: "The river is too polluted to plant in. Tuskers have to wade through it, which slows them right down: a good spot to hit them.",
+    setup: ({ plant, muse }) => { plant("brace", 1, 1); plant("brace", 3, 1); muse("tusker", 1, 6.5, { speedMul: 2.5, hp: 900 }); muse("calf", 3, 6.5, { speedMul: 2.5, hp: 900 }); },
+  },
+  fern: {
+    title: "Scrubber Fern", card: "fern", dur: 8, smog: 0.5, label: "New plant: Scrubber Fern · Smog 50%",
+    text: "Smog 50%: all plants at half power. Scrubber Fern clears the air in the 3×3 around it, so the plants next to it work at full power. Watch the top Leaf race ahead.",
+    setup: ({ plant, sim }) => {
+      for (const r of [1, 3]) plant("leaf", r, 0);
+      for (const p of sim.grid.flat()) if (p) { p.timer = 3; p.period = 11; }
+    },
+    at: [{ t: 0.6, fn: ({ plant }) => plant("fern", 1, 1) }],
+  },
+  belcher: {
+    title: "New enemy: Smog Belcher", dur: 7, smog: 0.5,
+    text: "New enemy: the Smog Belcher! While it's alive it pumps out more smog, and every Belcher makes it thicker. Knock it out fast.",
+    setup: ({ plant, muse }) => { plant("twin", 2, 1); plant("twin", 2, 2); muse("belcher", 2, 6.5, { speedMul: 2, hp: 300 }); },
   },
   auditor: {
     title: "New enemy: Licence Auditor", dur: 7,

@@ -2,18 +2,18 @@ import { PLANTS } from "../game/config.js";
 import PlantCard from "./PlantCard.jsx";
 import { foeName } from "../game/quotes.js";
 
-export default function Hud({ snap, selected, onPick, highlight, onRootAccess }) {
+export default function Hud({ snap, selected, onPick, highlight, onRootAccess, meters }) {
   const foe = foeName(snap.act2);
   const ra = snap.rootAccess; // -1 used, 0 ready, >0 seconds to charge
   return (
     <div className="hud">
-      <div className="dew" aria-label="Dew">
+      <div className={`dew${meters ? " teach" : ""}`} aria-label="Dew">
         <span className="drop" />
         <span className="dew-count">{snap.dew}</span>
       </div>
       {snap.act2 && (
         <div className="act2-meters">
-          <div className="watts" title="Watts: made by Thermal Moss on Heat Vents">⚡ <b>{snap.watts}</b></div>
+          <div className={`watts${meters ? " teach" : ""}`} title="Watts: made by Thermal Moss on Heat Vents">⚡ <b>{snap.watts}</b></div>
           <div className="smog" title={`Smog ${Math.round(snap.smog * 100)}%: every plant makes dew and fires ${Math.round(snap.smog * 100)}% slower. Watt plants (⚡) ignore it.`}>
             <span>Smog {Math.round(snap.smog * 100)}%</span>
             <span className="smog-power">plants at {100 - Math.round(snap.smog * 100)}% power</span>

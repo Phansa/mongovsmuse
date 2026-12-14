@@ -55,11 +55,16 @@ export const PLANTS = {
   },
   orchid: {
     name: "Arc Orchid", cost: 0, wattCost: 60, hp: 300, blurb: "Arc ignores armour",
-    // one target per shot for now; chain lightning comes back later in Act II
+    // the starter Watt shooter: one arc, one enemy
     act2: true, smogProof: true, fireEvery: 2, damage: 34, chain: 1, chainRange: 150, cooldown: 8,
   },
+  storm: {
+    name: "Storm Orchid", cost: 0, wattCost: 150, hp: 300, blurb: "Chain lightning ×3",
+    // the big one you save Watts for: the arc jumps to up to 3 enemies, even across rows
+    act2: true, smogProof: true, fireEvery: 2.2, damage: 34, chain: 3, chainRange: 150, cooldown: 15,
+  },
   fern: {
-    name: "Scrubber Fern", cost: 75, hp: 300, blurb: "Clears smog nearby",
+    name: "Scrubber Fern", cost: 50, hp: 300, blurb: "Clears smog nearby",
     act2: true, clean: 1, cooldown: 10,
   },
 };
@@ -79,7 +84,7 @@ export const MUSES = {
   calf: { hp: 140, speed: 27, dps: 35, color: "#7b7f88", dark: "#44474f", neon: "#ff4a3a", size: 0.78, tusker: true },
   bull: { hp: 600, speed: 11, dps: 75, color: "#5a5d66", dark: "#2c2e35", neon: "#ff1a1a", size: 1.32, tusker: true },
   // Smog Belcher: a Tusker with a smokestack on its back; while it lives the smog gets thicker
-  belcher: { hp: 320, speed: 13, dps: 45, color: "#65666c", dark: "#36373d", neon: "#ff5a2a", size: 1.1, tusker: true, belch: 0.08 },
+  belcher: { hp: 320, speed: 13, dps: 45, color: "#65666c", dark: "#36373d", neon: "#ff5a2a", size: 1.1, tusker: true, belch: 0.06 },
   // Licence Auditor: slow, armoured clipboard bot; { } docs only do half damage to it
   auditor: { hp: 520, speed: 9, dps: 50, color: "#8d93a3", dark: "#5c6272", neon: "#ff6b3d", size: 1.15, armor: 0.5 },
   overseer: { hp: 2800, speed: 4.5, dps: 120, color: "#9b86c9", dark: "#5e4a8a", neon: "#ffe75e", size: 1.75, boss: true, summonEvery: 14 },

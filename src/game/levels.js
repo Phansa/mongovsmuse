@@ -52,9 +52,9 @@ export const CAMPAIGN = [
     },
   },
   {
-    id: "merger", title: "The Merger", blurb: "Muses that split across lanes. Shard Shrub and TTL Thistle join.",
-    plants: ["leaf", "brace", "twin", "ivy", "root", "shard", "drop", "ttl"], startDew: 175,
-    intro: "merger", unlocks: ["shard", "ttl"], demos: ["shard", "ttl", "merger"],
+    id: "merger", title: "The Merger", blurb: "Muses that split across lanes. Shard Shrub joins.",
+    plants: ["leaf", "brace", "twin", "ivy", "root", "shard", "drop"], startDew: 175,
+    intro: "merger", unlocks: ["shard"], demos: ["shard", "merger"],
     build: () => ({
       spawns: waves((add) => {
         add(20, "muse"); add(36, "merger"); add(52, "muse", 2, 3); add(66, "merger", 2, 5);
@@ -65,9 +65,9 @@ export const CAMPAIGN = [
     }),
   },
   {
-    id: "enterprise", title: "Enterprise Scale", blurb: "Boss fight: the Muse Overseer.",
+    id: "enterprise", title: "Enterprise Scale", blurb: "Boss fight: the Muse Overseer. TTL Thistle joins.",
     plants: ["leaf", "brace", "twin", "ivy", "root", "shard", "drop", "ttl"], startDew: 400,
-    intro: "boss", outro: "ending", goldenBoss: true,
+    intro: "boss", unlocks: ["ttl"], demos: ["ttl"], outro: "ending", goldenBoss: true,
     build: () => ({
       spawns: waves((add) => {
         add(18, "muse"); add(30, "scout", 2, 3); add(44, "merger"); add(56, "muse", 3, 2);

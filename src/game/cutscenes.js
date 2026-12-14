@@ -49,7 +49,7 @@ export const CUTSCENES = {
     { who: "overseer", text: "Synergy! Our Muses now merge... and when you drop one, it splits into three across the lanes.",
       set: { mongo: { x: 250, show: true }, architect: { x: 740, show: true, form: "overseer" }, scout1: { x: 620, show: true }, scout2: { x: 860, show: true } } },
     { who: "mongo", text: "Then we shard too. Shard Shrub, cover three lanes!" },
-    { who: "narrator", text: "New plants! Shard Shrub fires into its own lane and both lanes next to it. TTL Thistle counts down, then expires every Muse in its row. Handy when Muses split!" },
+    { who: "narrator", text: "New plant! Shard Shrub fires into its own lane and both lanes next to it. Handy when Muses split, and so is a Drop Bloom dropped right where they burst!" },
   ],
   boss: [
     { who: "overseer", text: "I built this Grove. Now it scales with ME.",
@@ -58,8 +58,8 @@ export const CUTSCENES = {
     { who: "overseer", text: "Web scale? Hah. Let me show you... ENTERPRISE... SCALE!", set: { architect: { form: "golden" } } },
     { who: "mongo", text: "He's... glowing?!" },
     { who: "overseer", text: "Maximum headcount! Infinite budget! I'll be onboarding recruits the whole time." },
-    { who: "mongo", text: "We'll need extra firepower to face him. Drop Bloom! TTL Thistle! You're standing by?" },
-    { who: "narrator", text: "Drop Bloom wipes a 3×3 area and TTL Thistle expires a whole row. Save them for the Overseer!" },
+    { who: "mongo", text: "We'll need extra firepower to face him. Meet our newest recruit: TTL Thistle!" },
+    { who: "narrator", text: "New plant! TTL Thistle counts down, then expires every Muse in its row. Save it and your Drop Blooms for the Overseer!" },
     { who: "narrator", text: "Boss fight! The Overseer is huge and tough. A Rollback, Drop Bloom or TTL Thistle only knocks a chunk off him." },
   ],
   ending: [

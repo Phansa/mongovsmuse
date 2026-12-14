@@ -146,7 +146,7 @@ export default function Cutscene({ id, onDone }) {
       <div className={`dialog who-${beat.who}`}>
         {name && <div className="dialog-name">{name}</div>}
         <div className="dialog-text">{beat.text.slice(0, shown)}</div>
-        <div className="dialog-hint">{i + 1}/{beats.length} · Space or tap to continue</div>
+        <div className="dialog-hint">{i + 1}/{beats.length} · {matchMedia("(pointer: coarse)").matches ? "Tap to continue" : "Space or tap to continue"}</div>
       </div>
       <button className="skip" onClick={onDone}>Skip ⏭</button>
     </div>

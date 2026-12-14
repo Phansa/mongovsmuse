@@ -8,6 +8,7 @@ export default function Hud({ snap, selected, onPick }) {
         <span className="drop" />
         <span className="dew-count">{snap.dew}</span>
       </div>
+      <div className="cards">
       {Object.entries(PLANTS).filter(([key]) => !snap.plants || snap.plants.includes(key)).map(([key, def]) => (
         <PlantCard
           key={key}
@@ -23,15 +24,18 @@ export default function Hud({ snap, selected, onPick }) {
         <span className="recall-icon">↩</span>
         <span className="name">Recall</span>
       </button>
+      </div>
       <div className="wave">
         <div className="wave-labels">
-          <span>Muse incursion</span>
-          <span>{snap.left} Muses left</span>
+          <span>{snap.endless ? `Endless · Wave ${snap.wave}` : "Muse incursion"}</span>
+          <span>{snap.endless ? `${snap.stats.musesDropped} Muses dropped` : `${snap.left} Muses left`}</span>
         </div>
         <div className="wave-bar">
           <div className="fill" style={{ width: `${Math.max(3, snap.progress * 100)}%` }} />
-          <span className={`flag${snap.progress >= snap.checkpointAt ? " passed" : ""}`} style={{ left: `${snap.checkpointAt * 100}%` }} title="Checkpoint surge">⚑</span>
-          <span className="flag final" style={{ left: "100%" }} title="Final push">⚑</span>
+          {snap.checkpointAt !== null && <>
+            <span className={`flag${snap.progress >= snap.checkpointAt ? " passed" : ""}`} style={{ left: `${snap.checkpointAt * 100}%` }} title="Checkpoint surge">⚑</span>
+            <span className="flag final" style={{ left: "100%" }} title="Final push">⚑</span>
+          </>}
         </div>
         {snap.countdown > 0 && <div className="hint">Muses arrive in {snap.countdown}s. Plant Mongo Leafs first!</div>}
       </div>

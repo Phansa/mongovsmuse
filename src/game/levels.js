@@ -1,6 +1,7 @@
 // Campaign levels. Each returns the same shape as level1():
 // { spawns: [{ t, type }], checkpoint: { t, warn, length }, plants, startDew }.
 import { level1 } from "./level1.js";
+import { endlessWave } from "./engine.js";
 
 function waves(build) {
   const s = [];
@@ -77,6 +78,22 @@ export const CAMPAIGN = [
     }),
   },
 ];
+
+// Endless mode: every plant, waves forever. The engine adds waves as it goes.
+export function endlessLevel() {
+  return {
+    endless: true, startDew: 200,
+    spawns: endlessWave(1), checkpoint: { t: 18 + 4 * 28 + 8, warn: 5, length: 15 },
+  };
+}
+export const endlessBest = () => parseInt(localStorage.getItem("mvm-endless-best") || "0", 10) || 0;
+export function saveEndlessBest(wave) { if (wave > endlessBest()) localStorage.setItem("mvm-endless-best", String(wave)); }
+
+// Best leaf rating per campaign level.
+export function levelStars() { try { return JSON.parse(localStorage.getItem("mvm-stars") || "{}"); } catch { return {}; } }
+export function saveStars(id, n) { const s = levelStars(); if (n > (s[id] || 0)) { s[id] = n; localStorage.setItem("mvm-stars", JSON.stringify(s)); } }
+// 1 leaf for winning, +1 for no Rollbacks used, +1 for no plants lost.
+export const starsFor = (stats) => 1 + (stats.rollbacks === 0 ? 1 : 0) + (stats.plantsLost === 0 ? 1 : 0);
 
 export function campaignLevel(i) {
   const def = CAMPAIGN[i];

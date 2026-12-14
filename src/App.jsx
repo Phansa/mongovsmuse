@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { createState, musesLeft, update, cellAt, plant, recall, cooldownLeft } from "./game/engine.js";
+import { createState, musesLeft, update, cellAt, plant, recall, cooldownLeft, endlessWaveStart, ENDLESS_WAVE_LEN } from "./game/engine.js";
 import { clientToBoard } from "./game/geometry.js";
 import { drawPlant } from "./game/render.js";
 import { PLANTS } from "./game/config.js";
@@ -19,9 +19,10 @@ function snapshot(st) {
     dew: st.dew,
     left: musesLeft(st),
     status: st.status,
-    progress: Math.min(1, st.time / lastT),
+    progress: st.endless ? Math.max(0, Math.min(1, (st.time - endlessWaveStart(st.wave)) / ENDLESS_WAVE_LEN)) : Math.min(1, st.time / lastT),
+    endless: st.endless, wave: st.wave, stats: { ...st.stats }, time: st.time,
     countdown: Math.max(0, Math.ceil(st.schedule[0].t - st.time)),
-    checkpointAt: st.checkpoint.t / lastT,
+    checkpointAt: st.endless ? null : st.checkpoint.t / lastT,
     phase: st.checkpoint.phase,
     surgeIn: Math.max(0, Math.ceil(st.checkpoint.t - st.time)),
     track: trackName(),
@@ -45,6 +46,7 @@ export default function App() {
   const introRef = useRef("begin");
   const setIntro = (v) => { introRef.current = v; setIntroState(v); };
   const startTimer = useRef(null);
+  const touch = useRef(typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches).current;
   const [mode, setMode] = useState("classic"); // classic | campaign
   const [choice, setChoice] = useState(0); // title screen: 0 quick battle, 1 campaign
   const [levelIdx, setLevelIdx] = useState(0);
@@ -286,7 +288,7 @@ export default function App() {
   useEffect(() => { window.__mongo = { stateRef, update }; }, []);
 
   return (
-    <main>
+    <main className={touch ? "touch" : ""}>
       <header>
         <h1><span className="mongo">MONGO</span> vs <span className="muse">MUSE</span></h1>
         <p>Drag a Mongo plant onto a tile (or tap a card, then a tile), and tap the glowing dew drops. Don&apos;t let the Muses reach the Grove!</p>
@@ -323,7 +325,7 @@ export default function App() {
                   📜 Campaign<small>5 levels with a story</small>
                 </button>
               </div>
-              <div className="intro-hint">Space to start</div>
+              <div className="intro-hint">{touch ? "Tap a mode to start" : "Space to start"}</div>
             </div>
           )}
           {intro === "map" && (
@@ -343,7 +345,7 @@ export default function App() {
                   );
                 })}
               </div>
-              <div className="intro-hint">Space to play · Esc to go back</div>
+              <div className="intro-hint">{touch ? "Tap a level to play" : "Space to play · Esc to go back"}</div>
               <button className="back" onClick={toTitle}>← Back</button>
             </div>
           )}
@@ -391,7 +393,7 @@ export default function App() {
       <SideCharacter who="muse" quote="Muse is enterprise scale" line={lines.muse} />
       </div>
       <canvas ref={ghostRef} className="ghost" width={80} height={88} />
-      <footer>Keys: 1 to 8 pick plants, arrows pick a mode or level, Esc cancels, Space starts and pauses, M mutes, N skips the song, F toggles 2x speed. Right-click or Recall removes a plant for half its dew back. · <a href="?editor" style={{ color: "#8fffe6" }}>🎛 Song editor</a></footer>
+      <footer>{!touch && <span className="keys">Keys: 1 to 8 pick plants, arrows pick a mode or level, Esc cancels, Space starts and pauses, M mutes, N skips the song, F toggles 2x speed. Right-click or Recall removes a plant for half its dew back. · </span>}<a href="?editor" style={{ color: "#8fffe6" }}>🎛 Song editor</a></footer>
     </main>
   );
 }

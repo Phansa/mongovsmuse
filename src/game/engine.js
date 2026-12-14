@@ -38,6 +38,8 @@ export function createState(level = level1()) {
     // checkpoint phases: pending -> warning -> surge -> done
     checkpoint: { ...level.checkpoint, phase: "pending" },
     events: [], // sound cues for this frame, drained by the UI
+    stats: { musesDropped: 0, dewCollected: 0, planted: 0, plantsLost: 0, rollbacks: 0 },
+    endless: !!level.endless, wave: level.endless ? 1 : 0,
   };
 }
 
@@ -57,6 +59,7 @@ export function plant(st, type, r, c) {
   st.dew -= def.cost;
   if (def.cooldown) st.readyAt[type] = st.time + def.cooldown;
   st.events.push("plant");
+  st.stats.planted++;
   st.grid[r][c] = {
     type, r, c, x, y, hp: def.hp, maxHp: def.hp,
     timer: type === "leaf" ? def.firstDrop : def.fuse || 0.6,
@@ -128,6 +131,28 @@ function detonate(st, p) {
     text: def.bomb === "row" ? "TTL expired!" : "db.dropDatabase()" });
 }
 
+// ---- Endless mode ----
+export const ENDLESS_WAVE_LEN = 28;
+export const endlessWaveStart = (n) => 18 + (n - 1) * ENDLESS_WAVE_LEN;
+// Wave n: more Muses, packed tighter, with tougher types as it goes on.
+export function endlessWave(n) {
+  const start = endlessWaveStart(n);
+  const out = [];
+  const count = Math.round(3 + n * 1.6);
+  const gap = Math.max(0.7, 4 - n * 0.2);
+  for (let i = 0; i < count; i++) {
+    const r = Math.random();
+    let type = "muse";
+    if (n >= 3 && r < 0.12 + n * 0.015) type = "scout";
+    else if (n >= 5 && r < 0.3 + n * 0.015) type = "merger";
+    else if (n >= 4 && r > 0.92 - n * 0.012) type = "mega";
+    out.push({ t: start + i * gap, type });
+  }
+  if (n % 5 === 0) for (let i = 0; i < 4 + n; i++) out.push({ t: start + 8 + i * 0.5, type: i % 4 === 3 ? "mega" : "muse" }); // surge
+  if (n % 10 === 0) out.push({ t: start + 10, type: "overseer" });
+  return out;
+}
+
 function spawnDrop(st, x, y, restY) {
   st.drops.push({ x, y, restY, life: DEW.life, collecting: false, phase: Math.random() * 6 });
 }
@@ -142,6 +167,23 @@ export function update(st, dt) {
   if (cp.phase === "warning" && st.time >= cp.t) { cp.phase = "surge"; st.events.push("surge"); }
   if (cp.phase === "surge" && st.time >= cp.t + cp.length) { cp.phase = "done"; st.events.push("calm"); }
 
+  // endless: keep adding waves, each a little harder
+  if (st.endless) {
+    while (st.time >= endlessWaveStart(st.wave + 1) - 1) {
+      st.wave++;
+      const w = endlessWave(st.wave);
+      st.schedule.push(...w);
+      st.totalMuses += w.length;
+      st.schedule.sort((a, b) => a.t - b.t);
+      st.events.push("wave");
+    }
+    const cp = st.checkpoint;
+    if (cp.phase === "done") {
+      // the next surge comes every 5 waves
+      cp.t = endlessWaveStart(Math.ceil((st.wave + 1) / 5) * 5) + 8;
+      cp.phase = "pending";
+    }
+  }
   // spawns
   while (st.nextSpawn < st.schedule.length && st.schedule[st.nextSpawn].t <= st.time) {
     spawnMuse(st, st.schedule[st.nextSpawn].type);
@@ -234,7 +276,7 @@ export function update(st, dt) {
         st.events.push("failover");
         st.pops.push({ kind: "text", x: target.x, y: target.y - 36, text: "failover!", life: 1.2 });
       }
-      if (target.hp <= 0) { st.grid[target.r][target.c] = null; st.events.push("chomp"); }
+      if (target.hp <= 0) { st.grid[target.r][target.c] = null; st.events.push("chomp"); st.stats.plantsLost++; }
     } else {
       m.attacking = false;
       m.x -= md.speed * k * dt;
@@ -243,6 +285,7 @@ export function update(st, dt) {
     if (m.x < BOARD_X - 5 && rb.state === "ready") {
       rb.state = "rolling";
       st.events.push("rollback");
+      st.stats.rollbacks++;
     }
     if (m.x < BOARD_X - 30 && rb.state === "spent" && st.status === "playing") {
       st.status = "lost"; st.events.push("lost");
@@ -267,6 +310,7 @@ export function update(st, dt) {
     if (m.hp <= 0) {
       m.dead = true;
       st.events.push("poof");
+      st.stats.musesDropped++;
       st.pops.push({ kind: "poof", x: m.x, y: m.y, life: 0.5 });
       const into = MUSES[m.type].splitsInto;
       if (into) {
@@ -287,7 +331,7 @@ export function update(st, dt) {
     if (d.collecting) {
       const dx = DEW_TARGET.x - d.x, dy = DEW_TARGET.y - d.y;
       const dist = Math.hypot(dx, dy);
-      if (dist < 24) { d.dead = true; st.dew += DEW.value; st.events.push("dew"); continue; }
+      if (dist < 24) { d.dead = true; st.dew += DEW.value; st.stats.dewCollected += DEW.value; st.events.push("dew"); continue; }
       const sp = Math.max(600, dist * 5) * dt;
       d.x += (dx / dist) * sp; d.y += (dy / dist) * sp;
     } else {
@@ -301,7 +345,7 @@ export function update(st, dt) {
   for (const p of st.pops) { p.life -= dt; if (p.kind === "text") p.y -= 30 * dt; }
   st.pops = st.pops.filter((p) => p.life > 0);
 
-  if (st.status === "playing" && st.nextSpawn >= st.schedule.length && st.muses.length === 0) {
+  if (st.status === "playing" && !st.endless && st.nextSpawn >= st.schedule.length && st.muses.length === 0) {
     st.status = "won";
     st.events.push("won");
   }

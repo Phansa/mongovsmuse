@@ -311,11 +311,43 @@ function vox(freq, t, dur, vowel, vol = 0.12, slideTo = 0) {
 }
 const VOWEL_SEQ = ["ah", "oh", "ah", "ee", "oo", "ah", "oh", "ee"];
 
+// Spoken callouts ("3, 2, 1") use the browser's built-in speech voice, timed to the beat.
+let calloutVoice = null;
+function pickVoice() {
+  if (calloutVoice || typeof speechSynthesis === "undefined") return calloutVoice;
+  const vs = speechSynthesis.getVoices();
+  calloutVoice = vs.find((v) => /en/i.test(v.lang) && /male|daniel|fred|alex|google us/i.test(v.name)) || vs.find((v) => /^en/i.test(v.lang)) || null;
+  return calloutVoice;
+}
+export function speak(text, volume = 1) {
+  if (typeof speechSynthesis === "undefined" || muted && !editorTrack) return;
+  const u = new SpeechSynthesisUtterance(text);
+  const v = pickVoice(); if (v) u.voice = v;
+  u.rate = 1.35; u.pitch = 0.55; u.volume = Math.max(0, Math.min(1, volume));
+  speechSynthesis.speak(u);
+}
+function calloutStep(T, i, t) {
+  if (!T.callouts?.length) return;
+  const loopBar = Math.floor(i / BAR) % 16;
+  const s = i % BAR;
+  for (const c of T.callouts) {
+    if (c.bar === loopBar && c.step === s) {
+      // speech engines start a little late, so fire slightly early
+      const delay = Math.max(0, (t - ac.currentTime) * 1000 - 120);
+      const vol = T.mix?.vocals ?? 1;
+      setTimeout(() => speak(c.text, vol), delay);
+      // a little punch under each word
+      noise(P.fx, t, 0.12, { vol: 0.2, freq: 1200, q: 0.8 });
+    }
+  }
+}
+
 let s0Mix; // last mix object applied
 function scheduleStep(i, t) {
   const T = editorTrack || TRACKS[current];
   const STEP = stepLen();
   if (s0Mix !== T.mix) { s0Mix = T.mix; applyMix(T); }
+  calloutStep(T, i, t);
   const ROOTS = T.roots, SHAPES = T.shapes, SECTIONS = T.sections, HOOK = T.hook;
   const BREAK_A = T.breaks[0], BREAK_B = T.breaks[1];
   const barNo = Math.floor(i / BAR);

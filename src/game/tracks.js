@@ -6,6 +6,7 @@
 // hook: 2-bar 16th-note melody as chord-tone indexes (-1 rest); vocals: formant "ah/oh" chops;
 // bass (optional): 2-bar line in semitones from each chord root (null rest), plays in every section;
 // mix (optional): per-part volume, 0 = off, 1 = normal, up to 2;
+// callouts (optional): spoken words, { bar: 0-15 in the 16-bar loop, step: 0-15, text };
 // vox (optional): 2-bar vocal-chop line, { n: chord note 0-3, v: "ah"|"oh"|"ee"|"oo", o: octave } or null.
 export const DEFAULT_TRACKS = [
   {
@@ -54,7 +55,9 @@ export const DEFAULT_TRACKS = [
     hook: Array(32).fill(-1),
     bass: [0, null, 0, 12, null, 0, 10, null, 7, null, 0, null, 3, 5, 7, null,
            0, 0, null, 12, 10, null, 7, null, 5, null, 3, null, 0, -2, -5, null],
-    mix: { kick: 1, snare: 1.2, hats: 0.9, bass: 0.7, chords: 0, lead: 0, vocals: 0, fx: 0.4 },
+    // Spoken countdown at the end of the first progression, into the drop.
+    callouts: [{ bar: 3, step: 4, text: "3" }, { bar: 3, step: 8, text: "2" }, { bar: 3, step: 12, text: "1" }],
+    mix: { kick: 1, snare: 1.2, hats: 0.9, bass: 0.7, chords: 0, lead: 0, vocals: 1, fx: 0.4 },
   },
 ];
 

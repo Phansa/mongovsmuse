@@ -15,6 +15,7 @@ Open **https://phansa.github.io/mongovsmuse/?editor** (or click **🎛 Song edit
 - **Play: Whole song / 1–4 / ◀ ▶:** loop just one 4-bar section while you work on it (or click a block in the song map).
 - **Click a note to hear it:** drums, bass and hook cells play their sound when you switch them on.
 - **＋ New track:** start a song from scratch (marked ✦). Name it, build it, then save, share or export it.
+- **Callouts:** spoken words on the beat, using your browser's built-in voice (e.g. the "3, 2, 1" countdown in Bass & Breaks). Pick bar, step and text; **＋ 3-2-1 countdown** drops one at the end of the current section. Voices differ between browsers and devices.
 - **Mixer:** a volume slider (and mute) for each part: kick, snare, hi-hats, bass, chords, lead, vocal chops, FX. Saved with the song.
 - **Sections / Chords:** change what each 4-bar block does, and each chord's root note and type.
 - **Drums:** two one-bar patterns that alternate (A on odd bars, B on even bars). Orange = kick, cyan = snare, faint cyan = ghost snare. One hit per step.
@@ -42,6 +43,7 @@ Open **https://phansa.github.io/mongovsmuse/?editor** (or click **🎛 Song edit
   breaks: ["k.s..ks.k.s.gks.", "k..k.s.kk..ks.g."], // 16 steps: k kick, s snare, g ghost, . rest
   hook: [0, 1, 2, -1, ...], // 32 steps: chord-note index 0-3, or -1 for a rest
   bass: [0, null, 12, ...],  // optional, 32 steps: semitones above the chord root, null = rest
+  callouts: [{ bar: 3, step: 4, text: "3" }], // optional spoken words: bar 0-15, step 0-15
   vox: [{ n: 2, v: "ah" }, null, ...], // optional, 32 steps: chord note 0-3, vowel, o: 1 for octave up
   mix: { bass: 0.55, snare: 1.25 } // optional per-part volume: 0 off, 1 normal, up to 2
 }

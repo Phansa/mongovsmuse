@@ -75,3 +75,8 @@
 .cell.voxcell.on { background: #ffb347; }
 .cell.voxcell.on.up { background: #ffe75e; }
 .editor .oct { font-size: 13px; margin-left: 8px; }
+
+.callouts { background: #120e2e; border: 1px solid #2c2466; border-radius: 12px; padding: 8px 12px; }
+.callouts label { font-size: 13px; }
+.songmap .bar { position: relative; }
+.callout-badge { position: absolute; right: 3px; top: 3px; font-size: 10px; background: #ffe75e; color: #1b1030; border-radius: 6px; padding: 0 4px; font-weight: bold; }

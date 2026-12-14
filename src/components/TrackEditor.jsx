@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { DEFAULT_TRACKS, saveTrack, resetTrack, blankTrack, isDefaultTrack } from "../game/tracks.js";
-import { editorPlay, editorStop, editorUpdate, editorSetLoop, audition, playheadStep, trackList, PARTS } from "../game/audio.js";
+import { editorPlay, editorStop, editorUpdate, editorSetLoop, audition, playheadStep, trackList, PARTS, speak } from "../game/audio.js";
 import "./TrackEditor.css";
 
 const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
@@ -198,6 +198,9 @@ export default function TrackEditor() {
               title={`${SECTION_INFO[sec]} (click to loop this section)`} onClick={() => setFocus(Math.floor(b / 4))}>
               <span className="sec">{c === 0 ? sec : ""}</span>
               <span className="chord">{chordLabel(track.roots[c], track.shapes[c])}</span>
+              {(track.callouts || []).some((co) => co.bar === b) && (
+                <span className="callout-badge">🗣 {(track.callouts || []).filter((co) => co.bar === b).map((co) => co.text).join(" ")}</span>
+              )}
             </div>
           );
         })}
@@ -230,6 +233,30 @@ export default function TrackEditor() {
             </div>
           ))}
         </section>
+      </div>
+
+      <h2>Callouts <small>Spoken words on the beat (uses your browser's built-in voice). Bar 1–16 of the loop, step 1–16 within the bar (1, 5, 9, 13 are the beats).</small></h2>
+      <div className="callouts">
+        {(track.callouts || []).map((co, i) => (
+          <div key={i} className="row">
+            <label>Bar <select value={co.bar} onChange={(e) => edit((t) => { t.callouts[i].bar = +e.target.value; })}>
+              {Array.from({ length: 16 }, (_, b) => <option key={b} value={b}>{b + 1}</option>)}
+            </select></label>
+            <label>Step <select value={co.step} onChange={(e) => edit((t) => { t.callouts[i].step = +e.target.value; })}>
+              {Array.from({ length: 16 }, (_, k) => <option key={k} value={k}>{k + 1}</option>)}
+            </select></label>
+            <input className="name" value={co.text} onChange={(e) => { const v = e.target.value; edit((t) => { t.callouts[i].text = v; }); }} />
+            <button className="seg" onClick={() => speak(co.text, track.mix?.vocals ?? 1)} title="Hear it">🔈</button>
+            <button className="seg" onClick={() => edit((t) => { t.callouts.splice(i, 1); })} title="Remove">✕</button>
+          </div>
+        ))}
+        <div className="row">
+          <button onClick={() => edit((t) => { t.callouts = [...(t.callouts || []), { bar: focus !== null ? focus * 4 : 0, step: 0, text: "Web scale!" }]; })}>＋ Add callout</button>
+          <button onClick={() => {
+            const bar = focus !== null ? focus * 4 + 3 : 3;
+            edit((t) => { t.callouts = [...(t.callouts || []).filter((c) => c.bar !== bar), { bar, step: 4, text: "3" }, { bar, step: 8, text: "2" }, { bar, step: 12, text: "1" }]; });
+          }}>＋ 3-2-1 countdown {focus !== null ? `(end of section ${focus + 1})` : "(end of bar 4)"}</button>
+        </div>
       </div>
 
       <h2>Mixer <small>How loud each part is. Saved with the song, so the game, share links and exports use it.</small></h2>

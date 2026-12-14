@@ -153,8 +153,11 @@ function crushCurve(amount) {
 
 // Each song plays into its own gain node, so switching songs can silence
 // everything the old one already scheduled (long pads, risers, bass tails).
+let decayFilter = null; // a low-pass the "decay" songs close down as the soot rolls in
 function newTrackBus() {
-  trackBus = ac.createGain(); trackBus.connect(musicBus);
+  trackBus = ac.createGain();
+  decayFilter = ac.createBiquadFilter(); decayFilter.type = "lowpass"; decayFilter.frequency.value = 20000; decayFilter.Q.value = 0.7;
+  trackBus.connect(decayFilter); decayFilter.connect(musicBus);
   P = {};
   for (const part of PARTS) { P[part] = ac.createGain(); P[part].connect(trackBus); }
   // pads go through their own gain so the kick can pump them
@@ -456,8 +459,15 @@ export function motifNote(inst, freq, t, dur, bus) {
     else calliope(freq, t, dur, 0.08);
   } else tone(b, freq, t, dur, { type: "square", vol: 0.075 });
 }
+// How far a "decay" song has rotted, 0 (clear and sunny) to 1 (soot): across the whole
+// 64-bar run in the game, across the 16-bar loop in the editor.
+function decayAt(i) {
+  const bar = Math.floor(i / BAR);
+  return editorTrack ? (bar % 16) / 15 : Math.min(1, bar / (BARS_PER_TRACK - 8));
+}
 function motifStep(T, i, t, STEP) {
   const loopBar = Math.floor(i / BAR) % 16, s = i % BAR;
+  const d = T.decay ? decayAt(i) : 0;
   for (const m of T.motif) {
     const def = MOTIFS[m.id || "mongo-vs-muse"];
     if (!def) continue;
@@ -465,7 +475,9 @@ function motifStep(T, i, t, STEP) {
     if (rel !== 0 && rel !== 1) continue;
     const at = rel * 16 + s;
     const key = (m.key ?? T.roots[0]) + 12 * (m.oct ?? 1);
-    for (const nt of def.notes) if (nt.s === at) motifNote(m.inst || "lead", midi(key + motifPitch(nt.n, m.minor)), t, STEP * nt.len * 0.95);
+    // in a decay song the theme turns minor halfway, and starts losing notes near the end
+    const minor = T.decay ? d > 0.5 : m.minor;
+    for (const nt of def.notes) if (nt.s === at && !(T.decay && d > 0.7 && (nt.s * 7 + i) % 10 < (d - 0.7) * 20)) motifNote(m.inst || "lead", midi(key + motifPitch(nt.n, minor)), t, STEP * nt.len * 0.95 * (1 + d * 0.6));
   }
 }
 // Play a motif once from the Song Studio, without touching any track.
@@ -494,11 +506,12 @@ function scheduleStep(i, t) {
   const chordIdx = barNo % 4;
   // In the game, later passes through the song vary: the sections rotate, and the
   // second half lifts up a whole step (the editor always plays the song as written).
-  const pass = editorTrack ? 0 : Math.floor(barNo / 16) % 4;
+  const pass = editorTrack || T.decay ? 0 : Math.floor(barNo / 16) % 4;
   const section = surge ? "drop" : SECTIONS[(Math.floor(barNo / 4) + pass) % SECTIONS.length];
   const root = ROOTS[chordIdx] + (pass >= 2 ? 2 : 0);
   const shape = SHAPES[chordIdx];
   const lastBarOfPhrase = chordIdx === 3;
+  if (section === "meadow") return meadowStep(T, i, s, barNo, root, t, STEP);
   const hasBass = bassStep(T, barNo, s, root, t, STEP);
   const hasVox = section !== "break" && voxStep(T, barNo, s, root, shape, t, STEP);
   const autoVox = T.vocals && !T.vox; // tracks without a written vocal line get automatic chops
@@ -602,6 +615,44 @@ function scheduleStep(i, t) {
     tone(P.lead, midi(root + 24 + n + up), t, STEP * 0.45, { type: "triangle", vol: 0.12, slideTo: midi(root + 24 + n + up + 2) });
     if (s % 2 === 0) tone(P.lead, midi(root + 36 + n), t + STEP / 2, STEP * 0.3, { type: "square", vol: 0.05 });
   }
+}
+
+// "meadow": no machines. A slow warm pad, a plucked kalimba-like figure and birdsong, which
+// sour as the soot rolls in (see decayAt): the filter closes, notes detune and drop out,
+// chords turn minor, the plucks slow down, crackle and a low wind creep up, and in the
+// last stretch a faint mechanical tick arrives.
+const rnd = (i, k) => { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
+function meadowStep(T, i, s, barNo, root, t, STEP) {
+  const d = decayAt(i);
+  const shape = (d > 0.5 && T.decayShapes ? T.decayShapes : T.shapes)[barNo % 4];
+  const wob = (k) => (rnd(i, k) - 0.5) * d * 46; // drifting tuning, in cents
+  if (s === 0 && decayFilter) decayFilter.frequency.setTargetAtTime(700 + 11000 * Math.pow(1 - d, 2.2), t, STEP * 6);
+  if (s === 0) {
+    for (const iv of shape.slice(0, 3)) {
+      tone(P.chords, midi(root + 12 + iv), t, STEP * 16, { type: "triangle", vol: 0.04, attack: STEP * 4, detune: wob(iv) });
+      tone(P.chords, midi(root + 12 + iv), t, STEP * 16, { type: "sine", vol: 0.03, attack: STEP * 5, detune: 6 + wob(iv + 9) });
+    }
+    tone(P.bass, midi(root - 12), t, STEP * 15, { type: "sine", vol: 0.32, attack: STEP * 2 });
+    if (d > 0.15) noise(P.fx, t, STEP * 16, { vol: 0.02 + d * 0.07, freq: 280, q: 0.6, sweepTo: 180 }); // the wind of the smokestacks
+  }
+  // plucked figure: every 2 steps while it's sunny, every 4 once it's sooty; notes fall away
+  const every = d > 0.6 ? 4 : 2;
+  if (s % every === 0 && rnd(i, 3) > d * 0.5) {
+    const n = shape[((s / 2) + barNo) % shape.length] + (s >= 8 && d < 0.5 ? 12 : 0);
+    tone(P.lead, midi(root + 24 + n), t, STEP * (2.6 + d * 2), { type: "triangle", vol: 0.075 * (1 - d * 0.35), detune: wob(1) });
+    tone(P.lead, midi(root + 36 + n), t, STEP * 0.8, { type: "sine", vol: 0.025 * (1 - d), detune: wob(2) });
+  }
+  // birdsong in the sunny first part only
+  if (d < 0.4 && (s === 5 || s === 13) && rnd(i, 4) < 0.45 - d) {
+    const f = 2400 + rnd(i, 5) * 1400;
+    tone(P.fx, f, t, 0.07, { type: "sine", vol: 0.03, slideTo: f * 1.35 });
+    tone(P.fx, f * 1.1, t + 0.09, 0.06, { type: "sine", vol: 0.025, slideTo: f * 0.9 });
+  }
+  // soot: gramophone-like crackle and pops that thicken
+  if (rnd(i, 6) < d * 0.7) noise(P.fx, t + rnd(i, 7) * STEP, 0.02, { vol: 0.03 + d * 0.06, freq: 2500 + rnd(i, 8) * 4000, q: 0.6 });
+  // a soft heartbeat once the colour starts draining, and finally a cold mechanical tick
+  if (d > 0.45 && (s === 0 || s === 3)) tone(P.kick, 70, t, 0.25, { type: "sine", vol: (s ? 0.18 : 0.26) * Math.min(1, (d - 0.45) * 3), slideTo: 40 });
+  if (d > 0.78 && s % 4 === 2) noise(P.hats, t, 0.015, { vol: 0.05 * (d - 0.78) * 5, freq: 5200, q: 8 });
 }
 
 function startMusic() {

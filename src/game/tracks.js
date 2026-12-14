@@ -11,6 +11,7 @@
 // motif (optional): stamped copies of a locked motif from motifs.js (the "Mongo vs Muse" leitmotif):
 //   [{ id: "mongo-vs-muse", bar: start bar 0-15 (lasts 2 bars), inst: "lead"|"brass"|"musicbox"|"organ", minor, key?, oct? }].
 // act2 (optional): only plays on Act II levels (6-10), which play nothing else.
+// decay (optional): the song rots as it plays (filter closes, detune, minor via decayShapes, crackle); used with "meadow" sections.
 // steam (optional): steampunk colour: { clank: 16-step "x" metal / "o" pipe hits, anvil: 16-step "a" foundry strikes,
 //   hiss: steam bursts, organ: wheezing organ pad, musicbox: detuned music-box lead, calliope: steam-calliope lead,
 //   whistle: brief factory whistle, crackle: gramophone hiss and pops, drone: hurdy-gurdy drone,
@@ -107,6 +108,20 @@ export const DEFAULT_TRACKS = [
            0, 0, null, 0, null, 1, 0, null, -1, -1, null, -1, -2, null, -1, null],
     steam: { clank: "..x...x...x..x..", calliope: true, crackle: true, drone: true, anvil: "............a...", chime: "c...c...c...c..." },
     mix: { kick: 0.9, snare: 0.8, hats: 0.5, bass: 0.9, chords: 0.7, lead: 1.1, vocals: 0, fx: 0.8 },
+  },
+  {
+    // Act II's sad one: no machines at first. The sunny Grove of Act I, slowly filling with soot.
+    // It starts warm and major with birdsong and the leitmotif on a music box, then (decay: true)
+    // the filter closes, notes detune and fall away, the chords turn minor and a cold tick creeps in.
+    name: "Last Light Over the Grove", bpm: 80, vocals: false, act2: true, decay: true,
+    motif: [{ id: "mongo-vs-muse", bar: 0, inst: "musicbox" }, { id: "mongo-vs-muse", bar: 8, inst: "lead" }],
+    roots: [48, 43, 45, 41], // C G Am F: the sunny Grove
+    shapes: [[0, 4, 7, 12], [0, 4, 7, 11], [0, 3, 7, 10], [0, 4, 7, 9]],
+    decayShapes: [[0, 3, 7, 10], [0, 3, 7, 10], [0, 3, 6, 10], [0, 3, 7, 10]], // the same roots, gone minor
+    sections: ["meadow", "meadow", "meadow", "meadow"],
+    breaks: ["................", "................"],
+    hook: Array(32).fill(-1),
+    mix: { kick: 0.8, snare: 0, hats: 0.6, bass: 0.8, chords: 1.2, lead: 1, vocals: 0, fx: 1 },
   },
   {
     // A stripped-back test track: just the bass line and the breaks.

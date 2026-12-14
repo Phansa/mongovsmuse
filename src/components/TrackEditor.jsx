@@ -18,6 +18,7 @@ const SECTION_INFO = {
   drop: "Full band: breakbeat, pumping supersaws, the hook",
   chop: "Stutter chops (vocal 'ah/oh' chops if vocals are on)",
   break: "Breakdown: half-time drums, pad, riser on the last bar",
+  meadow: "No machines: warm pad, plucked figure, birdsong. In a decay song it sours into soot as it plays",
 };
 const DRUMS = [["k", "Kick"], ["s", "Snare"], ["g", "Ghost"]];
 const VOWELS = ["ah", "oh", "ee", "oo"];

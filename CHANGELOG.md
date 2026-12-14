@@ -2,6 +2,10 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.6.0
+- New Act II track "Last Light Over the Grove": no machines, a warm sunny Grove theme that slowly fills with soot as it plays.
+- Song Studio: new "meadow" section type, and decay songs (filter closes, detune, minor chords, crackle) via `decay: true`.
+
 ## 1.5.0
 - New Act II enemy: Rampagers. In every stampede (surge) wave two of them charge down flashing lanes; they can't be hit or stopped and trample each plant for half its max health. New demo in level 6.
 - Balance: Storm Orchid toned down (24 damage, fires every 2.8s, 18s cooldown).

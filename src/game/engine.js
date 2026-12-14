@@ -1,7 +1,7 @@
 // Pure game simulation: no React, no canvas. update() mutates the state object.
 import {
   ROWS, COLS, BOARD_X, BOARD_Y, CELL_W, CELL_H, BOARD_W, BOARD_H, CANVAS_W,
-  START_DEW, PLANTS, MUSES, ALLIES, RACK_HP, BOMB_BOSS_DAMAGE, BELCH_CAP, BASE_PLANTS, DEW, SHOT_SPEED, SLOW_FACTOR, ROLLBACK_SPEED,
+  START_DEW, PLANTS, MUSES, ALLIES, RACK_HP, SYNC_STEP, SYNC_CAP, BOMB_BOSS_DAMAGE, BELCH_CAP, BASE_PLANTS, DEW, SHOT_SPEED, SLOW_FACTOR, ROLLBACK_SPEED,
 } from "./config.js";
 import { level1 } from "./level1.js";
 import { DEMOS } from "./demos.js";
@@ -73,6 +73,13 @@ function newState(level) {
     // level 10: Muses on our side, marching in from the left while the boss is out
     goldenEvent: level.goldenEvent ? { ...level.goldenEvent, phase: "pending" } : null,
     allies: [], allyCfg: level.allies || null, allyTimer: 0, portrait: null, portraitAt: -99, portraitN: 0,
+    // Act III: played with the Magenta gardener. Sync (0-1) is how much of the gardener the hive
+    // can hear; suggestions pop up from "the Coalition"; at high Sync the gardener hallucinates.
+    act3: !!level.act3, sync: level.sync || 0, syncAdd: 0,
+    suggestCfg: level.suggest || null, nextSuggest: level.suggest ? level.suggest.first ?? level.suggest.every : 0, suggestion: null, suggestN: 0,
+    phantomCfg: level.phantoms || null, nextPhantom: level.phantoms ? level.phantoms.first ?? level.phantoms.every : 0,
+    forged: [], // forged orders waiting for the UI to apply to the gardener
+    ping: null, // { r, until }: the player asked the gardener to help this lane next
   };
 }
 
@@ -153,7 +160,7 @@ export function collectAt(st, x, y) {
 }
 
 export function musesLeft(st) {
-  return st.totalMuses - st.nextSpawn + st.muses.length;
+  return st.totalMuses - st.nextSpawn + st.muses.filter((m) => !m.phantom).length;
 }
 
 const plantDef = (p) => PLANTS[p.type];
@@ -598,12 +605,12 @@ function nextDemo(st) {
   d.i++;
   if (d.i >= d.list.length) { st.demo = null; return; }
   const def = DEMOS[d.list[d.i]];
-  const sim = createState({ spawns: [{ t: 1e9, type: "muse" }], checkpoint: { t: 1e9, warn: 0, length: 0 }, startDew: 1e6, vents: def.vents, smog: def.smog, blocked: def.blocked, startWatts: 1e6, label: def.label || (def.card ? `New plant: ${def.title}` : def.title) });
+  const sim = createState({ spawns: [{ t: 1e9, type: "muse" }], checkpoint: { t: 1e9, warn: 0, length: 0 }, startDew: 1e6, vents: def.vents, smog: def.smog, blocked: def.blocked, startWatts: 1e6, act3: def.act3, sync: def.sync, label: def.label || (def.card ? `New plant: ${def.title}` : def.title) });
   sim.sandbox = true;
   const api = {
     sim,
     plant: (type, r, c) => { sim.readyAt = {}; sim.plants = Object.keys(PLANTS); plant(sim, type, r, c); },
-    muse: (type, lane, col, o = {}) => Object.assign(spawnMuse(sim, type, { lane, x: BOARD_X + col * CELL_W }), o.hp ? { hp: o.hp, maxHp: o.hp } : {}, { speedMul: o.speedMul, dpsMul: o.dpsMul }),
+    muse: (type, lane, col, o = {}) => Object.assign(spawnMuse(sim, type, { lane, x: BOARD_X + col * CELL_W }), o.hp ? { hp: o.hp, maxHp: o.hp } : {}, { speedMul: o.speedMul, dpsMul: o.dpsMul }, o.phantom ? { phantom: true, noBar: true } : {}),
     ally: (type, lane, col = -0.3) => Object.assign(spawnAlly(sim, type, lane), { x: BOARD_X + col * CELL_W }),
     portrait: (who, kind = who, lane = 2) => sayPortrait(sim, who, kind, lane),
     hack: (r, c) => { sim.watts = Math.max(sim.watts, HACK_COST); hackRack(sim, r, c); },
@@ -684,6 +691,180 @@ function droneLock(st, m) {
   return true;
 }
 
+// ================= Act III: the Coalition's smart garden =================
+// How much of the gardener the hive can hear right now: the level's Sync plus what got through.
+export const syncLevel = (st) => Math.min(1, (st.sync || 0) + (st.syncAdd || 0));
+function addSync(st, x, y) {
+  const before = st.syncAdd || 0;
+  st.syncAdd = Math.min(SYNC_CAP, before + SYNC_STEP);
+  if (st.syncAdd > before) {
+    st.events.push("sync");
+    st.pops.push({ kind: "text", x, y, text: `Sync +${Math.round(SYNC_STEP * 100)}%`, life: 1.6, color: "199,125,255" });
+  }
+}
+// Checksum Clover covers the 3x3 around it (itself included).
+export function checksummed(st, r, c) {
+  for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if (PLANTS[st.grid[r + dr]?.[c + dc]?.type]?.checksum) return true;
+  return false;
+}
+// Lantern Lichen lights up its own row and the rows next to it.
+export const litRow = (st, r) => st.grid.some((row, rr) => Math.abs(rr - r) <= 1 && row.some((p) => p && PLANTS[p.type].lantern));
+
+// Forged orders a Prompt Injector can whisper into the gardener: a change to its standing orders.
+export const FORGED_ORDERS = [
+  { text: "go lean, stop growing Mongo Leafs", orders: { economy: "lean" } },
+  { text: "glass cannon, no walls", orders: { style: "glass" } },
+  { text: "spread evenly, ignore the weakest lane", orders: { focus: "even" } },
+  { text: "focus Brace Sprout only", orders: { favor: "brace" } },
+  { text: "protect row {row} only", orders: { priority: "row" } },
+];
+function injectOrder(st, m, target) {
+  m.injected = true;
+  if (checksummed(st, target.r, target.c)) {
+    // the Clover spots the forged order: it bounces, and the courier is dazed for a moment
+    m.dazed = 1.4;
+    st.events.push("checksum");
+    st.pops.push({ kind: "text", x: target.x, y: target.y - 44, text: "checksum mismatch!", life: 1.4, color: "125,255,154" });
+    return;
+  }
+  const f = FORGED_ORDERS[st.forgedN = ((st.forgedN ?? Math.floor(Math.random() * FORGED_ORDERS.length)) + 1) % FORGED_ORDERS.length];
+  const row = (target.r + 2) % ROWS; // always some other row than the one under attack
+  const orders = { ...f.orders };
+  if (orders.priority === "row") orders.priority = [row];
+  st.forged.push({ text: f.text.replace("{row}", row + 1), orders, at: st.time });
+  st.events.push("inject");
+  st.pops.push({ kind: "text", x: target.x, y: target.y - 44, text: "order injected!", life: 1.4, color: "255,216,77" });
+  addSync(st, target.x, target.y - 64);
+}
+
+// Suggestions from "the Coalition": a card with Accept / Reject and a timer. If the timer runs out,
+// the gardener accepts by itself. Some really help; the rest quietly cost you (and add Sync).
+export const SUGGESTIONS = {
+  grant: { good: true, text: "The Coalition can spare 75 dew for your Grove. Accept the grant?" },
+  sprout: { good: true, text: "Row {row} looks busy. Shall the Coalition plant a free Brace Sprout there?" },
+  slow: { good: true, text: "Want the Coalition to throttle the bots in row {row} for a few seconds?" },
+  uproot: { good: false, text: "Row {row} is over-provisioned. Uproot its Mongo Leafs to refund some dew?" },
+  lend: { good: false, text: "Lend row {row}'s Rollback to the Coalition? We'll return it after the update." },
+  manage: { good: false, text: "Let the Coalition manage row {row} for a while? You won't even notice." },
+  pool: { good: false, text: "Pool your dew with the Coalition for better rates? Terms apply." },
+};
+function busiestRow(st, real = true) {
+  const w = [0, 0, 0, 0, 0];
+  for (const m of st.muses) if (!(real && m.phantom) && targetable(m)) w[m.lane] += m.hp;
+  const max = Math.max(...w);
+  return max > 0 ? w.indexOf(max) : Math.floor(Math.random() * ROWS);
+}
+function makeSuggestion(st) {
+  const cfg = st.suggestCfg;
+  const good = Math.random() < cfg.goodChance;
+  const kinds = Object.keys(SUGGESTIONS).filter((k) => SUGGESTIONS[k].good === good);
+  // bad ones need something to take: Leafs to uproot, a Rollback to lend, plants to manage, dew to pool
+  const ok = (k) => {
+    if (k === "uproot") return st.grid.some((row) => row.filter((p) => p?.type === "leaf").length >= 2);
+    if (k === "lend") return st.rollbacks.some((rb) => rb.state === "ready");
+    if (k === "manage") return st.grid.some((row) => row.filter(Boolean).length >= 2);
+    if (k === "pool") return st.dew >= 100;
+    return true;
+  };
+  const list = kinds.filter(ok);
+  if (!list.length) return null;
+  const kind = list[st.suggestN++ % list.length];
+  let row;
+  if (kind === "uproot") row = st.grid.findIndex((r) => r.filter((p) => p?.type === "leaf").length >= 2);
+  else if (kind === "lend") row = [0, 1, 2, 3, 4].filter((r) => st.rollbacks[r].state === "ready").sort((a, b) => st.grid[a].filter(Boolean).length - st.grid[b].filter(Boolean).length)[0];
+  else if (kind === "manage") row = st.grid.map((r, i) => [r.filter(Boolean).length, i]).sort((a, b) => b[0] - a[0])[0][1];
+  else row = busiestRow(st);
+  return { kind, row, good, text: SUGGESTIONS[kind].text.replace("{row}", row + 1), at: st.time, until: st.time + cfg.window, id: st.suggestN };
+}
+// The player (or the timer) answers the card on screen: yes accepts it, no turns it down.
+export function answerSuggestion(st, yes, byTimer = false) {
+  const sg = st.suggestion;
+  if (!sg || st.status !== "playing") return false;
+  st.suggestion = null;
+  st.nextSuggest = st.time + st.suggestCfg.every;
+  st.stats.suggestions = (st.stats.suggestions || 0) + 1;
+  if (!yes) { st.events.push("reject"); st.stats.rejected = (st.stats.rejected || 0) + 1; return true; }
+  st.events.push(byTimer ? "autoAccept" : "accept");
+  const y = cellCenter(sg.row, 0).y;
+  if (sg.kind === "grant") { st.dew += 75; st.pops.push({ kind: "text", x: 200, y: BOARD_Y + 30, text: "+75 dew", life: 1.6, big: true, color: "143,255,230" }); }
+  else if (sg.kind === "sprout") {
+    const c = [1, 2, 3, 4, 0].find((cc) => !st.grid[sg.row][cc]);
+    if (c !== undefined) {
+      const { x, y: py } = cellCenter(sg.row, c), def = PLANTS.brace;
+      st.grid[sg.row][c] = { type: "brace", r: sg.row, c, x, y: py, hp: def.hp, maxHp: def.hp, timer: 0.6, period: 0, flash: 0.3, bob: 0, gift: true };
+      st.stats.planted++;
+      st.pops.push({ kind: "text", x, y: py - 40, text: "a gift!", life: 1.4, color: "255,79,216" });
+    }
+  } else if (sg.kind === "slow") {
+    for (const m of st.muses) if (m.lane === sg.row && targetable(m)) m.slowed = 5;
+    st.pops.push({ kind: "text", x: CANVAS_W / 2, y, text: "throttled!", life: 1.4, color: "94,242,255" });
+  } else if (sg.kind === "uproot") {
+    let n = 0;
+    for (const p of st.grid[sg.row]) if (p?.type === "leaf" && n < 2) { st.grid[sg.row][p.c] = null; st.dew += 25; n++; st.pops.push({ kind: "poof", x: p.x, y: p.y, life: 0.5, color: "199,125,255" }); }
+  } else if (sg.kind === "lend") {
+    const rb = st.rollbacks[sg.row];
+    if (rb.state === "ready") { rb.state = "spent"; rb.lent = true; }
+    st.pops.push({ kind: "text", x: BOARD_X + 40, y, text: "Rollback lent…", life: 1.8, color: "199,125,255" });
+  } else if (sg.kind === "manage") {
+    for (const p of st.grid[sg.row]) if (p) p.hijacked = 10;
+    st.pops.push({ kind: "text", x: CANVAS_W / 2, y, text: "row managed by the Coalition", life: 1.8, color: "199,125,255" });
+  } else if (sg.kind === "pool") {
+    const lost = Math.floor(st.dew / 2); st.dew -= lost;
+    st.pops.push({ kind: "text", x: 200, y: BOARD_Y + 30, text: `−${lost} dew`, life: 1.8, big: true, color: "199,125,255" });
+  }
+  if (!sg.good) addSync(st, CANVAS_W / 2, y - 30);
+  return true;
+}
+function suggestTick(st) {
+  if (!st.suggestCfg || st.sandbox) return;
+  if (st.suggestion) {
+    if (st.time >= st.suggestion.until) answerSuggestion(st, true, true); // nobody answered: auto-accepted
+    return;
+  }
+  if (st.time < st.nextSuggest || st.nextSpawn >= st.schedule.length) return;
+  st.suggestion = makeSuggestion(st);
+  if (st.suggestion) st.events.push("suggest");
+  else st.nextSuggest = st.time + 4;
+}
+
+// Hallucinations (high Sync): phantom enemies the gardener sees and builds against. They can't
+// hurt anything and fade when they reach a plant, the Grove's edge, a Lantern Lichen's light, or a tap.
+const PHANTOM_TYPES = ["scraper", "injector", "dots", "crawler", "duet"];
+export function spawnPhantom(st, lane) {
+  const type = PHANTOM_TYPES[Math.floor(Math.random() * PHANTOM_TYPES.length)];
+  const m = spawnMuse(st, type, { lane });
+  st.events.pop(); // no "a new enemy" cue: hallucinations arrive quietly
+  m.phantom = true; m.noBar = true; // normal health (so the gardener rates it like the real thing), but nothing can hurt it
+  return m;
+}
+function fadePhantom(st, m, text = "not real!") {
+  m.gone = true;
+  st.pops.push({ kind: "poof", x: m.x, y: m.y, life: 0.5, color: "255,229,138" });
+  if (text) st.pops.push({ kind: "text", x: m.x, y: m.y - 50, text, life: 1.2, color: "255,229,138" });
+}
+// A tap on the board: is there a hallucination under it? Then it's dispelled.
+export function dispelAt(st, x, y) {
+  const m = st.muses.find((q) => q.phantom && !q.gone && Math.abs(q.x - x) < 40 && Math.abs(q.y - y) < 50);
+  if (!m || st.status !== "playing") return false;
+  fadePhantom(st, m); st.events.push("dispel");
+  st.stats.dispelled = (st.stats.dispelled || 0) + 1;
+  return true;
+}
+function phantomTick(st) {
+  if (st.phantomCfg && !st.sandbox && st.time >= st.nextPhantom && st.nextSpawn < st.schedule.length && st.nextSpawn > 0) {
+    st.nextPhantom = st.time + st.phantomCfg.every * (1.2 - syncLevel(st) * 0.4);
+    spawnPhantom(st);
+  }
+  for (const m of st.muses) if (m.phantom && !m.gone && litRow(st, m.lane) && m.x < CANVAS_W - 20) fadePhantom(st, m, "just a hallucination");
+}
+// The player taps a lane: the gardener sends its next shooter there.
+export function pingLane(st, r) {
+  if (st.status !== "playing" || r < 0 || r >= ROWS) return false;
+  st.ping = { r, until: st.time + 10 };
+  st.events.push("ping");
+  return true;
+}
+
 function spawnDrop(st, x, y, restY) {
   st.drops.push({ x, y, restY, life: DEW.life, collecting: false, phase: Math.random() * 6 });
 }
@@ -743,6 +924,7 @@ export function update(st, dt) {
     st.nextSpawn++;
   }
   if (st.goldenEvent && !st.sandbox) goldenEventTick(st);
+  if (st.act3) { suggestTick(st); phantomTick(st); if (st.ping && st.time > st.ping.until) st.ping = null; }
   const smogNow = smogLevel(st);
   st.smogNow = smogNow;
   st.skyTimer -= dt * (1 - smogNow);
@@ -849,6 +1031,17 @@ export function update(st, dt) {
         st.events.push("gust");
       }
       p.firing = Math.max(0, (p.firing || 0) - dt);
+    } else if (PLANTS[p.type].beam) {
+      // Neon Nettle: a laser down its row that burns every enemy ahead of it, in a line
+      const d = PLANTS[p.type];
+      const inRow = (m) => m.lane === r && targetable(m) && m.x > p.x - 10 && m.x < CANVAS_W - 10;
+      if (p.timer <= 0 && st.muses.some(inRow)) {
+        p.timer = d.fireEvery; p.firing = 0.35;
+        for (const m of st.muses.filter(inRow)) { if (!m.phantom) m.hp -= d.damage * (1 - (MUSES[m.type].armor || 0)); m.flash = 0.12; }
+        st.pops.push({ kind: "beam", x: p.x + 22, y: p.y - 20, life: 0.35 });
+        st.events.push("zap");
+      }
+      p.firing = Math.max(0, (p.firing || 0) - dt);
     } else if (PLANTS[p.type].bomb) {
       if (p.timer <= 0) detonate(st, p);
     } else if (plantDef(p).lanes) {
@@ -875,9 +1068,10 @@ export function update(st, dt) {
     s.x += SHOT_SPEED * dt;
     s.y += (s.ty - s.y) * Math.min(1, dt * 10);
     s.spin += dt * 6;
-    const hit = st.muses.find((m) => m.lane === s.lane && m.hp > 0 && targetable(m) && Math.abs(m.x - s.x) < 22);
+    // docs fly straight through a hallucination (a clue that it isn't really there)
+    const hit = st.muses.find((m) => m.lane === s.lane && m.hp > 0 && !m.phantom && targetable(m) && Math.abs(m.x - s.x) < 22);
     if (hit) {
-      hit.hp -= s.damage * (1 - (MUSES[hit.type].armor || 0)); // armour (Licence Auditors) halves docs
+      hit.hp -= s.damage * (1 - (MUSES[hit.type].armor || 0)); // armour (Licence Auditors) halves docs; a hallucination soaks it up
       hit.flash = 0.1;
       if (s.slow) hit.slowed = s.slow;
       s.dead = true;
@@ -912,7 +1106,16 @@ export function update(st, dt) {
       }
     }
     m.slowed = Math.max(0, (m.slowed || 0) - dt);
-    const k = m.slowed > 0 ? SLOW_FACTOR : 1;
+    if (m.dazed > 0) { m.dazed -= dt; m.attacking = false; continue; } // a Prompt Injector caught by a Checksum Clover
+    // Duet: past half health one head quits singing and it goes solo, faster
+    if (md.sing && !m.solo && m.hp <= m.maxHp / 2 && !m.phantom) {
+      m.solo = true; m.speedMul = (m.speedMul || 1) * md.soloSpeed;
+      st.pops.push({ kind: "text", x: m.x, y: m.y - 60, text: "solo!", life: 1.2, color: "255,79,216" });
+    }
+    // ...while both heads sing, enemies around it (its lane and the next) march faster
+    const harmony = !m.phantom && !md.sing && st.muses.some((d) => MUSES[d.type].sing && !d.solo && !d.phantom && Math.abs(d.lane - m.lane) <= 1 && Math.abs(d.x - m.x) < 230);
+    m.harmony = harmony;
+    const k = (m.slowed > 0 ? SLOW_FACTOR : 1) * (harmony ? MUSES.duet.sing : 1);
     const c = Math.floor((m.x - 30 - BOARD_X) / CELL_W);
     const target = c >= 0 && c < COLS ? st.grid[m.lane][c] : null;
     // a server rack in the way (level 9): walkers have to smash through it
@@ -934,8 +1137,24 @@ export function update(st, dt) {
       m.attacking = true;
       rack.hp -= md.dps * (m.dpsMul || 1) * k * dt; rack.flash = 0.05;
       if (rack.hp <= 0) smashRack(st, rack);
+    } else if (m.phantom && target && m.x - target.x < 30) {
+      fadePhantom(st, m, null); // a hallucination walks into a plant and glitches out
+    } else if (target && m.x - target.x < 46 && !m.ghost && !md.lock && md.bot && PLANTS[target.type].captcha && !m.solved) {
+      // Captcha Cactus: a bot has to stand there and solve the puzzle before it can bite
+      m.attacking = true;
+      if (!m.solving) st.pops.push({ kind: "text", x: m.x, y: m.y - 52, text: "solving captcha…", life: 1.4, color: "255,231,94" });
+      m.solving = (m.solving || 0) + dt;
+      if (m.solving >= PLANTS[target.type].solve) { m.solved = true; st.pops.push({ kind: "text", x: m.x, y: m.y - 52, text: "solved!", life: 1, color: "255,170,120" }); }
+    } else if (target && m.x - target.x < 46 && !m.ghost && !md.lock && md.inject && !m.injected) {
+      injectOrder(st, m, target);
     } else if (target && m.x - target.x < 46 && !m.ghost && !md.lock) {
       m.attacking = true;
+      if (md.drain && st.dew > 0) {
+        // a Scraper scrapes dew right out of the bank while it bites
+        const before = Math.floor(st.dew / 10);
+        st.dew = Math.max(0, st.dew - md.drain * dt);
+        if (Math.floor(st.dew / 10) < before) st.pops.push({ kind: "text", x: m.x, y: m.y - 46, text: "−dew", life: 0.8, color: "255,79,216" });
+      }
       target.hp -= md.dps * (m.dpsMul || 1) * k * dt;
       target.flash = 0.05;
       target.chewed = 0.25; // being eaten: it winces and fires slower
@@ -960,6 +1179,7 @@ export function update(st, dt) {
       const wade = blockedAt(st, m.lane, wc)?.kind === "water" && !md.flies ? 0.55 : 1;
       m.x -= md.speed * (m.speedMul || 1) * k * wade * dt;
     }
+    if (m.phantom) { if (m.x < BOARD_X + 10) fadePhantom(st, m, null); continue; }
     const rb = st.rollbacks[m.lane];
     if (m.x < BOARD_X - 5 && rb.state === "ready" && !m.ghost) {
       rb.state = "rolling";
@@ -993,6 +1213,7 @@ export function update(st, dt) {
       st.pops.push({ kind: "text", x: m.x, y: m.y - 50, text: "rebooting…", life: 1.4, color: "125,255,176" });
       continue;
     }
+    if (m.hp <= 0 && !m.gone && m.phantom) { fadePhantom(st, m); continue; } // poked or blasted: it was never there
     if (m.hp <= 0 && !m.gone) {
       m.dead = true;
       st.events.push("poof");
@@ -1049,7 +1270,7 @@ export function update(st, dt) {
 
   if (st.tutorial) tutorialTick(st, dt);
 
-  if (st.status === "playing" && !st.endless && !st.sandbox && st.nextSpawn >= st.schedule.length && st.muses.every((m) => m.tutorial)) {
+  if (st.status === "playing" && !st.endless && !st.sandbox && st.nextSpawn >= st.schedule.length && st.muses.every((m) => m.tutorial || m.phantom)) {
     st.status = "won";
     st.events.push("won");
   }

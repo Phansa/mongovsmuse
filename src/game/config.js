@@ -103,9 +103,31 @@ export const PLANTS = {
     // Mongo Leaf and keeps the air clean in the 3x3 around it (itself included), for good.
     act2: true, clean: 1, firstDrop: 5, dropEvery: 11, cooldown: 15,
   },
+  // ---- Act III: the Coalition's "smart garden" (played with the Magenta gardener) ----
+  captcha: {
+    name: "Captcha Cactus", cost: 50, hp: 900, blurb: "Wall · bots stop to solve it",
+    // a cheap wall with a puzzle on its face: every bot that reaches it stands still for `solve`
+    // seconds working out the captcha before it can start chewing (Duets aren't bots: they just bite)
+    act3: true, captcha: 1, solve: 3.5, cooldown: 15,
+  },
+  nettle: {
+    name: "Neon Nettle", cost: 175, hp: 300, blurb: "Laser hits its whole row",
+    // a neon laser down its row that burns through every enemy in a line
+    act3: true, beam: 1, fireEvery: 2.4, damage: 28, cooldown: 12,
+  },
+  clover: {
+    name: "Checksum Clover", cost: 75, hp: 300, blurb: "Blocks forged orders 3×3",
+    // Prompt Injectors can't slip a forged order into a plant in the 3x3 around it (itself included)
+    act3: true, checksum: 1, cooldown: 12,
+  },
+  lichen: {
+    name: "Lantern Lichen", cost: 100, hp: 300, blurb: "Shows what's real · 3 rows",
+    // its light shows hallucinated enemies for what they are: any in its own row or the rows next to it fade away
+    act3: true, lantern: 1, cooldown: 10,
+  },
 };
-// Plants for Quick Battle, Atlas Infinite and Magenta (Act II plants need vents).
-export const BASE_PLANTS = Object.keys(PLANTS).filter((k) => !PLANTS[k].act2);
+// Plants for Quick Battle, Atlas Infinite and Magenta (Act II and III plants need their acts).
+export const BASE_PLANTS = Object.keys(PLANTS).filter((k) => !PLANTS[k].act2 && !PLANTS[k].act3);
 
 export const MUSES = {
   muse: { hp: 200, speed: 17, dps: 45, color: "#d9cdbd", dark: "#a8997f", neon: "#5ef2ff", size: 1 },
@@ -136,6 +158,20 @@ export const MUSES = {
   auditor: { hp: 520, speed: 9, dps: 50, color: "#8d93a3", dark: "#5c6272", neon: "#ff6b3d", size: 1.15, armor: 0.5 },
   // The Oracle: Monolith's fortune-telling AI, the Act II boss. Telegraphed prophecies (engine.js).
   oracle: { hp: 6200, speed: 4.2, dps: 120, color: "#2a4f9e", dark: "#3d4350", neon: "#c9a2ff", size: 1.8, boss: true, oracle: true },
+  // ---- Act III: bots and the Coalition's "unaligned" units. Neon on dark gunmetal and lilac fur ----
+  // Scraper: a fast spider-bot. While it bites a plant it scrapes dew straight out of your bank.
+  scraper: { hp: 130, speed: 30, dps: 22, color: "#2a2f45", dark: "#8a93a8", neon: "#ff4fd8", size: 0.9, act3: true, bot: true, drain: 7 },
+  // Deep Crawler: the big, slow, armour-plated Scraper
+  crawler: { hp: 560, speed: 11, dps: 60, color: "#232838", dark: "#9aa3b8", neon: "#5ef2ff", size: 1.3, act3: true, bot: true, drain: 4 },
+  // Prompt Injector: a hooded courier. The first plant it reaches, it whispers a forged order into
+  // the gardener (unless a Checksum Clover covers that plant), then it chews like anyone else.
+  injector: { hp: 210, speed: 18, dps: 30, color: "#3a1f5c", dark: "#9b7fc9", neon: "#ffd84d", size: 1, act3: true, bot: true, inject: 1 },
+  // Duet: one fuzzy body, two singing heads. While both sing, enemies near it (its lane and the
+  // lanes beside it) march faster. Knock it to half health and one head quits: it goes solo, faster.
+  duet: { hp: 520, speed: 13, dps: 45, color: "#e9dff7", dark: "#b9a8d6", neon: "#5ef2ff", size: 1.1, act3: true, sing: 1.35, soloSpeed: 1.5 },
+  // Dots: three glowing orbs moving as one. Drop it and it splits into three Dots across three lanes.
+  dots: { hp: 270, speed: 17, dps: 40, color: "#1a1030", dark: "#7dff9a", neon: "#ffd84d", size: 1, act3: true, bot: true, splitsInto: "dot" },
+  dot: { hp: 55, speed: 28, dps: 18, color: "#1a1030", dark: "#5ef2ff", neon: "#5ef2ff", size: 0.6, act3: true, bot: true },
   overseer: { hp: 2800, speed: 4.5, dps: 120, color: "#9b86c9", dark: "#5e4a8a", neon: "#ffe75e", size: 1.75, boss: true, summonEvery: 14 },
 };
 
@@ -161,5 +197,10 @@ export const BOMB_BOSS_DAMAGE = 280; // about 10% of the Overseer
 export const SHOT_SPEED = 330;
 export const SLOW_FACTOR = 0.5;
 export const ROLLBACK_SPEED = 420;
+
+// Act III: Sync is how much of the Magenta gardener the hive can hear (like smog in Act II).
+// Each forged order that gets through, and each bad suggestion accepted, adds SYNC_STEP for good
+// (at most SYNC_CAP on top of the level's own Sync).
+export const SYNC_STEP = 0.05, SYNC_CAP = 0.3;
 
 export const DEW = { value: 25, life: 9, skyEvery: 9, firstSky: 4 };

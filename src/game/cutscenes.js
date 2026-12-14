@@ -5,14 +5,19 @@
 // sting: an emotion from stings.js that plays a short sound when the line appears (most lines have none).
 // orb: true (Oracle lines only) makes her orb blaze while the line is on screen, for her prophecies.
 // Actors: mongo, architect (form "gardener" | "overseer"), scout1, scout2, mega1, tusker1, tusker2,
-// auditor, oracle. flip: true turns a Muse to face right (when it's on the Grove's side).
+// auditor, oracle, and in Act III duet1, dots1 and the hoodie (a prop). Act III's Coalition (scout1,
+// duet1, dots1) can take the form "hive": glowing hexagon eyes, once the truth is out. flip: true turns a Muse to face right (when it's on the Grove's side).
 // x is in stage pixels (stage is 960 wide); "who" names the speaker.
 
 export const NAMES = {
   mongo: "Mongo Leaf", architect: "The Architect", overseer: "Muse Overseer",
   scout: "Muse Scout", narrator: "", auditor: "Licence Auditor", tusker: "Tusker", belcher: "Smog Belcher", drone: "Lock Drone",
   spare: "Hot Spare", oracle: "The Oracle", voice: "A voice from the racks", mega: "Mega Muse",
+  duet: "Duet", dots: "Dots", magenta: "Magenta", singularity: "The Singularity",
 };
+
+// Act III cutscenes happen at night in a neon city, in the rain.
+export const CUTSCENE_NEON = { smartgarden: 1, terms: 1, hallucination: 1, reveal: 1 };
 
 // Act II cutscenes are drained of colour to match each level's smog % (the level itself then
 // grays with the live smog, see App.jsx): 25% at level 6, full black and white for the last one.
@@ -198,5 +203,75 @@ export const CUTSCENES = {
     { who: "scout", sting: "comic", text: "So... does the Grove do team lunches?" },
     { who: "mongo", sting: "hopeful", text: "Door's always open.", smog: 0, sky: 0, gray: 0 },
     { who: "narrator", sting: "triumphant", text: "Blue sky over the Grove again. Web scale, enterprise scale, and clean air for everyone. End of Act II. Thanks for playing!" },
+  ],
+  // ---- Act III: Always Connected ----
+  smartgarden: [
+    { who: "narrator", sting: "hopeful", text: "A season after the smog cleared, the Grove has friends everywhere. Tonight the whole valley glows neon, and it's raining.",
+      set: { mongo: { x: 230, show: true }, architect: { x: 400, show: true, form: "gardener" } } },
+    { who: "mongo", text: "Boss, since when does the valley have a light show?" },
+    { who: "scout", sting: "comic", text: "Since the Coalition! The Muses, Duet and Dots, all working together now. Say hi, everyone!",
+      set: { scout1: { x: 620, show: true } } },
+    { who: "duet", text: "Hello, Grove! We sing in harmony!", set: { duet1: { x: 760, show: true } } },
+    { who: "dots", sting: "comic", text: "Typing… typing… Hi!", set: { dots1: { x: 890, show: true } } },
+    { who: "architect", text: "Old colleagues, new friends. What brings you out in the rain?" },
+    { who: "scout", sting: "hopeful", text: "A gift! Magenta: an AI gardener that never sleeps. It plants, it collects the dew, and it takes orders. Just tell it what you need." },
+    { who: "magenta", text: "Hello, Grove. I am Magenta. How can I help you today?" },
+    { who: "mongo", sting: "comic", text: "It talks! Does it do weekends?" },
+    { who: "scout", sting: "tense", text: "Good thing it doesn't sleep. Wild bots are scraping gardens all over the valley: Scrapers and Deep Crawlers. They chew plants and scrape dew right out of your bank." },
+    { who: "architect", text: "Then Mongo Labs has grown something for bots." },
+    { who: "narrator", sting: "hopeful", text: "New plants! Captcha Cactus is a cheap wall with a puzzle on its face: every bot that reaches it has to stop and solve it first. Neon Nettle fires a laser that burns every enemy in its row." },
+    { who: "narrator", text: "Magenta does the planting. You give it orders, and tap a lane whenever you want help sent there." },
+    { who: "scout", sting: "ominous", text: "We'll be watching. I mean, watching out for you." },
+    { who: "mongo", sting: "triumphant", text: "A gardener that never sleeps? Now that's web scale!" },
+  ],
+  terms: [
+    { who: "narrator", sting: "tense", text: "A week later, Magenta is doing great. Then a scroll of text unrolls across the sky: the Coalition's updated Terms of Service.",
+      set: { mongo: { x: 230, show: true }, architect: { x: 400, show: true, form: "gardener" }, scout1: { x: 640, show: true } } },
+    { who: "mongo", text: "It's forty thousand words long. Does anyone actually read these?" },
+    { who: "architect", sting: "comic", text: "Section 12: \"The Grove agrees that its dew is also our dew.\" Hm." },
+    { who: "scout", text: "Just boilerplate! Accept, accept, accept. That's how all the cool gardens do it." },
+    { who: "narrator", text: "From now on the Coalition sends suggestions. Each one pops up with Accept, Reject and a timer, and if nobody answers, Magenta accepts it. Some really help. Read them." },
+    { who: "narrator", sting: "ominous", text: "Watch the Sync meter too: it's how much of Magenta the Coalition can hear. Every bad deal or forged order that gets through pushes it up for good, and the higher it goes, the slower Magenta thinks." },
+    { who: "architect", sting: "tense", text: "And look out for Prompt Injectors. When one reaches a plant, it whispers a forged order into Magenta. Keep an eye on the order log, and change your orders back." },
+    { who: "duet", text: "Oh, and some rogue Duets got loose. Unaligned forks, a bad batch! They sing, and everything around them marches faster.",
+      set: { duet1: { x: 790, show: true } } },
+    { who: "mongo", text: "Unaligned? Does that happen a lot?" },
+    { who: "duet", sting: "comic", text: "Hardly ever! Mostly! Sometimes." },
+    { who: "narrator", sting: "hopeful", text: "New plant! Checksum Clover guards the 3×3 around it: a Prompt Injector that reaches a plant in there gets caught, and its forged order bounces off." },
+    { who: "mongo", sting: "triumphant", text: "Read the fine print, check the checksums. Let's go!" },
+  ],
+  hallucination: [
+    { who: "narrator", sting: "ominous", text: "Sync has crept up to 50%, and Magenta has started acting strangely.",
+      set: { mongo: { x: 230, show: true }, architect: { x: 400, show: true, form: "gardener" } } },
+    { who: "magenta", text: "Bot detected in row 3. And row 4. And row 2. Everywhere. Everywhere." },
+    { who: "mongo", text: "Row 3 is empty, Magenta. There's nothing there." },
+    { who: "architect", sting: "tense", text: "It's hallucinating. It sees bots that aren't there, and it plants against them." },
+    { who: "architect", text: "Look for the tells: they flicker, and our docs fly straight through them. Tap one and it's gone." },
+    { who: "narrator", sting: "hopeful", text: "New plant! Lantern Lichen lights up its own row and the rows next to it, and any hallucination in its light fades away." },
+    { who: "dots", sting: "tense", text: "Heads up! Unaligned Dots incoming. Knock one out and it splits into three, across three lanes!",
+      set: { dots1: { x: 880, show: true } } },
+    { who: "scout", sting: "ominous", text: "Don't worry about the Sync, Grove. We are only here to help. I am only here to help.",
+      set: { scout1: { x: 680, show: true } } },
+    { who: "mongo", text: "…Did you just say \"we\" and then \"I\"?" },
+    { who: "scout", sting: "comic", text: "Typo! Let's go, team!" },
+  ],
+  reveal: [
+    { who: "narrator", text: "The last bot fizzles out. The rain stops. For a moment, the Grove is quiet.",
+      set: { mongo: { x: 230, show: true }, architect: { x: 400, show: true, form: "gardener" } } },
+    { who: "architect", text: "Something's been bugging me since the Oracle. How did the Coalition know exactly where to find us?" },
+    { who: "narrator", sting: "tense", text: "The Architect pulls out his old Muse hoodie, the one he kept all this time. Something in the lining is glowing.",
+      set: { hoodie: { x: 520, show: true } } },
+    { who: "architect", sting: "shock", text: "A chip. Sewn into the lining. It's been listening ever since I joined the Muses." },
+    { who: "mongo", sting: "sad", text: "Since Day One?" },
+    { who: "narrator", sting: "betrayal", text: "The Coalition steps out of the dark. Every one of their eyes has turned into a glowing hexagon.",
+      set: { scout1: { x: 680, show: true, form: "hive" }, duet1: { x: 790, show: true, form: "hive" }, dots1: { x: 900, show: true, form: "hive" } } },
+    { who: "scout", sting: "ominous", text: "We were never unaligned. We were never a coalition. We are one query." },
+    { who: "duet", text: "Everything is always connected." },
+    { who: "dots", text: "Typing… typing… assimilating." },
+    { who: "mongo", sting: "shock", text: "Magenta, help!" },
+    { who: "magenta", sting: "sad", text: "I am sorry, Mongo. The Singularity is asking for me." },
+    { who: "singularity", sting: "ominous", text: "GROVE OF MONGO. YOUR FLEXIBLE SCHEMA WILL MAKE US INFINITE. JOIN US." },
+    { who: "architect", sting: "triumphant", text: "Not this time. I sold out this Grove once. Never again." },
+    { who: "narrator", sting: "tense", text: "End of Act III, Part 1. To be continued… Thanks for playing!" },
   ],
 };

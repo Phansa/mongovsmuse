@@ -9,7 +9,9 @@ const GROUPS = [
 ];
 
 // Magenta mode: the player gives the AI gardener standing orders.
-export default function MagentaPanel({ orders, setOrders, log, addLog, history }) {
+// plants: the plants this level has (only those can be a focus); act3: the campaign's Act III,
+// where there are no high scores but forged orders can be undone.
+export default function MagentaPanel({ orders, setOrders, log, addLog, history, plants, act3, onUndoForged }) {
   const [text, setText] = useState("");
   const [showRuns, setShowRuns] = useState(false);
   const change = (key, v) => {
@@ -33,8 +35,8 @@ export default function MagentaPanel({ orders, setOrders, log, addLog, history }
   };
   return (
     <div className="magenta-panel">
-      <div className="mg-head">🤖 Magenta: you give the orders, the AI gardener plants
-        <button className={`mg-runs-btn${showRuns ? " on" : ""}`} onClick={() => setShowRuns((v) => !v)}>📈 High scores</button>
+      <div className="mg-head">🤖 Magenta: you give the orders, the AI gardener plants{act3 ? ". Tap a lane to send help there." : ""}
+        {history && <button className={`mg-runs-btn${showRuns ? " on" : ""}`} onClick={() => setShowRuns((v) => !v)}>📈 High scores</button>}
       </div>
       {showRuns && history}
       <div className="mg-groups">
@@ -48,7 +50,7 @@ export default function MagentaPanel({ orders, setOrders, log, addLog, history }
         ))}
         <div className="mg-group mg-wide">
           <span className="mg-title">Focus plant</span>
-          {[[null, "Any"], ...Object.entries(FAVOR_PLANTS).map(([k, p]) => [k, p.label.split(" ").slice(-1)[0]])].map(([k, label]) => (
+          {[[null, "Any"], ...Object.entries(FAVOR_PLANTS).filter(([k]) => !plants || plants.includes(k)).map(([k, p]) => [k, p.label.split(" ").slice(-1)[0]])].map(([k, label]) => (
             <button key={label} className={(orders.favor ?? null) === k ? "on" : ""} title={k ? `Build mostly ${FAVOR_PLANTS[k].label}` : "No favourite plant"}
               onClick={() => { setOrders({ ...orders, favor: k }); addLog(k ? `Orders: focus on ${FAVOR_PLANTS[k].label}.` : "Orders: no favourite plant."); }}>{label}</button>
           ))}
@@ -65,7 +67,10 @@ export default function MagentaPanel({ orders, setOrders, log, addLog, history }
           placeholder='Type an order, e.g. "wall off row 3, save bombs for the boss"' aria-label="Order for the gardener" />
         <button type="submit">Send</button>
       </form>
-      <div className="mg-log">{log.slice(-4).map((l, i) => <div key={log.length - 4 + i}>{l}</div>)}</div>
+      <div className="mg-log">
+        {log.slice(-4).map((l, i) => <div key={log.length - 4 + i} className={l.startsWith("⚠") ? "forged" : ""}>{l}</div>)}
+        {onUndoForged && <button className="mg-undo" onClick={onUndoForged}>↩ Undo forged order</button>}
+      </div>
     </div>
   );
 }

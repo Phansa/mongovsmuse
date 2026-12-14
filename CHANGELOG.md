@@ -2,6 +2,13 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 2.0.0
+- New: **Campaign Act III, "Always Connected"** (levels 11 to 13), unlocked by beating Act II. A neon, rainy cyberpunk night where the Muses, the Duet and the Dots have formed "the Coalition", and the whole act is played with Magenta, the AI gardener, plus new ways to step in: tap a lane to send help there, tap a hallucination to dispel it, and answer the Coalition's **suggestions** (Accept / Reject, Y / X keys) before the timer runs out and Magenta accepts on her own.
+- **Sync** meter: every accepted bad suggestion or injected order raises it. Higher Sync makes Magenta think slower and, from 50%, see hallucinations (fake bots that nothing can hurt).
+- New bots: Scraper Bot (drains dew), Crawler (big and slow), Prompt Injector (forges an order into Magenta's log, which you can undo), the Duet (a two-headed singer that speeds bots up and splits into a fast solo at half health) and the Dots (three orbs that split apart).
+- New plants: Captcha Cactus (a wall bots must stop and solve), Neon Nettle (a laser down its whole row), Checksum Clover (blocks forged orders in its 3x3) and Lantern Lichen (lights its row and the rows beside it so hallucinations fade).
+- Levels: 11 Smart Garden, 12 Terms of Service, 13 Hallucination, ending on the twist and "to be continued" (the villain, The Singularity, comes later). Demos before each level, new cutscenes, Coalition banter.
+
 ## 1.39.0
 - New song: "Lily Pad Noodle Bar (Grove Shop)" plays in the Grove. It's an upbeat, swung shop tune (116 bpm, F major, about 50 seconds, then it loops). A doorbell dings as you walk in, then a walking bass, rim clicks and marimba comping play under a kalimba theme, a steel-pan answer, a flute bridge, a sung synth hook and the theme on music box. Kero the toad croaks "ribbit" (synthesized) at the ends of phrases. Open it in the Song Studio at `?editor/grove`.
 

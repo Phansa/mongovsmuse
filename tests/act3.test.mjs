@@ -1,0 +1,125 @@
+// Act III "Always Connected": levels 11-13, played hands-off with Magenta the gardener. Run with: npm test
+// Captcha Cactus stalls bots, Prompt Injectors forge orders unless a Checksum Clover is near,
+// the Coalition's suggestions time out into "accepted", hallucinations can be dispelled or lit up,
+// Dots split, and Magenta with a fair player (rejects bad suggestions, taps hallucinations,
+// undoes forged orders) wins every level.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
+const E = await import("../src/game/engine.js");
+const L = await import("../src/game/levels.js");
+const G = await import("../src/game/gardener.js");
+const { PLANTS, MUSES } = await import("../src/game/config.js");
+const DT = 1 / 30;
+
+function seeded(seed) {
+  let s = seed >>> 0;
+  return () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function sandbox(type, lane, plants, extra = {}) {
+  const st = E.createState({ spawns: [{ t: 0, type }], checkpoint: { t: 1e9, warn: 0, length: 0 }, startDew: 1e5, plants, act3: true, ...extra });
+  E.update(st, DT);
+  const m = st.muses[0];
+  m.lane = lane; m.y = E.cellCenter(lane, 0).y;
+  return { st, m };
+}
+const run = (st, secs, each = () => {}) => { for (let t = 0; t < secs && st.status === "playing"; t += DT) { each(); E.update(st, DT); } };
+const idx = (id) => L.CAMPAIGN.findIndex((l) => l.id === id);
+
+test("Act III has three Magenta levels after Act II, ending on the reveal", () => {
+  const ids = ["smartgarden", "terms", "hallucination"];
+  for (const id of ids) {
+    const lv = L.campaignLevel(idx(id));
+    assert.ok(lv.act3 && lv.magenta, `${id} is an Act III Magenta level`);
+    for (const p of lv.plants) assert.ok(PLANTS[p], `${id} plant ${p} exists`);
+    for (const s of lv.spawns) assert.ok(MUSES[s.type], `${id} enemy ${s.type} exists`);
+  }
+  assert.ok(idx("smartgarden") > idx("oracle"), "Act III comes after the Oracle");
+  assert.equal(L.CAMPAIGN[idx("hallucination")].outro, "reveal");
+});
+
+test("a Captcha Cactus stalls a bot while it solves, then the bot eats on", () => {
+  const { st, m } = sandbox("scraper", 2, ["captcha"]);
+  E.plant(st, "captcha", 2, 3);
+  const p = st.grid[2][3];
+  let stalled = false;
+  run(st, 30, () => { if (m.solving > 0) stalled = true; });
+  assert.ok(stalled, "the bot stopped to solve the puzzle");
+  assert.ok(p.hp < PLANTS.captcha.hp || !st.grid[2][3], "then it got to chewing");
+  assert.ok(MUSES.scraper.bot && !MUSES.duet.bot, "scrapers are bots, the Duet is not");
+});
+
+test("a Prompt Injector forges an order, but not next to a Checksum Clover", () => {
+  {
+    const { st } = sandbox("injector", 1, ["leaf"]);
+    E.plant(st, "leaf", 1, 2);
+    run(st, 40, () => { st.events.length = 0; });
+    assert.ok(st.forged.length >= 1, "a forged order reached Magenta");
+  }
+  {
+    const { st } = sandbox("injector", 1, ["leaf", "clover"]);
+    E.plant(st, "leaf", 1, 2); E.plant(st, "clover", 2, 2);
+    let bounced = false;
+    run(st, 40, () => { if (st.events.includes("checksum")) bounced = true; st.events.length = 0; });
+    assert.equal(st.forged.length, 0, "no forged order got through");
+    assert.ok(bounced, "the Clover bounced it");
+  }
+});
+
+test("an unanswered suggestion is accepted when its timer runs out", () => {
+  const st = E.createState(L.campaignLevel(idx("terms")));
+  let auto = false;
+  run(st, 60, () => { if (st.events.includes("autoAccept")) auto = true; st.events.length = 0; });
+  assert.ok(auto, "Magenta accepted on her own");
+  const st2 = E.createState(L.campaignLevel(idx("terms")));
+  run(st2, 40, () => { if (st2.suggestion) E.answerSuggestion(st2, false); st2.events.length = 0; });
+  assert.ok((st2.stats.rejected || 0) >= 1, "a suggestion can be rejected");
+});
+
+test("hallucinations can't be hurt, but a tap or Lantern Lichen dispels them", () => {
+  const st = E.createState({ spawns: [{ t: 1e6, type: "scraper" }], checkpoint: { t: 1e9, warn: 0, length: 0 }, startDew: 1e5, plants: ["leaf", "lichen"], act3: true });
+  const m = E.spawnPhantom(st, 2);
+  const hp = m.hp;
+  run(st, 1);
+  assert.ok(E.dispelAt(st, m.x, m.y), "a tap dispels it");
+  assert.ok(m.gone && m.hp === hp, "it faded, untouched");
+  const m2 = E.spawnPhantom(st, 4);
+  E.plant(st, "lichen", 3, 0);
+  m2.x = 900; // already on the board
+  run(st, 0.5);
+  assert.ok(m2.gone, "the Lichen's light shows it isn't real");
+  assert.equal(E.musesLeft(st), 1, "hallucinations never count as enemies left (only the one real bot still to come)");
+});
+
+test("Dots split into three when they drop", () => {
+  const { st, m } = sandbox("dots", 2, []);
+  m.hp = 0;
+  run(st, DT * 2);
+  assert.equal(st.muses.filter((q) => q.type === "dot").length, 3);
+});
+
+// A fair game: Magenta plants on her own; the player rejects bad suggestions, taps hallucinations
+// and undoes forged orders, as the UI lets them.
+function fairPlay(id, seed) {
+  const realRandom = Math.random;
+  Math.random = seeded(seed);
+  try {
+    const st = E.createState(L.campaignLevel(idx(id))); st.gardener = true;
+    let orders = { ...G.DEFAULT_ORDERS };
+    while (st.status === "playing" && st.time < 500) {
+      G.gardenerTick(st, orders, DT); E.update(st, DT);
+      st.forged.length = 0; // undone
+      if (st.suggestion && st.time - st.suggestion.at > 2) E.answerSuggestion(st, st.suggestion.good);
+      for (const m of st.muses) if (m.phantom && !m.gone && m.x < 700) E.dispelAt(st, m.x, m.y);
+      st.events.length = 0;
+    }
+    return st.status;
+  } finally { Math.random = realRandom; }
+}
+for (const id of ["smartgarden", "terms", "hallucination"]) {
+  test(`Magenta and a fair player win ${id}`, () => {
+    const wins = [1, 2, 3].filter((s) => fairPlay(id, s) === "won").length;
+    assert.ok(wins >= 2, `won ${wins}/3 seeded games`);
+  });
+}

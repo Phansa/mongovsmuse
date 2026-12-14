@@ -168,10 +168,64 @@ export const CAMPAIGN = [
       checkpoint: { t: 76, warn: 6, length: 15 },
     }),
   },
+  // ---- Act III: Always Connected (played with the Magenta gardener) ----
+  // The Coalition (the Muses, Duet and Dots) gives the Grove an AI gardener. You give it orders,
+  // tap a lane to send help there, and answer the Coalition's "suggestions". Sync is how much of
+  // the gardener the hive can hear: forged orders and bad suggestions push it up.
+  {
+    id: "smartgarden", act: 3, title: "Smart Garden", blurb: "The Coalition brings a gift: an AI gardener that never sleeps.",
+    plants: ["leaf", "brace", "captcha", "nettle"], startDew: 250,
+    intro: "smartgarden", unlocks: ["captcha", "nettle"], demos: ["magenta3", "scraper", "captcha", "nettle"],
+    magenta: true, sync: 0,
+    build: () => ({
+      spawns: waves((add) => {
+        add(24, "scraper"); add(38, "scraper"); add(50, "scraper", 2, 4); add(62, "crawler");
+        add(76, "scraper", 2, 2); add(86, "scraper");
+        add(100, "crawler"); add(102, "scraper", 5, 1.1); add(110, "scraper", 3, 1.5); // checkpoint surge
+        add(122, "scraper", 2, 2); add(132, "crawler"); add(140, "scraper", 3, 2); add(146, "crawler"); add(152, "crawler", 2, 5); add(162, "scraper", 5, 1); add(166, "crawler");
+      }),
+      checkpoint: { t: 100, warn: 5, length: 15 },
+    }),
+  },
+  {
+    id: "terms", act: 3, title: "Terms of Service", blurb: "The Coalition has a few suggestions. Read the fine print.",
+    plants: ["leaf", "brace", "captcha", "nettle", "clover"], startDew: 275,
+    intro: "terms", unlocks: ["clover"], demos: ["suggest", "injector", "clover", "duet"],
+    magenta: true, sync: 0.25, suggest: { first: 34, every: 24, window: 8, goodChance: 0.6 },
+    build: () => ({
+      spawns: waves((add) => {
+        add(24, "scraper"); add(36, "injector"); add(48, "scraper", 2, 3); add(60, "duet");
+        add(72, "injector"); add(80, "scraper", 2, 2); add(90, "crawler");
+        add(104, "duet"); add(106, "scraper", 4, 1); add(110, "injector", 2, 2); add(114, "crawler"); // checkpoint surge
+        add(128, "crawler"); add(136, "injector"); add(142, "duet"); add(146, "scraper", 2, 2); add(150, "scraper", 3, 1.5); add(156, "duet"); add(160, "crawler", 2, 3); add(168, "injector", 2, 3); add(172, "duet"); add(174, "scraper", 4, 1); add(178, "crawler");
+      }),
+      checkpoint: { t: 104, warn: 5, length: 15 },
+    }),
+  },
+  {
+    id: "hallucination", act: 3, title: "Hallucination", blurb: "Not everything on the board is really there.",
+    plants: ["leaf", "brace", "captcha", "nettle", "clover", "lichen"], startDew: 300,
+    intro: "hallucination", outro: "reveal", unlocks: ["lichen"], demos: ["dots", "phantom", "lichen"],
+    magenta: true, sync: 0.5, suggest: { first: 40, every: 20, window: 6, goodChance: 0.45 }, phantoms: { first: 30, every: 12 },
+    winTitle: "To be continued…", toBeContinued: true,
+    build: () => ({
+      spawns: waves((add) => {
+        add(24, "scraper"); add(36, "dots"); add(48, "injector"); add(58, "scraper", 2, 3); add(66, "dots");
+        add(78, "duet"); add(86, "crawler"); add(94, "injector");
+        add(106, "dots", 2, 2); add(108, "scraper", 4, 1); add(112, "duet"); add(116, "injector"); // checkpoint surge
+        add(138, "crawler"); add(144, "dots"); add(150, "injector", 2, 3); add(158, "duet"); add(166, "dots", 2, 3);
+        add(186, "crawler", 2, 3); add(189, "dots", 2, 2); add(192, "scraper", 4, 1); add(196, "duet"); add(200, "injector", 2, 2); // final wave
+      }),
+      checkpoint: { t: 106, warn: 5, length: 15 },
+      finalWave: { t: 186, warn: 6, length: 18 },
+    }),
+  },
 ];
-// Act II levels still to come (shown locked on the map).
+// Levels still to come (shown locked on the map).
 export const ACT2_SOON = [];
+export const ACT3_SOON = ["Consensus", "The Singularity"];
 export const ACT2_START = CAMPAIGN.findIndex((l) => l.act === 2);
+export const ACT3_START = CAMPAIGN.findIndex((l) => l.act === 3);
 
 // Endless mode: every plant, waves forever. The engine adds waves as it goes.
 export function endlessLevel() {
@@ -201,7 +255,9 @@ export const starsFor = (stats) => 1 + (stats.rollbacks === 0 ? 1 : 0) + (stats.
 export function campaignLevel(i) {
   const def = CAMPAIGN[i];
   return { ...def.build(), plants: def.plants, startDew: def.startDew, goldenBoss: !!def.goldenBoss, label: `Level ${i + 1}: ${def.title}`,
-    smog: def.smog || 0, vents: def.vents || [], blocked: def.blocked || [], act2: def.act === 2, allies: def.allies || null, goldenEvent: def.goldenEvent || null };
+    smog: def.smog || 0, vents: def.vents || [], blocked: def.blocked || [], act2: def.act === 2, allies: def.allies || null, goldenEvent: def.goldenEvent || null,
+    // Act III: the Magenta gardener plays, with Root Access, Sync, suggestions and hallucinations
+    act3: def.act === 3, magenta: !!def.magenta, rootAccess: !!def.magenta, sync: def.sync || 0, suggest: def.suggest || null, phantoms: def.phantoms || null };
 }
 
 // Developer mode: every campaign level is open for testing. It is its own flag, so the

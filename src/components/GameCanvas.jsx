@@ -7,7 +7,7 @@ import { play, setIntensity } from "../game/audio.js";
 import { useGameLoop } from "../hooks/useGameLoop.js";
 
 // Owns the canvas: steps the engine, draws, and turns clicks into game actions.
-export default function GameCanvas({ stateRef, canvasRef, pointerRef, selected, setSelected, paused, speed = 1, onTick, onEvents, beforeStep, handsOff }) {
+export default function GameCanvas({ stateRef, canvasRef, pointerRef, selected, setSelected, paused, speed = 1, onTick, onEvents, beforeStep, handsOff, onBoardTap }) {
   const sinceSnap = useRef(0);
 
   useGameLoop((dt) => {
@@ -28,7 +28,9 @@ export default function GameCanvas({ stateRef, canvasRef, pointerRef, selected, 
   const toBoard = (e) => clientToBoard(canvasRef.current, { x: e.clientX, y: e.clientY });
 
   const onPointerDown = (e) => {
-    if (e.button === 2 || paused || handsOff) return;
+    if (e.button === 2 || paused) return;
+    // hands-off modes: the gardener plants, but Act III lets a tap dispel or send help to a lane
+    if (handsOff) { if (onBoardTap) onBoardTap(toBoard(e)); return; }
     const st = stateRef.current;
     const p = toBoard(e);
     if (collectAt(st, p.x, p.y)) return;

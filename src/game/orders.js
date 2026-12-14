@@ -18,6 +18,9 @@ export const FAVOR_PLANTS = {
   ivy: { label: "Index Ivy", names: ["ivy", "index", "slow", "slower", "slowers"] },
   shard: { label: "Shard Shrub", names: ["shard", "shards", "shrub", "shrubs", "sharding"] },
   root: { label: "Replica Set Root", names: ["root", "roots", "replica", "replicas"] },
+  // Act III
+  nettle: { label: "Neon Nettle", names: ["nettle", "nettles", "neon", "laser", "lasers", "beam", "beams"] },
+  captcha: { label: "Captcha Cactus", names: ["cactus", "cacti", "captcha", "captchas"] },
 };
 // one typo allowed on longer words ("shrd", "shurb", "prioritise" vs "prioritize")
 function near(a, b) {

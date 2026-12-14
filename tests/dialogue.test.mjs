@@ -45,7 +45,9 @@ test("Act II cutscenes have a smoggy sky and a grey level; Act I ones have neith
   }
 });
 
-const ACTORS = ["mongo", "architect", "scout1", "scout2", "mega1", "tusker1", "tusker2", "auditor", "oracle"];
+const ACTORS = ["mongo", "architect", "scout1", "scout2", "mega1", "tusker1", "tusker2", "auditor", "oracle", "duet1", "dots1", "hoodie"];
+// Act III: the Coalition can be shown with the hive in its eyes
+const HIVE_ACTORS = ["scout1", "scout2", "duet1", "dots1"];
 const BEAT_KEYS = ["who", "text", "sting", "set", "smog", "sky", "gray", "orb"];
 const ARCHITECT_FORMS = ["gardener", "overseer", "golden"];
 
@@ -70,6 +72,7 @@ test("every line has a known speaker, real text, a real sting and valid stage di
         if (d.form === undefined) continue;
         if (actor === "architect") assert.ok(ARCHITECT_FORMS.includes(d.form), `${at}: architect form "${d.form}"`);
         else if (actor.startsWith("tusker")) assert.ok(MUSES[d.form], `${at}: ${actor} form "${d.form}" has no art`);
+        else if (HIVE_ACTORS.includes(actor)) assert.equal(d.form, "hive", `${at}: ${actor} form "${d.form}"`);
         else assert.fail(`${at}: ${actor} can't change form`);
       }
     });
@@ -284,6 +287,11 @@ const CHARACTERS = [
   { id: "architect", names: /\bArchitect\b|Head Gardener/, types: ["overseer"], sprites: ["drawArchitect", "drawStrawHat", "drawMuse", "drawPowerAura"] },
   { id: "muse", names: /\bMuses?\b|\bRecruits?\b|\bMergers?\b/, types: ["muse", "mega", "scout", "merger", "splinter"], sprites: ["drawMuse", "drawAllyMuse"] },
   { id: "mongo", names: /\bMongo\b(?! Leaf| Labs)/, types: [], sprites: ["drawLeafPlant", "drawMongoFace"] },
+  // Act III
+  { id: "scraper", names: /\bScrapers?\b|Deep Crawlers?/, types: ["scraper", "crawler"], sprites: ["drawScraperBot"] },
+  { id: "injector", names: /Prompt Injectors?/, types: ["injector"], sprites: ["drawInjector"] },
+  { id: "duet", names: /\bDuets?\b/, types: ["duet"], sprites: ["drawDuetSinger"] },
+  { id: "dots", names: /\bDots\b/, types: ["dots", "dot"], sprites: ["drawDotsSwarm"] },
 ];
 for (const c of CHARACTERS) {
   c.colours = [
@@ -291,7 +299,7 @@ for (const c of CHARACTERS) {
     ...c.sprites.flatMap((fn) => coloursIn(spriteBody(fn))),
   ].map(hsl);
 }
-const SPEAKER_CHARACTER = { tusker: "tusker", belcher: "belcher", spare: "spare", drone: "drone", auditor: "auditor", oracle: "oracle", overseer: "overseer", architect: "architect", scout: "muse", mongo: "mongo" };
+const SPEAKER_CHARACTER = { duet: "duet", dots: "dots", tusker: "tusker", belcher: "belcher", spare: "spare", drone: "drone", auditor: "auditor", oracle: "oracle", overseer: "overseer", architect: "architect", scout: "muse", mongo: "mongo" };
 
 // Splits a line into sentences and works out who each one describes: whoever it names last,
 // or (for a sentence like "Cobalt plates, steel-grey trunk.") whoever the line named before it,

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { drawLeafPlant, drawMuse, drawArchitect, drawPowerAura, mouthOpen } from "../game/sprites.js";
-import { CUTSCENES, NAMES, CUTSCENE_GRAY, CUTSCENE_SKY } from "../game/cutscenes.js";
+import { drawLeafPlant, drawMuse, drawArchitect, drawPowerAura, mouthOpen, drawDuetSinger, drawDotsSwarm, drawHiveMark, roundRect } from "../game/sprites.js";
+import { CUTSCENES, NAMES, CUTSCENE_GRAY, CUTSCENE_SKY, CUTSCENE_NEON } from "../game/cutscenes.js";
 import { isTalking, pressLine, TYPE_MS } from "../game/dialogue.js";
 import { stingFor } from "../game/stings.js";
 import { playSting, stopSting, wakeAudio } from "../game/audio.js";
@@ -57,6 +57,28 @@ function drawSmogSky(ctx, t, haze) {
   const band = ctx.createLinearGradient(0, GROUND - 120, 0, GROUND);
   band.addColorStop(0, "rgba(110,95,70,0)"); band.addColorStop(1, `rgba(110,95,70,${0.25 + haze * 0.5})`);
   ctx.fillStyle = band; ctx.fillRect(0, GROUND - 120, W, 120);
+}
+
+// Act III: the valley at night, all neon and rain (fictional signs only).
+const NEON_TOWERS = Array.from({ length: 16 }, (_, i) => ({ x: i * 62 - 20, w: 40 + (i * 17) % 30, h: 90 + (i * 53) % 130 }));
+function drawNeonStage(ctx, t) {
+  const sky = ctx.createLinearGradient(0, 0, 0, GROUND);
+  sky.addColorStop(0, "#0b0424"); sky.addColorStop(1, "#2a0b4a");
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+  for (const b of NEON_TOWERS) {
+    ctx.fillStyle = "#1b0f3a"; ctx.fillRect(b.x, GROUND - b.h, b.w, b.h);
+    for (let wy = GROUND - b.h + 8; wy < GROUND - 10; wy += 12) for (let wx = b.x + 5; wx < b.x + b.w - 5; wx += 9)
+      if (Math.sin(wx * 1.7 + wy * 0.9 + Math.floor(t * 0.4 + wx)) > 0.55) { ctx.fillStyle = (wx + wy) % 3 ? "rgba(255,79,216,.55)" : "rgba(94,242,255,.5)"; ctx.fillRect(wx, wy, 4, 5); }
+  }
+  const sign = (x, y, text, col, size) => { ctx.save(); ctx.font = `bold ${size}px Trebuchet MS`; ctx.shadowColor = col; ctx.shadowBlur = 14; ctx.fillStyle = col; ctx.globalAlpha = 0.85 + 0.15 * Math.sin(t * 3 + x); ctx.fillText(text, x, y); ctx.restore(); };
+  sign(60, 120, "COALITION", "#ff4fd8", 22); sign(600, 90, "ALWAYS ON · ALWAYS HELPFUL", "#5ef2ff", 15);
+  // circuit-trace grass
+  ctx.fillStyle = "#0d3b2e"; ctx.fillRect(0, GROUND - 6, W, H);
+  ctx.strokeStyle = "rgba(0,237,100,.35)"; ctx.lineWidth = 1.5;
+  for (let i = 0; i < 12; i++) { const x = (i * 137) % W, y = GROUND + 20 + (i * 41) % 200; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 40, y); ctx.lineTo(x + 52, y + 10); ctx.lineTo(x + 110, y + 10); ctx.stroke(); }
+  // rain
+  ctx.strokeStyle = "rgba(170,200,255,.2)"; ctx.lineWidth = 1;
+  for (let i = 0; i < 120; i++) { const x = ((i * 173) + 2000 - t * 40) % W, y = ((i * 97) + t * 420) % H; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 4, y + 14); ctx.stroke(); }
 }
 
 function drawStage(ctx, t, haze = null) {
@@ -178,7 +200,7 @@ export default function Cutscene({ id, onDone }) {
       if (ctx) {
         const t = ms / 1000;
         if (sky.current !== null) sky.current += (skyTarget.current - sky.current) * 0.02;
-        drawStage(ctx, t, sky.current);
+        if (CUTSCENE_NEON[id]) drawNeonStage(ctx, t); else drawStage(ctx, t, sky.current);
         smog.current += (smogTarget.current - smog.current) * 0.02;
         drawSmogStage(ctx, t, smog.current);
         const b = beatRef.current;
@@ -207,9 +229,23 @@ export default function Cutscene({ id, onDone }) {
           } else if (name === "mega1") {
             ctx.translate(a.x, GROUND - 56 - hop); ctx.scale(a.flip ? -1.3 : 1.3, 1.3);
             drawMuse(ctx, { type: "mega", x: 0, y: 0, hp: 1, maxHp: 1, flash: 0, phase: t + 2, attacking: false, slowed: 0, noBar: true, talk });
+          } else if (name === "duet1") {
+            drawDuetSinger(ctx, a.x, GROUND - 52 - hop, 1.6, t, { hive: a.form === "hive", talk });
+          } else if (name === "dots1") {
+            drawDotsSwarm(ctx, a.x, GROUND - 40 - hop, 1.5, t, { hive: a.form === "hive" });
+          } else if (name === "hoodie") {
+            // the Architect's old Muse hoodie, held up, with a chip glowing in the lining
+            ctx.translate(a.x, GROUND - 110 + Math.sin(t * 2) * 3);
+            ctx.fillStyle = "#d9cdbd"; roundRect(ctx, -30, -22, 60, 52, 12); ctx.fill();
+            ctx.fillStyle = "#a8997f"; ctx.beginPath(); ctx.arc(0, -20, 16, Math.PI, 0); ctx.fill();
+            ctx.fillRect(-42, -16, 14, 34); ctx.fillRect(28, -16, 14, 34);
+            ctx.shadowColor = "#c77dff"; ctx.shadowBlur = 14 + 8 * Math.sin(t * 6);
+            ctx.fillStyle = "#c77dff"; ctx.fillRect(-8, -2, 16, 12); ctx.shadowBlur = 0;
+            ctx.strokeStyle = "#1a1030"; ctx.lineWidth = 1; for (let k = -6; k <= 6; k += 4) { ctx.beginPath(); ctx.moveTo(k, 10); ctx.lineTo(k, 14); ctx.stroke(); }
           } else if (name.startsWith("scout")) {
             ctx.translate(a.x, GROUND - 52 - hop); ctx.scale(a.flip ? -1.5 : 1.5, 1.5);
             drawMuse(ctx, { type: "scout", x: 0, y: 0, hp: 1, maxHp: 1, flash: 0, phase: t + (name === "scout2" ? 1 : 0), attacking: false, slowed: 0, talk });
+            if (a.form === "hive") drawHiveMark(ctx, 0.9, t); // the hive in its eyes
           } else if (name === "architect") {
             const morph = a.morphAt ? t - a.morphAt : 99;
             const powerUp = a.form === "golden";

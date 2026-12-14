@@ -330,6 +330,7 @@ export function drawMuse(ctx, m) {
   if (MUSES[m.type].lock) return drawLockDrone(ctx, m);
   if (MUSES[m.type].oracle) return drawOracle(ctx, m);
   if (MUSES[m.type].tusker) return drawTusker(ctx, m);
+  if (MUSES[m.type].act3) return drawAct3Foe(ctx, m);
   const def = MUSES[m.type];
   const s = def.size;
   const walk = m.attacking ? 0 : Math.sin(m.phase * 6);
@@ -1472,5 +1473,196 @@ export function drawGroveNode(ctx, x, y, s, t, hit, firing, plant) {
   ctx.fillStyle = "rgba(125,255,154,.18)"; ctx.beginPath(); ctx.arc(-6, -4, 18, 0, Math.PI * 2); ctx.fill();
   ctx.translate(-6, -4);
   drawMongoFace(ctx, 0.62, 1, Math.sin(t * 0.8 + 5) > 0.97, hit);
+  ctx.restore();
+}
+
+// ================= Act III: the Coalition's smart garden (original designs) =================
+const hexAt = (ctx, x, y, r) => { ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = Math.PI / 3 * i + Math.PI / 6; ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } ctx.closePath(); };
+function act3Bar(ctx, m, w, y, col) {
+  if (m.noBar || m.hp >= m.maxHp) return;
+  ctx.fillStyle = "rgba(0,0,0,.5)"; ctx.fillRect(m.x - w / 2, y, w, 5);
+  ctx.fillStyle = col; ctx.fillRect(m.x - w / 2, y, w * Math.max(0, m.hp / m.maxHp), 5);
+}
+const lit = (ctx, col, b) => { ctx.shadowColor = col; ctx.shadowBlur = b; };
+// Scraper (and the big Deep Crawler): a low spider-bot with a scoop for scraping dew.
+function drawScraperBot(ctx, m) {
+  const def = MUSES[m.type], s = def.size;
+  const walk = m.attacking ? Math.sin(m.phase * 18) * 0.3 : Math.sin(m.phase * 14);
+  const body = m.flash > 0 ? "#ffffff" : m.slowed > 0 ? "#4a6a80" : def.color;
+  ctx.save(); ctx.translate(m.x, m.y + 10); ctx.scale(s, s);
+  ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(0, 24, 30, 5, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = def.dark; ctx.lineWidth = 3; ctx.lineJoin = "round";
+  for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) {
+    const lift = Math.sin(m.phase * 14 + i * 2 + (sx > 0 ? 1 : 0)) * 3 * (m.attacking ? 0.3 : 1);
+    ctx.beginPath(); ctx.moveTo(sx * 6, 2); ctx.lineTo(sx * (16 + i * 5), -10 + i * 3 - lift); ctx.lineTo(sx * (20 + i * 6), 22); ctx.stroke();
+  }
+  ctx.fillStyle = body; ctx.beginPath(); ctx.ellipse(0, 0, 20, 13, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = def.dark; ctx.lineWidth = 1.5; ctx.stroke();
+  if (m.type === "crawler") { ctx.fillStyle = "#3a4258"; for (const px of [-10, 0, 10]) { ctx.beginPath(); ctx.ellipse(px, -9, 7, 5, 0, Math.PI, 0); ctx.fill(); } }
+  lit(ctx, def.neon, 10); ctx.fillStyle = def.neon; ctx.fillRect(-12, -2, 24, 3.5); ctx.shadowBlur = 0;
+  ctx.fillStyle = "#5ef2ff"; for (const ex of [-7, 0, 7]) { ctx.beginPath(); ctx.arc(ex - 4, -7 + Math.abs(ex) * 0.15, 2.2, 0, Math.PI * 2); ctx.fill(); }
+  // the scoop, out front (enemies face left)
+  ctx.save(); ctx.translate(-20, 4); ctx.rotate(m.attacking ? Math.sin(m.phase * 16) * 0.4 : walk * 0.08);
+  ctx.strokeStyle = "#c9d1e6"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-10, 6); ctx.stroke();
+  ctx.fillStyle = "#c9d1e6"; ctx.beginPath(); ctx.arc(-13, 9, 5, 0, Math.PI); ctx.fill();
+  ctx.restore();
+  ctx.restore();
+  act3Bar(ctx, m, 36, m.y - 22 * s, def.neon);
+}
+// Prompt Injector: a sly hooded courier carrying a glowing speech bubble on a stick.
+function drawInjector(ctx, m) {
+  const def = MUSES[m.type];
+  const walk = m.attacking ? 0 : Math.sin(m.phase * 6);
+  ctx.save(); ctx.translate(m.x, m.y + 2); ctx.rotate(walk * 0.04);
+  ctx.fillStyle = "rgba(0,0,0,.3)"; ctx.beginPath(); ctx.ellipse(0, 32, 18, 5, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = m.flash > 0 ? "#ffffff" : m.slowed > 0 ? "#5a5a90" : def.color;
+  ctx.beginPath(); ctx.moveTo(-17, 32); ctx.quadraticCurveTo(-21, -8, 0, -30); ctx.quadraticCurveTo(21, -8, 17, 32); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = def.dark; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.fillStyle = "#0d0820"; ctx.beginPath(); ctx.ellipse(-2, -10, 10, 9, 0, 0, Math.PI * 2); ctx.fill();
+  lit(ctx, def.neon, 8); ctx.fillStyle = def.neon; ctx.fillRect(-9, -12, 4, 2); ctx.fillRect(-1, -12, 4, 2); ctx.shadowBlur = 0;
+  // the speech bubble it whispers forged orders with (put away once used)
+  if (!m.injected) {
+    ctx.strokeStyle = def.dark; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-12, 8); ctx.lineTo(-26, -22); ctx.stroke();
+    const pulse = 0.7 + 0.3 * Math.sin(m.phase * 5);
+    lit(ctx, def.neon, 10 * pulse); ctx.fillStyle = "#fff6c8"; roundRect(ctx, -52, -46, 36, 22, 7); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-30, -25); ctx.lineTo(-25, -19); ctx.lineTo(-36, -25); ctx.fill(); ctx.shadowBlur = 0;
+    ctx.fillStyle = def.color; ctx.font = "bold 11px monospace"; ctx.textAlign = "center"; ctx.fillText("/do", -34, -31);
+  }
+  ctx.restore();
+  act3Bar(ctx, m, 36, m.y - 40, def.neon);
+}
+// Duet: one fuzzy body, two hooded heads singing in harmony (a cyan head and a magenta head).
+// solo: the cyan head has stopped singing (past half health).
+export function drawDuetSinger(ctx, x, y, s, t, o = {}) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  const sway = Math.sin(t * 3) * 0.05;
+  ctx.fillStyle = "rgba(0,0,0,.3)"; ctx.beginPath(); ctx.ellipse(0, 34, 32, 6, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = o.flash ? "#ffffff" : o.slowed ? "#b8d0ee" : "#e9dff7";
+  ctx.beginPath(); ctx.moveTo(-28, 34); ctx.quadraticCurveTo(-34, -2, -8, -10); ctx.lineTo(8, -10); ctx.quadraticCurveTo(34, -2, 28, 34); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = "#b9a8d6"; ctx.lineWidth = 1.6; for (let i = -24; i <= 24; i += 6) { ctx.beginPath(); ctx.moveTo(i, 34); ctx.lineTo(i + 1.5, 26); ctx.stroke(); }
+  const heads = [[-14, "#5ef2ff", -0.18 + sway, !o.solo], [14, "#ff4fd8", 0.18 - sway, true]];
+  for (const [hx, col, tilt, singing] of heads) {
+    ctx.save(); ctx.translate(hx, -22); ctx.rotate(tilt);
+    ctx.fillStyle = o.flash ? "#ffffff" : singing ? "#f2ecfb" : "#c9c2d6"; ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#1a1030"; ctx.beginPath(); ctx.ellipse(0, 2.5, 10, 8, 0, 0, Math.PI * 2); ctx.fill();
+    const eye = o.hive ? "#c77dff" : col;
+    if (singing) lit(ctx, eye, 8);
+    ctx.fillStyle = singing ? eye : "#6a6080";
+    if (o.hive) { hexAt(ctx, -3.5, 1, 2.8); ctx.fill(); hexAt(ctx, 4, 1, 2.8); ctx.fill(); }
+    else if (singing) { ctx.beginPath(); ctx.arc(-3.5, 1, 2.2, 0, Math.PI * 2); ctx.arc(4, 1, 2.2, 0, Math.PI * 2); ctx.fill(); }
+    else { ctx.fillRect(-6, 1, 5, 1.5); ctx.fillRect(2, 1, 5, 1.5); } // eyes shut: it quit
+    if (singing) { ctx.beginPath(); ctx.ellipse(0.5, 6.5, 2.4, 2.4 + Math.abs(Math.sin(t * 7 + hx)) * 1.6 + (o.talk || 0) * 2, 0, 0, Math.PI * 2); ctx.fill(); }
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = col; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(0, -1.5, 16, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
+    ctx.restore();
+  }
+  if (!o.solo) { ctx.fillStyle = `rgba(255,255,255,${0.5 + 0.5 * Math.sin(t * 4)})`; ctx.font = "13px sans-serif"; ctx.textAlign = "center"; ctx.fillText("♪", -4 + Math.sin(t * 2) * 4, -46 - (t * 12) % 10); ctx.fillText("♫", 8, -54 - ((t * 12 + 5) % 10)); }
+  ctx.restore();
+}
+function drawDuet(ctx, m) {
+  const def = MUSES[m.type], s = def.size * 0.95;
+  const bob = m.attacking ? 0 : Math.abs(Math.sin(m.phase * 5)) * 2;
+  drawDuetSinger(ctx, m.x, m.y + 2 - bob, s, m.phase, { flash: m.flash > 0, slowed: m.slowed > 0, solo: m.solo });
+  act3Bar(ctx, m, 44, m.y - 58 * s, "#ff4fd8");
+}
+// Dots: three glowing orbs moving as one, like a chat "typing…" indicator that grew teeth.
+export function drawDotsSwarm(ctx, x, y, s, t, o = {}) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  const cols = o.hive ? ["#c77dff", "#c77dff", "#c77dff"] : o.single ? [o.single] : ["#7dff9a", "#5ef2ff", "#ffd84d"];
+  const spots = o.single ? [[0, 0]] : [[-18, 4], [0, -6], [18, 4]];
+  spots.forEach(([dx, dy], i) => {
+    const hop = Math.abs(Math.sin(t * 6 + i * 1.1)) * (o.still ? 0 : 5);
+    const cy = dy - hop;
+    ctx.fillStyle = "rgba(0,0,0,.25)"; ctx.beginPath(); ctx.ellipse(dx, 26, 10, 3, 0, 0, Math.PI * 2); ctx.fill();
+    lit(ctx, cols[i], 14); ctx.fillStyle = o.flash ? "#ffffff" : "#1a1030"; ctx.beginPath(); ctx.arc(dx, cy, 12, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = cols[i]; ctx.lineWidth = 3; ctx.stroke(); ctx.shadowBlur = 0;
+    ctx.fillStyle = cols[i]; ctx.beginPath(); ctx.arc(dx - 4, cy - 2, 2.2, 0, Math.PI * 2); ctx.arc(dx + 3, cy - 2, 2.2, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = cols[i]; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(dx - 5, cy + 4);
+    for (let k = 0; k < 4; k++) ctx.lineTo(dx - 5 + k * 2.5 + 1.25, cy + (k % 2 ? 4 : 7)); ctx.lineTo(dx + 5, cy + 4); ctx.stroke();
+  });
+  ctx.restore();
+}
+function drawDots(ctx, m) {
+  const def = MUSES[m.type];
+  drawDotsSwarm(ctx, m.x, m.y + 4, def.size, m.phase, { flash: m.flash > 0, single: m.type === "dot" ? ["#7dff9a", "#5ef2ff", "#ffd84d"][m.lane % 3] : null, still: m.attacking });
+  act3Bar(ctx, m, m.type === "dot" ? 24 : 40, m.y - 24 * def.size, "#7dff9a");
+}
+export function drawAct3Foe(ctx, m) {
+  if (m.type === "scraper" || m.type === "crawler") return drawScraperBot(ctx, m);
+  if (m.type === "injector") return drawInjector(ctx, m);
+  if (m.type === "duet") return drawDuet(ctx, m);
+  return drawDots(ctx, m);
+}
+
+// ---- Act III plants (leaf-based like the rest of the Grove, with a neon edge) ----
+function potA3(ctx) {
+  ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(0, 33, 22, 6, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#5a3b24"; ctx.beginPath(); ctx.moveTo(-15, 18); ctx.lineTo(15, 18); ctx.lineTo(11, 33); ctx.lineTo(-11, 33); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#7a5233"; roundRect(ctx, -17, 14, 34, 6, 2); ctx.fill();
+  ctx.fillStyle = "rgba(94,242,255,.6)"; ctx.fillRect(-10, 24, 20, 1.5); // a strip of neon on the pot
+}
+function faceA3(ctx, x, y, col, hit) { ctx.fillStyle = hit ? "#ff5f8a" : col; ctx.beginPath(); ctx.arc(x - 4.5, y, 2, 0, Math.PI * 2); ctx.arc(x + 4.5, y, 2, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(x, y + 3, 3, 0.2, Math.PI - 0.2); ctx.stroke(); }
+// Captcha Cactus: a tall cactus with a 3x3 picture puzzle on its face.
+export function drawCaptchaCactus(ctx, x, y, s, t, hit, firing, plant) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  potA3(ctx);
+  const dmg = plant ? 1 - plant.hp / plant.maxHp : 0;
+  ctx.fillStyle = hit ? "#ffffff" : "#2fbf71"; roundRect(ctx, -14, -34, 28, 52, 12); ctx.fill();
+  ctx.fillStyle = hit ? "#ffffff" : "#28a862"; roundRect(ctx, -26, -14, 12, 20, 6); ctx.fill(); roundRect(ctx, 14, -22, 12, 18, 6); ctx.fill();
+  ctx.strokeStyle = "#0d3b2e"; ctx.lineWidth = 1;
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) ctx.strokeRect(-10.5 + i * 7, -28 + j * 7, 6.5, 6.5);
+  const pick = Math.floor(t * 0.8) % 9;
+  ctx.fillStyle = "#ffd84d"; ctx.fillRect(-10.5 + (pick % 3) * 7 + 1, -28 + Math.floor(pick / 3) * 7 + 1, 4.5, 4.5);
+  faceA3(ctx, 0, 0, "#0d3b2e", hit);
+  ctx.strokeStyle = "#d4ffe6"; ctx.lineWidth = 1.2;
+  for (const [a, b] of [[-14, -20], [14, -8], [-14, 6], [14, 10], [-26, -8], [26, -16]]) { ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(a + Math.sign(a) * 5, b - 3); ctx.stroke(); }
+  if (dmg > 0.4) { ctx.strokeStyle = "rgba(13,59,46,.8)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-8, 8); ctx.lineTo(-2, 14); ctx.lineTo(-6, 17); ctx.stroke(); }
+  ctx.restore();
+}
+// Neon Nettle: a stalk with a round head that fires a cyan laser down its row.
+export function drawNeonNettle(ctx, x, y, s, t, hit, firing) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  potA3(ctx);
+  ctx.strokeStyle = "#1f8f55"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, 16); ctx.quadraticCurveTo(Math.sin(t * 2) * 3, 2, 0, -10); ctx.stroke();
+  for (const sd of [-1, 1]) { ctx.fillStyle = "#28b36a"; ctx.beginPath(); ctx.ellipse(sd * 11, 4, 11, 4.5, sd * -0.5, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = "#5ef2ff"; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(sd * 3, 6); ctx.lineTo(sd * 19, 0); ctx.stroke(); }
+  ctx.fillStyle = hit ? "#ffffff" : "#1a5c3d"; ctx.beginPath(); ctx.arc(0, -20, 13, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "#7dffb0"; ctx.lineWidth = 1; for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 13, -20 + Math.sin(a) * 13); ctx.lineTo(Math.cos(a) * 17, -20 + Math.sin(a) * 17); ctx.stroke(); }
+  lit(ctx, "#5ef2ff", firing ? 22 : 10); ctx.fillStyle = firing ? "#e8ffff" : "#5ef2ff"; ctx.beginPath(); ctx.arc(9, -20, firing ? 6 : 4.5, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+  faceA3(ctx, -4, -22, "#d4ffe6", hit);
+  ctx.restore();
+}
+// Checksum Clover: a three-leaf clover with a tick on it; a faint green square shows what it guards.
+export function drawChecksumClover(ctx, x, y, s, t, hit) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  potA3(ctx);
+  ctx.strokeStyle = "#1f8f55"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, 16); ctx.lineTo(0, -4); ctx.stroke();
+  const spin = Math.sin(t * 1.5) * 0.08;
+  ctx.rotate(spin);
+  for (const [dx, dy] of [[-10, -12], [10, -12], [0, -24]]) { ctx.fillStyle = hit ? "#ffffff" : "#3ccf7e"; ctx.beginPath(); ctx.arc(dx, dy, 10, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = "#1f8f55"; ctx.lineWidth = 1; ctx.stroke(); }
+  lit(ctx, "#7dff9a", 8); ctx.strokeStyle = "#e8ffe8"; ctx.lineWidth = 2.5; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(-5, -15); ctx.lineTo(-1, -11); ctx.lineTo(6, -20); ctx.stroke(); ctx.shadowBlur = 0; ctx.lineCap = "butt";
+  faceA3(ctx, 0, -25, "#0d3b2e", hit);
+  ctx.restore();
+}
+// Lantern Lichen: a mossy mound with a glowing lantern bulb on a stalk.
+export function drawLanternLichen(ctx, x, y, s, t, hit) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  potA3(ctx);
+  ctx.fillStyle = hit ? "#ffffff" : "#3a6b4a"; ctx.beginPath(); ctx.ellipse(0, 10, 18, 9, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#5a8f62"; for (const [dx, dy] of [[-10, 6], [8, 5], [0, 3], [13, 11], [-13, 12]]) { ctx.beginPath(); ctx.arc(dx, dy, 3.5, 0, Math.PI * 2); ctx.fill(); }
+  ctx.strokeStyle = "#7d6a3a"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, 4); ctx.quadraticCurveTo(-4 + Math.sin(t * 1.3) * 3, -14, 0, -26); ctx.stroke();
+  const glow = 0.75 + 0.25 * Math.sin(t * 2.4);
+  lit(ctx, "#ffe58a", 24 * glow); ctx.fillStyle = `rgba(255,229,138,${glow})`; ctx.beginPath(); ctx.arc(0, -32, 9, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+  ctx.fillStyle = "#7d6a3a"; ctx.fillRect(-4, -25, 8, 3);
+  faceA3(ctx, 0, 11, "#d4ffe6", hit);
+  ctx.restore();
+}
+// A Muse with the hive in it (Act III reveal): hexagon eyes and cables plugged into its hood.
+export function drawHiveMark(ctx, s = 1, t = 0) {
+  ctx.save(); ctx.scale(s, s);
+  ctx.strokeStyle = "#9b4dff"; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(6, -30); ctx.bezierCurveTo(16, -52, 32, -44, 40 + Math.sin(t * 2) * 3, -70); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-5, -32); ctx.bezierCurveTo(-10, -60, 6, -66, -2 + Math.sin(t * 2.4) * 3, -86); ctx.stroke();
+  lit(ctx, "#c77dff", 14); ctx.fillStyle = "#c77dff"; hexAt(ctx, -6, -20, 4.5); ctx.fill(); hexAt(ctx, 7, -20, 4.5); ctx.fill(); ctx.shadowBlur = 0;
   ctx.restore();
 }

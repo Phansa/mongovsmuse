@@ -6,8 +6,10 @@
 export const SPEAKER_ACTORS = {
   architect: ["architect"], overseer: ["architect"], scout: ["scout1"], mega: ["mega1"],
   tusker: ["tusker1"], belcher: ["tusker1"], spare: ["tusker1"], drone: ["tusker2"],
+  duet: ["duet1"], dots: ["dots1"],
 };
-export const OFFSTAGE = ["narrator", "voice"];
+// narrator and voice are offstage; so are Magenta (the AI gardener) and the Singularity: only voices
+export const OFFSTAGE = ["narrator", "voice", "magenta", "singularity"];
 export const isTalking = (speaker, actor) => speaker === actor || !!SPEAKER_ACTORS[speaker]?.includes(actor);
 
 export const TYPE_MS = 26; // the typewriter shows one character this often

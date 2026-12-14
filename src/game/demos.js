@@ -178,4 +178,69 @@ export const DEMOS = {
     text: "New enemy: the Licence Auditor! Its armour halves damage from { } docs, but Arc Orchid lightning goes straight through.",
     setup: ({ plant, muse }) => { plant("brace", 1, 1); plant("orchid", 3, 1); muse("auditor", 1, 6, { speedMul: 2.5, hp: 300 }); muse("auditor", 3, 6, { speedMul: 2.5, hp: 300 }); },
   },
+  // ---- Act III (the Magenta gardener plays these levels) ----
+  magenta3: {
+    title: "Act III: Magenta plays", label: "Magenta: the AI gardener", dur: 8, act3: true,
+    text: "In Act III, Magenta the AI gardener plants and collects the dew for you. Give it orders in the panel, and tap a lane to send help there: it puts its next shooter in that row.",
+    setup: ({ plant }) => { for (const r of [0, 2, 4]) plant("leaf", r, 0); plant("brace", 2, 1); },
+    at: [
+      { t: 1.5, fn: ({ plant }) => plant("leaf", 1, 0) },
+      { t: 3, fn: ({ sim }) => { sim.ping = { r: 3, until: sim.time + 4 }; } },
+      { t: 4.5, fn: ({ plant, muse, sim }) => { plant("brace", 3, 1); sim.ping = null; muse("scraper", 3, 7.5, { speedMul: 2, hp: 60 }); } },
+    ],
+  },
+  scraper: {
+    title: "New enemy: Scrapers", dur: 7, act3: true,
+    text: "Scrapers are fast spider-bots. While one bites a plant, it scrapes dew right out of your bank. Deep Crawlers are the big, slow, tough kind.",
+    setup: ({ plant, muse }) => { plant("leaf", 1, 2); muse("scraper", 1, 4, { speedMul: 2.5 }); muse("crawler", 3, 8.2, { speedMul: 3 }); },
+  },
+  captcha: {
+    title: "Captcha Cactus", card: "captcha", dur: 7.5, act3: true,
+    text: "Captcha Cactus is a cheap, tough wall with a puzzle on its face. Every bot that reaches it has to stop and solve it before it can bite, while your shooters keep firing.",
+    setup: ({ plant, muse }) => { plant("captcha", 2, 4); plant("brace", 2, 1); muse("scraper", 2, 6, { speedMul: 3, hp: 200 }); muse("scraper", 2, 7, { speedMul: 3, hp: 200 }); },
+  },
+  nettle: {
+    title: "Neon Nettle", card: "nettle", dur: 6.5, act3: true,
+    text: "Neon Nettle fires a laser that burns through every enemy in its row at once. Great when they line up.",
+    setup: ({ plant, muse }) => { plant("nettle", 2, 1); for (const c of [5, 6.2, 7.4]) muse("scraper", 2, c, { speedMul: 1.5, hp: 80 }); },
+  },
+  suggest: {
+    title: "Suggestions and Sync", label: "Sync 25%", dur: 8, act3: true, sync: 0.25,
+    text: "The Coalition now sends suggestions: Accept or Reject before the timer runs out, or Magenta accepts by itself. Some help, some quietly cost you. The violet glitches show Sync: the more of Magenta the Coalition can hear, the slower it thinks.",
+    setup: ({ plant }) => { for (const r of [0, 1, 2, 3, 4]) plant("leaf", r, 0); plant("brace", 1, 1); plant("brace", 3, 1); },
+  },
+  injector: {
+    title: "New enemy: Prompt Injector", dur: 7, act3: true, sync: 0.25,
+    text: "New enemy: the Prompt Injector! The first plant it reaches, it whispers a forged order into Magenta, and your orders change. Watch the order log and set them back.",
+    setup: ({ plant, muse }) => { plant("brace", 2, 2); muse("injector", 2, 4.2, { speedMul: 2.5, hp: 400 }); },
+  },
+  clover: {
+    title: "Checksum Clover", card: "clover", dur: 7, act3: true, sync: 0.25,
+    text: "Checksum Clover guards the 3×3 around it: a Prompt Injector that reaches a plant in there gets caught, and its forged order bounces off.",
+    setup: ({ plant, muse }) => { plant("clover", 2, 2); plant("brace", 2, 3); plant("brace", 2, 0); muse("injector", 2, 5, { speedMul: 2.5, hp: 400 }); },
+  },
+  duet: {
+    title: "New enemy: Duet", dur: 8, act3: true, sync: 0.25,
+    text: "New enemy: the Duet! While both heads sing, every enemy near it (its lane and the next) marches faster. Knock it to half health and one head quits: it goes solo and speeds up.",
+    setup: ({ plant, muse }) => { plant("nettle", 2, 1); muse("duet", 2, 6.5, { speedMul: 1.5, hp: 400 }); muse("scraper", 1, 7, { speedMul: 0.6 }); muse("scraper", 3, 7, { speedMul: 0.6 }); },
+  },
+  dots: {
+    title: "New enemy: Dots", dur: 7, act3: true, sync: 0.5,
+    text: "New enemy: Dots! Three glowing orbs moving as one. Knock it out and it splits into three small Dots across three lanes.",
+    setup: ({ plant, muse }) => { plant("nettle", 2, 1); plant("brace", 1, 1); plant("brace", 3, 1); muse("dots", 2, 6, { speedMul: 2, hp: 90 }); },
+  },
+  phantom: {
+    title: "Hallucinations", label: "Sync 50%: hallucinations", dur: 8, act3: true, sync: 0.5,
+    text: "Sync 50%: Magenta sees bots that aren't there, and wastes plants on them. Look for the tells: they flicker, and docs fly straight through them. Tap one to make it vanish.",
+    setup: ({ plant, muse }) => { plant("brace", 1, 1); plant("brace", 3, 1); muse("scraper", 1, 7, { speedMul: 1.5, phantom: true }); muse("dots", 3, 7.5, { speedMul: 1.5, phantom: true }); },
+    at: [{ t: 5, fn: ({ sim }) => { const m = sim.muses.find((q) => q.phantom); if (m) dispel(sim, m); } }],
+  },
+  lichen: {
+    title: "Lantern Lichen", card: "lichen", dur: 7, act3: true, sync: 0.5,
+    text: "Lantern Lichen lights up its own row and the rows next to it. Any hallucination that walks into its light fades away.",
+    setup: ({ muse }) => { muse("scraper", 1, 7, { speedMul: 1.5, phantom: true }); muse("crawler", 2, 7.6, { speedMul: 2, phantom: true }); muse("dots", 3, 8.2, { speedMul: 1.5, phantom: true }); },
+    at: [{ t: 2.5, fn: ({ plant }) => plant("lichen", 2, 1) }],
+  },
 };
+// a demo taps a hallucination away
+function dispel(sim, m) { m.gone = true; sim.pops.push({ kind: "poof", x: m.x, y: m.y, life: 0.5, color: "255,229,138" }, { kind: "text", x: m.x, y: m.y - 50, text: "not real!", life: 1.2, color: "255,229,138" }); }

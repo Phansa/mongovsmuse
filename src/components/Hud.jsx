@@ -3,10 +3,10 @@ import PlantCard, { TeachArrow } from "./PlantCard.jsx";
 import { foeName } from "../game/quotes.js";
 
 export default function Hud({ snap, selected, onPick, highlight, onRootAccess, meters }) {
-  const foe = foeName(snap.act2);
+  const foe = foeName(snap.foe ?? snap.act2);
   const ra = snap.rootAccess; // -1 used, 0 ready, >0 seconds to charge
   // with lots of cards (8+), they go compact so the HUD stays at two rows on desktop
-  const many = Object.keys(PLANTS).filter((k) => !snap.plants || snap.plants.includes(k)).length + (snap.act2 ? 1 : 0) >= 8; // the Act II meters take a card's width
+  const many = Object.keys(PLANTS).filter((k) => !snap.plants || snap.plants.includes(k)).length + (snap.act2 || snap.act3 ? 1 : 0) >= 8; // the Act II meters take a card's width
   return (
     <div className={`hud${many ? " many" : ""}${snap.act2 ? " act2" : ""}`}>
       <div className={`dew${meters ? " teach" : ""}`} aria-label="Dew">
@@ -21,6 +21,13 @@ export default function Hud({ snap, selected, onPick, highlight, onRootAccess, m
             <span className="smog-power">plants at {100 - Math.round(snap.smog * 100)}% power</span>
             <span className="smog-bar"><span style={{ width: `${snap.smog * 100}%` }} /></span>
           </div>
+        </div>
+      )}
+      {snap.act3 && (
+        <div className="act3-meters" title={`Sync ${Math.round(snap.sync * 100)}%: how much of Magenta the Coalition can hear. The higher it is, the slower Magenta thinks.`}>
+          <span>Sync {Math.round(snap.sync * 100)}%</span>
+          <span className="sync-note">{snap.sync >= 0.5 ? "Magenta is seeing things" : snap.sync > 0 ? "Magenta thinks slower" : "Magenta is all yours"}</span>
+          <span className="sync-bar"><span style={{ width: `${snap.sync * 100}%` }} /></span>
         </div>
       )}
       <div className="cards">
@@ -51,7 +58,7 @@ export default function Hud({ snap, selected, onPick, highlight, onRootAccess, m
       </div>
       <div className="wave">
         <div className="wave-labels">
-          <span>{snap.endless ? `${snap.label || "Atlas Infinite"} · Wave ${snap.wave}` : snap.act2 ? "Tusker stampede" : "Muse incursion"}</span>
+          <span>{snap.endless ? `${snap.label || "Atlas Infinite"} · Wave ${snap.wave}` : snap.act3 ? "Bot invasion" : snap.act2 ? "Tusker stampede" : "Muse incursion"}</span>
           <span>{snap.endless ? `${snap.stats.musesDropped} ${foe} dropped` : `${snap.left} ${foe} left`}</span>
         </div>
         <div className="wave-bar">
@@ -62,7 +69,7 @@ export default function Hud({ snap, selected, onPick, highlight, onRootAccess, m
             <span className={`flag final${snap.finalAt !== null && snap.progress >= snap.finalAt ? " passed" : ""}`} style={{ left: `${(snap.finalAt ?? 1) * 100}%` }} title={snap.finalAt !== null ? "Final wave" : "Final push"}>⚑</span>
           </>}
         </div>
-        {snap.countdown > 0 && <div className="hint">{foe} arrive in {snap.countdown}s. {snap.label === "Magenta" ? "The gardener is planting." : "Plant Mongo Leafs first!"}</div>}
+        {snap.countdown > 0 && <div className="hint">{foe} arrive in {snap.countdown}s. {snap.label === "Magenta" || snap.act3 ? "The gardener is planting." : "Plant Mongo Leafs first!"}</div>}
       </div>
     </div>
   );

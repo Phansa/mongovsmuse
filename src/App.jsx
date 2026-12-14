@@ -1,7 +1,7 @@
 import VersionTag from "./components/VersionTag.jsx";
 import MagentaHistory from "./components/MagentaHistory.jsx";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { BOSS_ABILITIES, createState, musesLeft, update, cellAt, plant, recall, cooldownLeft, endlessWaveStart, ENDLESS_WAVE_LEN, startTutorial, endTutorial, startDemos, endDemos, rootAccess, rootAccessLeft } from "./game/engine.js";
+import { BOSS_ABILITIES, createState, musesLeft, update, cellAt, plant, recall, cooldownLeft, endlessWaveStart, ENDLESS_WAVE_LEN, startTutorial, endTutorial, startDemos, endDemos, rootAccess, rootAccessLeft, syncLevel, answerSuggestion, pingLane, dispelAt } from "./game/engine.js";
 import { TUTORIAL, markTutorialSeen } from "./game/tutorial.js";
 import { DEMOS } from "./game/demos.js";
 import { clientToBoard } from "./game/geometry.js";
@@ -13,14 +13,15 @@ import Overlay from "./components/Overlay.jsx";
 import Cutscene from "./components/Cutscene.jsx";
 import Finale from "./components/Finale.jsx";
 import AllyPortrait from "./components/AllyPortrait.jsx";
-import { CAMPAIGN, campaignLevel, campaignProgress, savedProgress, devMode, setDevMode, unlockLevel, endlessLevel, endlessBest, saveEndlessBest, levelStars, saveStars, starsFor, magentaBest, saveMagentaBest, magentaRuns, saveMagentaRun, ACT2_START, ACT2_SOON } from "./game/levels.js";
+import { CAMPAIGN, campaignLevel, campaignProgress, savedProgress, devMode, setDevMode, unlockLevel, endlessLevel, endlessBest, saveEndlessBest, levelStars, saveStars, starsFor, magentaBest, saveMagentaBest, magentaRuns, saveMagentaRun, ACT2_START, ACT2_SOON, ACT3_START, ACT3_SOON } from "./game/levels.js";
 import MagentaPanel from "./components/MagentaPanel.jsx";
 import Grove, { AtlasBook } from "./components/Grove.jsx";
 import { groveSave, bankRun as bankRunCredits, keroIntro, giftLevelId, withPowerUps, CREDITS_PER_FOE, HARD_CREDITS } from "./game/grove.js";
 import { level1 } from "./game/level1.js";
 import { DEFAULT_ORDERS, gardenerTick } from "./game/gardener.js";
 import SideCharacter from "./components/SideCharacter.jsx";
-import { MUSE_LINES, TUSKER_LINES, ROOT_LINES, FOE_DEFEAT, banterFor, foeName, pick } from "./game/quotes.js";
+import { MUSE_LINES, TUSKER_LINES, COALITION_LINES, ROOT_LINES, FOE_DEFEAT, banterFor, foeName, pick } from "./game/quotes.js";
+import { cellAt as boardCell } from "./game/engine.js";
 import { getVolumes, setMusicVolume, setMusicHold, setSfxVolume, unlock, isMuted, setMuted, restartMusic, trackName, nextTrack, playVictory, playHome, playGrove, setPlaylist, playBoss, pickableTracks, playTrackNamed, isShuffle, setShuffle, isRepeat, setRepeat } from "./game/audio.js";
 import "./App.css";
 
@@ -30,7 +31,7 @@ const MAGENTA_TINT = (typeof location !== "undefined" && new URLSearchParams(loc
 function snapshot(st) {
   const lastT = st.schedule[st.schedule.length - 1].t;
   return {
-    dew: st.dew,
+    dew: Math.floor(st.dew), // Scrapers drain it a little at a time
     left: musesLeft(st),
     status: st.status,
     progress: st.endless ? Math.max(0, Math.min(1, (st.time - endlessWaveStart(st.wave)) / ENDLESS_WAVE_LEN)) : Math.min(1, st.time / lastT),
@@ -44,6 +45,9 @@ function snapshot(st) {
     boss: st.muses.find((m) => MUSES[m.type].boss)?.type || null, // a boss on the board gets its own song
     plants: st.plants, label: st.label,
     watts: st.watts, smog: st.smogNow ?? st.smog, act2: st.vents.length > 0 || st.smog > 0,
+    // Act III: Sync, the Coalition's suggestion on screen, and who the enemies are (bots)
+    act3: !!st.act3, sync: st.act3 ? syncLevel(st) : 0, foe: st.act3 ? 3 : st.vents.length > 0 || st.smog > 0,
+    suggestion: st.suggestion ? { ...st.suggestion, left: Math.max(0, st.suggestion.until - st.time), window: st.suggestCfg.window } : null,
     rootAccess: rootAccessLeft(st), timeStop: !!st.timeStop, hard: !!st.hard,
     tutorial: st.tutorial && st.tutorial.step !== "over" ? st.tutorial.step : null,
     bossCast: st.bossCast && st.time < st.bossCast.until ? { id: st.bossCast.id, warn: st.time < st.bossCast.castAt } : null,
@@ -89,7 +93,7 @@ export default function App() {
   const [muted, setMutedState] = useState(isMuted());
   const [speed, setSpeed] = useState(1);
   // Fast forward: 1x/2x everywhere; Magenta mode alone also offers 3x, 4x and 5x.
-  const maxSpeed = mode === "magenta" ? 5 : 2;
+  const maxSpeed = mode === "magenta" || snap.act3 ? 5 : 2; // Act III is played with the Magenta gardener too
   const maxSpeedRef = useRef(2);
   maxSpeedRef.current = maxSpeed; // the key listener is set up once, so it reads this ref
   const cycleSpeed = () => setSpeed((v) => (v >= maxSpeedRef.current ? 1 : v + 1));
@@ -125,15 +129,17 @@ export default function App() {
   }, []);
   // Act II swaps the Muse for a Tusker beside the board, with its own lines
   const act2Now = () => { const st = stateRef.current; return !!st && (st.vents.length > 0 || st.smog > 0); };
-  const foeLines = () => (act2Now() ? TUSKER_LINES : MUSE_LINES);
+  // which act's foe sits beside the board: true for Act II, 3 for Act III (a Coalition Muse), else false
+  const foeAct = () => (stateRef.current?.act3 ? 3 : act2Now());
+  const foeLines = () => (foeAct() === 3 ? COALITION_LINES : act2Now() ? TUSKER_LINES : MUSE_LINES);
   const onEvents = useCallback((events) => {
-    const act2 = act2Now();
+    const act2 = foeAct();
     for (const e of events) {
       const b = banterFor(e, act2);
       if (b && (!b.chance || Math.random() < b.chance)) say(b.who, b.lines, b);
     }
     if (events.includes("bossWarn")) { const bc = stateRef.current.bossCast; if (bc) say("muse", [BOSS_ABILITIES[bc.id].line], { hold: 4 }); }
-    if (events.includes("won")) say("muse", FOE_DEFEAT[act2 ? "tusker" : "muse"], { hold: 6 });
+    if (events.includes("won")) say("muse", FOE_DEFEAT[act2 === 3 ? "coalition" : act2 ? "tusker" : "muse"], { hold: 6 });
   }, [say]); // eslint-disable-line react-hooks/exhaustive-deps
   // during the surge (and the final push) the Muse keeps rotating through taunts
   useEffect(() => {
@@ -164,9 +170,17 @@ export default function App() {
   const triggerRootAccess = () => {
     if (introRef.current || paused) return;
     unlock();
-    if (rootAccess(stateRef.current)) { say("mongo", ROOT_LINES[act2Now() ? "tusker" : "muse"], { hold: 4 }); onTick(); }
+    if (rootAccess(stateRef.current)) { say("mongo", ROOT_LINES[stateRef.current.act3 ? "bot" : act2Now() ? "tusker" : "muse"], { hold: 4 }); onTick(); }
   };
   rootKey.current = triggerRootAccess;
+  // Act III: a tap on the board dispels a hallucination, or sends the gardener's next shooter to that lane
+  const boardTap = (p) => {
+    const st = stateRef.current;
+    if (st.demo || st.status !== "playing") return;
+    if (dispelAt(st, p.x, p.y)) { addLog("You: That one isn't real!"); onTick(); return; }
+    const cell = boardCell(p.x, p.y);
+    if (cell && pingLane(st, cell.r)) { addLog(`You: Help row ${cell.r + 1}!`); onTick(); }
+  };
   const onPick = (e, key) => {
     if (e.button === 2) return;
     if (stateRef.current.gardener) { e.preventDefault(); return; } // Magenta: the gardener plants
@@ -253,7 +267,8 @@ export default function App() {
     setPlaylist(lvl?.act2 ? "act2" : "main"); // Act II has its own steampunk tracks
     setMusicHold(false);
     // Grove power-ups (owned and switched on) apply when a level starts; never in Magenta mode
-    stateRef.current = createState(powerUps ? withPowerUps(lvl ?? level1()) : lvl);
+    // (Act III is played by the Magenta gardener, so like Magenta mode it takes no power-ups)
+    stateRef.current = createState(powerUps && !lvl?.magenta ? withPowerUps(lvl ?? level1()) : lvl ?? level1());
     setSelected(null);
     setPaused(false);
     restartMusic();
@@ -302,11 +317,26 @@ export default function App() {
   const [mgLog, setMgLog] = useState([]);
   const addLog = useCallback((l) => setMgLog((x) => [...x.slice(-20), l]), []);
   const lastNote = useRef(null);
+  const forgedUndo = useRef(null); // the orders from before the last forged one, to put back
+  const [forgedAt, setForgedAt] = useState(0);
+  const undoForged = () => {
+    if (!forgedUndo.current) return;
+    setOrders(forgedUndo.current); forgedUndo.current = null; setForgedAt(0);
+    addLog("You: Undo that forged order!");
+  };
   const gardenerStep = useCallback((dt) => {
     const st = stateRef.current;
     if (!st.gardener) return;
     const note = gardenerTick(st, ordersRef.current, dt);
     if (note && note !== lastNote.current) { lastNote.current = note; addLog(`Gardener: ${note}.`); }
+    // Act III: a Prompt Injector got a forged order through: it changes the standing orders
+    while (st.forged?.length) {
+      const f = st.forged.shift();
+      forgedUndo.current = ordersRef.current;
+      setOrders({ ...ordersRef.current, ...f.orders });
+      addLog(`⚠ Forged order: "${f.text}"`);
+      setForgedAt(Date.now());
+    }
   }, [addLog]);
   const startMagenta = () => {
     unlock(); setMode("magenta"); setBestBefore(magentaBest());
@@ -321,9 +351,10 @@ export default function App() {
     return [idx[0], idx[idx.length - 1]];
   };
   const act2Open = () => campaignProgress() > ACT2_START;
-  const openMap = (act = mode === "campaign" && CAMPAIGN[levelIdx]?.act === 2 ? 2 : 1) => {
+  const act3Open = () => campaignProgress() > ACT3_START;
+  const openMap = (act = mode === "campaign" ? CAMPAIGN[levelIdx]?.act || 1 : 1) => {
     unlock();
-    if (act === 2 && !act2Open()) return;
+    if ((act === 2 && !act2Open()) || (act === 3 && !act3Open())) return;
     const p = campaignProgress();
     setProgress(p);
     setMapAct(act);
@@ -337,6 +368,12 @@ export default function App() {
     setMode("campaign");
     setLevelIdx(i);
     loadLevel(campaignLevel(i));
+    // Act III: the Magenta gardener plays; fresh standing orders each level
+    if (CAMPAIGN[i].magenta) {
+      stateRef.current.gardener = true;
+      setOrders(DEFAULT_ORDERS); forgedUndo.current = null; setForgedAt(0);
+      setMgLog(["Magenta: Ready! I'll plant and collect the dew. Give me orders, or tap a lane to send help there."]);
+    }
     // Day One always starts with the walkthrough (there's a Skip button)
     if (CAMPAIGN[i].tutorial) startTutorial(stateRef.current);
     // new plants and Muses get a quick hands-off demo first (not again on a retry)
@@ -347,7 +384,7 @@ export default function App() {
     if (skipIntro) go();
     else playScene(CAMPAIGN[i].intro, go);
   };
-  const begin = () => [() => openMap(1), () => openMap(2), startClassic, startEndless, startMagenta][choice]();
+  const begin = () => [() => openMap(1), () => openMap(2), startClassic, startEndless, startMagenta, () => openMap(3)][choice]();
   const restart = () => (mode === "campaign" ? startLevel(levelIdx, { skipIntro: true }) : mode === "endless" ? startEndless() : mode === "magenta" ? startMagenta() : toTitle());
   const stars = snap.status === "won" ? starsFor(snap.stats) : null;
 
@@ -413,8 +450,8 @@ export default function App() {
       if (k === " " || k === "Enter") { e.preventDefault(); begin(); }
       else if (k.startsWith("Arrow")) {
         e.preventDefault();
-        // home screen grid: [Act I, Act II] / [Quick Battle] / [Atlas Infinite, Magenta]
-        const ROWS_ = [[0, 1], [2], [3, 4]];
+        // home screen grid: [Act I, Act II] / [Act III] / [Quick Battle] / [Atlas Infinite, Magenta]
+        const ROWS_ = [[0, 1], [5], [2], [3, 4]];
         setChoice((c) => {
           let r = ROWS_.findIndex((row) => row.includes(c)), col = ROWS_[r].indexOf(c);
           if (k === "ArrowLeft") col = Math.max(0, col - 1);
@@ -422,7 +459,7 @@ export default function App() {
           if (k === "ArrowUp") r = Math.max(0, r - 1);
           if (k === "ArrowDown") r = Math.min(ROWS_.length - 1, r + 1);
           const next = ROWS_[r][Math.min(col, ROWS_[r].length - 1)];
-          return next === 1 && !act2Open() ? c : next;
+          return (next === 1 && !act2Open()) || (next === 5 && !act3Open()) ? c : next;
         });
       }
       return true;
@@ -451,6 +488,7 @@ export default function App() {
       else if (e.key === "f" || e.key === "F") cycleSpeed();
       else if (e.key === "m" || e.key === "M") { setMuted(!isMuted()); setMutedState(isMuted()); }
       else if (screenKeys.current(e)) return;
+      else if (stateRef.current.suggestion && /^[yx]$/i.test(e.key)) { answerSuggestion(stateRef.current, e.key.toLowerCase() === "y"); } // Y accepts, X rejects
       else if (/^[1-9]$/.test(e.key)) {
         // same order as the cards on screen
         if (stateRef.current.gardener) return;
@@ -478,7 +516,7 @@ export default function App() {
     <main className={touch ? "touch" : ""}>
       <header>
         <h1><span className="mongo">MONGO</span> vs <span className="muse">MUSE</span></h1>
-        <p>Drag a Mongo plant onto a tile (or tap a card, then a tile), and tap the glowing dew drops. Don&apos;t let the {foeName(snap.act2)} reach the Grove!</p>
+        <p>Drag a Mongo plant onto a tile (or tap a card, then a tile), and tap the glowing dew drops. Don&apos;t let the {foeName(snap.foe)} reach the Grove!</p>
       </header>
       {/* Act II levels lose their colour as the smog thickens: the gray matches the live smog %
           (so a Smog Belcher drains it further), and level 10 plays out in black and white */}
@@ -486,7 +524,9 @@ export default function App() {
       <SideCharacter who="mongo" quote="MongoDB is web scale" line={lines.mongo} />
       <div className="game">
         <Hud snap={snap} selected={selected} onPick={onPick} onRootAccess={triggerRootAccess} meters={!intro && !!snap.demo && !!DEMOS[snap.demo.id].meters} highlight={intro ? null : snap.demo ? DEMOS[snap.demo.id].card : snap.tutorial ? TUTORIAL[snap.tutorial].card : null} />
-        {mode === "magenta" && <MagentaPanel orders={orders} setOrders={setOrders} log={mgLog} addLog={addLog} history={<MagentaHistory runs={magentaRuns()} best={magentaBest()} />} />}
+        {mode === "magenta" && <MagentaPanel orders={orders} setOrders={setOrders} log={mgLog} addLog={addLog} plants={snap.plants} history={<MagentaHistory runs={magentaRuns()} best={magentaBest()} />} />}
+        {mode === "campaign" && snap.act3 && !intro && <MagentaPanel orders={orders} setOrders={setOrders} log={mgLog} addLog={addLog} plants={snap.plants} act3
+          onUndoForged={forgedAt ? undoForged : null} />}
         <div className={`board-wrap${snap.phase === "surge" && snap.status === "playing" ? " surging" : ""}`}>
           <GameCanvas
             stateRef={stateRef}
@@ -499,8 +539,22 @@ export default function App() {
             onTick={onTick}
             onEvents={onEvents}
             beforeStep={gardenerStep}
-            handsOff={mode === "magenta"}
+            handsOff={mode === "magenta" || snap.act3}
+            onBoardTap={snap.act3 ? boardTap : null}
           />
+          {!intro && snap.status === "playing" && snap.suggestion && !snap.demo && (
+            // Act III: the Coalition's suggestion, with a timer (Magenta accepts if nobody answers)
+            <div className={`suggestion${snap.suggestion.left < 2.5 ? " hurry" : ""}`} key={snap.suggestion.id} role="dialog" aria-label="Suggestion from the Coalition">
+              <div className="sg-head">◉ Suggestion from the Coalition</div>
+              <div className="sg-text">{snap.suggestion.text}</div>
+              <div className="sg-buttons">
+                <button className="sg-yes" onClick={() => { answerSuggestion(stateRef.current, true); onTick(); }}>✓ Accept</button>
+                <button className="sg-no" onClick={() => { answerSuggestion(stateRef.current, false); onTick(); }}>✕ Reject</button>
+              </div>
+              <div className="sg-timer"><span style={{ width: `${(snap.suggestion.left / snap.suggestion.window) * 100}%` }} /></div>
+              <div className="sg-note">Magenta accepts in {Math.ceil(snap.suggestion.left)}s if you don&apos;t answer{touch ? "" : " · Y accepts, X rejects"}</div>
+            </div>
+          )}
           {snap.status === "playing" && snap.event && (
             <div className={`banner ${snap.event === "herd" ? "surge" : "golden"}`}>
               {snap.event === "herd" ? "⚠ A MASSIVE HERD IS COMING!" : snap.event === "golden" ? "✨ The Architect is powering up…" : "✨ ENTERPRISE SCALE!"}
@@ -513,7 +567,7 @@ export default function App() {
           )}
           {snap.status === "playing" && !snap.timeStop && !snap.event && !snap.bossCast && (snap.phase === "warning" || snap.phase === "surge") && (
             <div className={`banner ${snap.phase}`}>
-              {snap.phase === "warning" ? (snap.final ? `Final wave! The biggest push yet arrives in ${snap.surgeIn}…` : `Checkpoint! A huge wave of ${foeName(snap.act2)} arrives in ${snap.surgeIn}…`) : snap.final ? "FINAL WAVE!" : snap.act2 ? "TUSKER STAMPEDE!" : "MUSE SURGE!"}
+              {snap.phase === "warning" ? (snap.final ? `Final wave! The biggest push yet arrives in ${snap.surgeIn}…` : `Checkpoint! A huge wave of ${foeName(snap.foe)} arrives in ${snap.surgeIn}…`) : snap.final ? "FINAL WAVE!" : snap.act3 ? "BOT SWARM!" : snap.act2 ? "TUSKER STAMPEDE!" : "MUSE SURGE!"}
             </div>
           )}
           {intro === "begin" && (
@@ -529,8 +583,8 @@ export default function App() {
                   </button>
                 </div>
                 <div className="mode-row act3-row">
-                  <button className="act3 soon" disabled aria-label="Campaign Act III, coming soon">
-                    🌐 Campaign Act III<small>Coming soon · everything is always connected</small>
+                  <button className={`act3${choice === 5 ? " on" : ""}`} disabled={!act3Open()} onClick={() => openMap(3)} onPointerEnter={() => act3Open() && setChoice(5)}>
+                    🌐 Campaign Act III<small>{act3Open() ? "Always Connected · new! · everything is always connected" : "🔒 Beat Act II to unlock · everything is always connected"}</small>
                   </button>
                 </div>
                 <div className="mode-row">
@@ -556,7 +610,7 @@ export default function App() {
           )}
           {intro === "map" && (
             <div className="intro map">
-              <div className="map-title">{mapAct === 2 ? "🏭 Act II: The Smog of Monolith" : "📜 Act I: The Grove of Mongo"}</div>
+              <div className={`map-title${mapAct === 3 ? " act3" : ""}`}>{mapAct === 3 ? "🌐 Act III: Always Connected" : mapAct === 2 ? "🏭 Act II: The Smog of Monolith" : "📜 Act I: The Grove of Mongo"}</div>
               {dev && <div className="dev-note">🛠 Developer mode: every level is open, and wins here don't change your saved progress</div>}
               <div className="levels">
                 {CAMPAIGN.map((l, i) => {
@@ -573,7 +627,7 @@ export default function App() {
                     </button>
                   );
                 })}
-                {mapAct === 2 && ACT2_SOON.map((title, k) => (
+                {(mapAct === 2 ? ACT2_SOON : mapAct === 3 ? ACT3_SOON : []).map((title, k) => (
                   <button key={title} disabled className="level locked soon">
                     <span className="lvl-num">🔒</span>
                     <span className="lvl-title">{CAMPAIGN.length + 1 + k}. {title}</span>
@@ -612,25 +666,25 @@ export default function App() {
           {intro === "scene" && scene && <Cutscene key={scene.id} id={scene.id} onDone={endScene} />}
           {intro === "finale" && <Finale onDone={toTitle} />}
           {!intro && (mode === "campaign" ? (
-            <Overlay foe={foeName(snap.act2)} status={snap.status} paused={paused} onResume={() => setPaused(false)} stats={snap.stats} time={snap.time} stars={stars} grove={{ earned: snap.stats.musesDropped * CREDITS_PER_FOE * (snap.hard ? HARD_CREDITS : 1), hard: snap.hard, gift: giftNew, onOpen: openGrove }}
+            <Overlay foe={foeName(snap.foe)} status={snap.status} paused={paused} onResume={() => setPaused(false)} stats={snap.stats} time={snap.time} stars={stars} grove={{ earned: snap.stats.musesDropped * CREDITS_PER_FOE * (snap.hard ? HARD_CREDITS : 1), hard: snap.hard, gift: giftNew, onOpen: openGrove }}
               title={snap.status === "won" ? (CAMPAIGN[levelIdx].finale ? "The Grove is web scale!" : CAMPAIGN[levelIdx].winTitle || `${CAMPAIGN[levelIdx].title}: cleared!`) : null}
               actions={snap.status === "won"
                 ? (CAMPAIGN[levelIdx].finale ? [] : levelIdx + 1 < CAMPAIGN.length ? [{ label: "Next level ▶", onClick: () => startLevel(levelIdx + 1) }] : [{ label: "🏠 Home", onClick: toTitle }])
                 : [{ label: "Try again", onClick: () => startLevel(levelIdx, { skipIntro: true }) }, { label: "🗺 Level map", onClick: () => openMap() }]} />
           ) : mode === "magenta" ? (
-            <Overlay foe={foeName(snap.act2)} status={snap.status} paused={paused} onResume={() => setPaused(false)} stats={snap.stats} time={snap.time}
+            <Overlay foe={foeName(snap.foe)} status={snap.status} paused={paused} onResume={() => setPaused(false)} stats={snap.stats} time={snap.time}
               title={snap.status === "lost" ? `Magenta: wave ${snap.wave}` : null}
               subtitle={snap.status === "lost" ? (snap.wave > bestBefore ? (bestBefore ? `🏆 New high score! (was wave ${bestBefore})` : "🏆 First high score set!") : `High score: wave ${Math.max(bestBefore, snap.wave)}`) : null}
               actions={[{ label: "Try again", onClick: startMagenta }, { label: "🏠 Home", onClick: toTitle }]}>
               <MagentaHistory runs={magentaRuns()} best={magentaBest()} latest />
             </Overlay>
           ) : mode === "endless" ? (
-            <Overlay foe={foeName(snap.act2)} status={snap.status} paused={paused} onResume={() => setPaused(false)} stats={snap.stats} time={snap.time} grove={{ earned: snap.stats.musesDropped * CREDITS_PER_FOE * (snap.hard ? HARD_CREDITS : 1), hard: snap.hard, gift: giftNew, onOpen: openGrove }}
+            <Overlay foe={foeName(snap.foe)} status={snap.status} paused={paused} onResume={() => setPaused(false)} stats={snap.stats} time={snap.time} grove={{ earned: snap.stats.musesDropped * CREDITS_PER_FOE * (snap.hard ? HARD_CREDITS : 1), hard: snap.hard, gift: giftNew, onOpen: openGrove }}
               title={snap.status === "lost" ? `Atlas Infinite: wave ${snap.wave}` : null}
               subtitle={snap.status === "lost" ? (snap.wave > bestBefore ? "🏆 New best!" : `Best: wave ${Math.max(bestBefore, snap.wave)}`) : null}
               actions={[{ label: "Try again", onClick: startEndless }, { label: "🏠 Home", onClick: toTitle }]} />
           ) : (
-            <Overlay foe={foeName(snap.act2)} status={snap.status} paused={paused} onRestart={restart} onResume={() => setPaused(false)} stats={snap.stats} time={snap.time} stars={stars} grove={{ earned: snap.stats.musesDropped * CREDITS_PER_FOE * (snap.hard ? HARD_CREDITS : 1), hard: snap.hard, gift: giftNew, onOpen: openGrove }} />
+            <Overlay foe={foeName(snap.foe)} status={snap.status} paused={paused} onRestart={restart} onResume={() => setPaused(false)} stats={snap.stats} time={snap.time} stars={stars} grove={{ earned: snap.stats.musesDropped * CREDITS_PER_FOE * (snap.hard ? HARD_CREDITS : 1), hard: snap.hard, gift: giftNew, onOpen: openGrove }} />
           ))}
         </div>
         <div className="controls">
@@ -684,11 +738,14 @@ export default function App() {
         // the last Act II level: the Oracle herself looms beside the board
         const oracle = !intro && mode === "campaign" && CAMPAIGN[levelIdx]?.id === "oracle";
         if (oracle) return <SideCharacter who="oracle" quote="I have foreseen all of this." line={lines.muse} />;
+        // Act III: a smiling Coalition Muse (on the home screen too, while Act III is highlighted)
+        const coalition = intro === "begin" ? choice === 5 : intro === "map" ? mapAct === 3 : snap.act3;
+        if (coalition) return <SideCharacter who="muse" quote="The Coalition is here to help." line={lines.muse} />;
         return <SideCharacter who={tusk ? "tusker" : "muse"} quote={tusk ? "Monolith never forgets." : "Muse is enterprise scale"} line={lines.muse} />;
       })()}
       </div>
       {intro === "grove" && <Grove onClose={closeGrove} fresh={giftNew} />}
-      {mode === "magenta" && !snap.timeStop && <div className={`magenta-tint tint-${MAGENTA_TINT}`} aria-hidden="true" />}
+      {(mode === "magenta" || (mode === "campaign" && snap.act3 && !intro)) && !snap.timeStop && <div className={`magenta-tint tint-${MAGENTA_TINT}`} aria-hidden="true" />}
       <VersionTag />
       <canvas ref={ghostRef} className="ghost" width={80} height={88} />
       <footer>{!touch && <span className="keys">Keys: 1 to 8 pick plants, arrows pick a mode or level, Esc cancels, Space starts and pauses, M mutes, N skips the song, F toggles 2x speed (up to 5x in Magenta). Right-click or Recall removes a plant for half its dew back. · </span>}<a href="?editor" style={{ color: "#8fffe6" }}>🎛 Song editor</a> · <a href="?stings" style={{ color: "#8fffe6" }}>🔊 Cutscene sounds</a> · <a href="https://github.com/Phansa/mongovsmuse/issues/new" target="_blank" rel="noreferrer" style={{ color: "#8fffe6" }}>🐞 Report a bug</a></footer>

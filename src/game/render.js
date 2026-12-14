@@ -2,9 +2,9 @@
 import {
   ROWS, COLS, BOARD_X, BOARD_Y, CELL_W, CELL_H, BOARD_W, BOARD_H, CANVAS_W, CANVAS_H, PLANTS,
 } from "./config.js";
-import { cellAt, cellCenter, canPlant, smogLevel, CLEARING_TIME } from "./engine.js";
+import { cellAt, cellCenter, canPlant, smogLevel, syncLevel, CLEARING_TIME } from "./engine.js";
 import {
-  roundRect, drawLeafPlant, drawBraceSprout, drawTwinBrace, drawReplicaRoot, drawIndexIvy, drawShardShrub, drawDropBloom, drawTTLThistle, drawThermalMoss, drawArcOrchid, drawScrubberFern, drawStormOrchid, drawCoolantLily, drawMigrationVine, drawFirewallGourd, drawFanPalm, drawKanopyLeaf, drawGroveNode, drawAllyMuse, drawMuse, drawDrop, drawDoc, drawRollback,
+  roundRect, drawLeafPlant, drawBraceSprout, drawTwinBrace, drawReplicaRoot, drawIndexIvy, drawShardShrub, drawDropBloom, drawTTLThistle, drawThermalMoss, drawArcOrchid, drawScrubberFern, drawStormOrchid, drawCoolantLily, drawMigrationVine, drawFirewallGourd, drawFanPalm, drawKanopyLeaf, drawGroveNode, drawAllyMuse, drawCaptchaCactus, drawNeonNettle, drawChecksumClover, drawLanternLichen, drawMuse, drawDrop, drawDoc, drawRollback,
 } from "./sprites.js";
 import { SHOT_COLORS, ROOT_ACCESS_DUR, HARD } from "./engine.js";
 
@@ -17,6 +17,7 @@ export function drawPlant(ctx, type, x, y, s, t, opts = {}) {
     leaf: drawLeafPlant, brace: drawBraceSprout, twin: drawTwinBrace, root: drawReplicaRoot,
     ivy: drawIndexIvy, shard: drawShardShrub, drop: drawDropBloom, ttl: drawTTLThistle,
     moss: drawThermalMoss, orchid: drawArcOrchid, fern: drawScrubberFern, storm: drawStormOrchid, lily: drawCoolantLily, vine: drawMigrationVine, gourd: drawFirewallGourd, palm: drawFanPalm, kanopy: drawKanopyLeaf, node: drawGroveNode,
+    captcha: drawCaptchaCactus, nettle: drawNeonNettle, clover: drawChecksumClover, lichen: drawLanternLichen,
   }[type];
   draw(ctx, x, y, s, t, !!opts.hit, !!opts.firing, opts.plant);
 }
@@ -28,13 +29,23 @@ function drawBackground(ctx, st) {
     ctx.fillStyle = `rgba(255,255,255,${0.3 + 0.3 * Math.sin(st.time + s.x)})`;
     ctx.fillRect(s.x, s.y, s.s, s.s);
   }
-  // moonlit moss tiles
+  if (st.act3) drawNeonNight(ctx, st);
+  // moonlit moss tiles (Act III: circuit-board tiles under neon rain)
   for (let r = 0; r < ROWS; r++) {
     const y = BOARD_Y + r * CELL_H;
-    ctx.fillStyle = r % 2 ? "#14302a" : "#183a31";
+    ctx.fillStyle = st.act3 ? (r % 2 ? "#10202a" : "#132833") : r % 2 ? "#14302a" : "#183a31";
     ctx.fillRect(BOARD_X, y, BOARD_W, CELL_H);
-    ctx.strokeStyle = "rgba(120,100,255,.22)";
+    ctx.strokeStyle = st.act3 ? "rgba(255,79,216,.28)" : "rgba(120,100,255,.22)";
     ctx.lineWidth = 1;
+    if (st.act3) {
+      // circuit traces across the tiles
+      ctx.save(); ctx.strokeStyle = "rgba(0,237,100,.16)"; ctx.lineWidth = 1.5;
+      for (let c = 0; c < COLS; c++) {
+        const x0 = BOARD_X + c * CELL_W, k = (r * 7 + c * 3) % 5;
+        ctx.beginPath(); ctx.moveTo(x0 + 10, y + 20 + k * 10); ctx.lineTo(x0 + 40, y + 20 + k * 10); ctx.lineTo(x0 + 50, y + 30 + k * 10); ctx.lineTo(x0 + 80, y + 30 + k * 10); ctx.stroke();
+      }
+      ctx.restore();
+    }
     for (let c = 0; c < COLS; c++) {
       roundRect(ctx, BOARD_X + c * CELL_W + 4, y + 4, CELL_W - 8, CELL_H - 8, 10);
       ctx.stroke();
@@ -77,6 +88,49 @@ function drawBackground(ctx, st) {
   ctx.shadowColor = "#00ed64"; ctx.shadowBlur = 6;
   ctx.fillText(`THE GROVE · ${where}`, 14, BOARD_Y + BOARD_H + 21);
   ctx.shadowBlur = 0;
+}
+
+// Act III: a neon city at night behind the board, with rain.
+const rain = Array.from({ length: 90 }, (_, i) => ({ x: (i * 137) % CANVAS_W, y: (i * 61) % CANVAS_H, sp: 280 + (i % 5) * 40 }));
+const skyline = Array.from({ length: 22 }, (_, i) => ({ x: i * 46 - 10, w: 34 + (i * 13) % 20, h: 14 + (i * 29) % 24, col: i % 3 }));
+function drawNeonNight(ctx, st) {
+  const g = ctx.createLinearGradient(0, 0, 0, CANVAS_H);
+  g.addColorStop(0, "#0b0424"); g.addColorStop(1, "#1a0b33");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+  // a strip of skyline above the board, windows flickering magenta and cyan
+  for (const b of skyline) {
+    ctx.fillStyle = "#1b0f3a"; ctx.fillRect(b.x, BOARD_Y - b.h, b.w, b.h);
+    for (let wx = b.x + 4; wx < b.x + b.w - 4; wx += 7) if (Math.sin(wx * 3.1 + b.h + Math.floor(st.time * 0.5 + wx)) > 0.3) {
+      ctx.fillStyle = b.col ? "rgba(255,79,216,.6)" : "rgba(94,242,255,.55)"; ctx.fillRect(wx, BOARD_Y - b.h + 4, 3, 3);
+    }
+  }
+}
+function drawRain(ctx, st) {
+  ctx.save(); ctx.strokeStyle = "rgba(170,200,255,.16)"; ctx.lineWidth = 1;
+  for (const d of rain) {
+    const y = (d.y + st.time * d.sp) % (CANVAS_H + 20) - 20, x = (d.x - st.time * d.sp * 0.15 + CANVAS_W * 4) % CANVAS_W;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 3, y + 12); ctx.stroke();
+  }
+  ctx.restore();
+}
+// Act III: the hive's hold (Sync) shows as violet scanlines and glitches that get worse with it.
+function drawSync(ctx, st) {
+  const k = syncLevel(st);
+  if (k <= 0) return;
+  ctx.save();
+  ctx.fillStyle = `rgba(120,40,200,${0.12 * k})`; ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+  ctx.fillStyle = `rgba(199,125,255,${0.05 + 0.08 * k})`;
+  for (let y = BOARD_Y; y < BOARD_Y + BOARD_H; y += 4) ctx.fillRect(BOARD_X, y, BOARD_W, 1);
+  // now and then a glitch band slides across the board
+  const n = Math.floor(k * 4);
+  for (let i = 0; i < n; i++) {
+    const ph = Math.sin(st.time * (1.3 + i) + i * 7);
+    if (ph < 0.85) continue;
+    const y = BOARD_Y + ((Math.floor(st.time * 3 + i * 53) * 97) % BOARD_H);
+    ctx.fillStyle = i % 2 ? "rgba(255,79,216,.22)" : "rgba(94,242,255,.2)";
+    ctx.fillRect(BOARD_X, y, BOARD_W, 3 + (i % 3) * 3);
+  }
+  ctx.restore();
 }
 
 function drawVent(ctx, v, t, covered) {
@@ -414,6 +468,11 @@ function renderScene(ctx, st, ui) {
         ctx.fillText(frozen ? "❄" : "💼", p.x + 22, p.y - 22);
         ctx.restore();
       }
+      if (PLANTS[p.type].checksum) {
+        // Checksum Clover: a faint green square over the 3x3 it guards
+        ctx.save(); ctx.strokeStyle = `rgba(125,255,154,${0.22 + 0.08 * Math.sin(st.time * 2 + p.c)})`; ctx.setLineDash([6, 6]); ctx.lineWidth = 2;
+        roundRect(ctx, p.x - CELL_W * 1.5 + 6, p.y - CELL_H * 1.5 + 6, CELL_W * 3 - 12, CELL_H * 3 - 12, 16); ctx.stroke(); ctx.restore();
+      }
       if (p.lockedBy) {
         // locked in by a Lock Drone: an amber cage of chains over the plant
         ctx.save();
@@ -480,7 +539,17 @@ function renderScene(ctx, st, ui) {
       // hard mode: bigger enemies, scaled up from their feet
       if (m.big) { ctx.save(); ctx.translate(m.x, m.y + 30); ctx.scale(HARD.size, HARD.size); ctx.translate(-m.x, -m.y - 30); }
       if (m.ghost) { ctx.save(); ctx.globalAlpha = 0.45; drawMuse(ctx, m); ctx.restore(); }
-      else drawMuse(ctx, m);
+      else if (m.phantom) {
+        // a hallucination: looks real at a glance, but it flickers and slips sideways now and then
+        ctx.save(); ctx.globalAlpha = 0.6 + 0.3 * Math.sin(st.time * 9 + m.phase * 3);
+        const slip = Math.sin(st.time * 23 + m.phase) > 0.9 ? 6 : 0;
+        ctx.translate(slip, 0); drawMuse(ctx, m); ctx.restore();
+      } else drawMuse(ctx, m);
+      if (m.solving > 0 && !m.solved && m.attacking) {
+        // a bot working on a Captcha Cactus: a little puzzle over its head
+        ctx.save(); ctx.fillStyle = "rgba(20,20,40,.8)"; roundRect(ctx, m.x - 13, m.y - 62, 26, 18, 4); ctx.fill();
+        ctx.fillStyle = "#ffe75e"; ctx.font = "bold 12px Trebuchet MS"; ctx.textAlign = "center"; ctx.fillText("?" + "…".slice(0, 1), m.x, m.y - 49); ctx.restore();
+      }
       if (m.big) ctx.restore();
     }
 
@@ -491,6 +560,24 @@ function renderScene(ctx, st, ui) {
     if (rb.state === "rolling") drawRollback(ctx, rb.x, cellCenter(r, 0).y + 6, rb.spin, st.time, true);
   }
   drawSmog(ctx, st);
+  if (st.act3) {
+    // Lantern Lichen light over its row and the rows next to it
+    for (const p of st.grid.flat()) if (p && PLANTS[p.type].lantern) {
+      const y0 = BOARD_Y + Math.max(0, p.r - 1) * CELL_H, y1 = BOARD_Y + Math.min(ROWS, p.r + 2) * CELL_H;
+      const g = ctx.createLinearGradient(p.x, 0, CANVAS_W, 0);
+      g.addColorStop(0, `rgba(255,229,138,${0.16 + 0.04 * Math.sin(st.time * 2.4)})`); g.addColorStop(1, "rgba(255,229,138,0.03)");
+      ctx.fillStyle = g; ctx.fillRect(p.x - 20, y0, CANVAS_W - p.x + 20, y1 - y0);
+    }
+    // a lane the player pinged: arrows pointing the gardener at it
+    if (st.ping && st.ping.until > st.time) {
+      const y = BOARD_Y + st.ping.r * CELL_H, a = 0.35 + 0.25 * Math.sin(st.time * 8);
+      ctx.save(); ctx.strokeStyle = `rgba(255,79,216,${a + 0.3})`; ctx.lineWidth = 3; roundRect(ctx, BOARD_X + 2, y + 3, BOARD_W - 4, CELL_H - 6, 12); ctx.stroke();
+      ctx.fillStyle = `rgba(255,79,216,${a})`; ctx.font = "bold 15px Trebuchet MS"; ctx.textAlign = "left";
+      ctx.fillText("▶ help here", BOARD_X + 8, y + 18); ctx.restore();
+    }
+    drawRain(ctx, st);
+    drawSync(ctx, st);
+  }
   // level 10: Muses fighting on our side, drawn over the smog so they stand out
   for (let r = 0; r < ROWS; r++) for (const a of st.allies || []) if (a.lane === r) drawAllyMuse(ctx, a);
   const ev = st.goldenEvent;
@@ -534,6 +621,16 @@ function renderScene(ctx, st, ui) {
       for (let i = 0; i < 5; i++) {
         const yy = p.y - 28 + i * 14, x0 = p.x + k * p.len * 0.8 + (i % 2) * 20;
         ctx.beginPath(); ctx.moveTo(x0, yy); ctx.quadraticCurveTo(x0 + 40, yy - 6, x0 + 80, yy); ctx.stroke();
+      }
+      ctx.restore();
+      continue;
+    }
+    if (p.kind === "beam") {
+      // Neon Nettle's laser, right across its row
+      const k = p.life / 0.35;
+      ctx.save(); ctx.lineCap = "round";
+      for (const [w, col] of [[12, `rgba(94,242,255,${0.35 * k})`], [4, `rgba(230,255,255,${k})`]]) {
+        ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(CANVAS_W, p.y); ctx.stroke();
       }
       ctx.restore();
       continue;

@@ -3,7 +3,7 @@
 // so anything that can produce an orders object (buttons, typed text, or later an
 // agent) can steer it.
 import { ROWS, COLS, PLANTS, MUSES, BOARD_X, CELL_W } from "./config.js";
-import { plant, cooldownLeft } from "./engine.js";
+import { plant, cooldownLeft, targetable, syncLevel } from "./engine.js";
 
 export const DEFAULT_ORDERS = {
   economy: "balanced", // greedy | balanced | lean
@@ -26,9 +26,10 @@ function laneDefense(st) {
   for (const p of st.grid.flat()) {
     if (!p || p.hijacked > 0) continue;
     const def = PLANTS[p.type];
-    if (!def.lanes) continue;
-    const dps = (def.damage * (def.volley || 1)) / def.fireEvery;
-    for (const o of def.lanes) if (p.r + o >= 0 && p.r + o < ROWS) d[p.r + o] += dps;
+    if (!def.lanes && !def.beam) continue;
+    // a Neon Nettle's laser hits everything in its row, so it counts for a bit more
+    const dps = (def.damage * (def.volley || 1)) / def.fireEvery * (def.beam ? 1.6 : 1);
+    for (const o of def.lanes || [0]) if (p.r + o >= 0 && p.r + o < ROWS) d[p.r + o] += dps;
   }
   return d;
 }
@@ -50,7 +51,8 @@ export function gardenerTick(st, orders, dt) {
   for (const d of st.drops) d.collecting = true;
   st.gardenerThink = (st.gardenerThink || 0) - dt;
   if (st.gardenerThink > 0) return null;
-  st.gardenerThink = THINK_EVERY;
+  // Act III: the more of it the hive can hear (Sync), the slower the gardener thinks
+  st.gardenerThink = THINK_EVERY * (1 + syncLevel(st));
 
   const o = { ...DEFAULT_ORDERS, ...orders };
   const def = laneDefense(st), threat = laneThreat(st);
@@ -108,15 +110,39 @@ export function gardenerTick(st, orders, dt) {
     return need(b) - need(a);
   });
 
-  // 4) Walls
-  if (o.style !== "glass" && can(st, "root")) {
+  // the player tapped a lane (Act III): it goes to the front of the queue
+  if (st.ping && st.ping.until > st.time) { order.splice(order.indexOf(st.ping.r), 1); order.unshift(st.ping.r); }
+
+  // 3b) Act III helpers: Checksum Clovers near the front against forged orders, and a
+  // Lantern Lichen wherever hallucinations show up
+  if (can(st, "lichen")) {
+    const ph = Array(ROWS).fill(0);
+    for (const m of st.muses) if (m.phantom && !m.gone) ph[m.lane]++;
+    const lit = (r) => st.grid.some((row, rr) => Math.abs(rr - r) <= 1 && row.some((p) => p && PLANTS[p.type].lantern));
+    const want = [1, 2, 3].map((r) => [r, ph[r - 1] + ph[r] + ph[r + 1]]).filter(([r]) => !lit(r)).sort((a, b) => b[1] - a[1])[0];
+    if (want && want[1] > 0 && !lit(want[0] - 1) && !lit(want[0] + 1)) for (const c of [1, 0, 2, 3]) if (put("lichen", want[0], c)) return `Lantern Lichen on row ${want[0] + 1}`;
+  }
+  if (can(st, "clover") && leafs >= 3) {
+    const clovers = st.grid.flat().filter((p) => p?.type === "clover").length;
+    if (clovers < 2) for (const r of [1, 3]) {
+      if (st.grid.slice(r - 1, r + 2).some((row) => row.some((p) => p?.type === "clover"))) continue;
+      // just in front of the plants it guards, where an Injector reaches first
+      const front = Math.max(0, ...st.grid.slice(r - 1, r + 2).flatMap((row) => row.filter(Boolean).map((p) => p.c)));
+      for (const c of [front + 1, front, front - 1, front + 2]) if (c >= 1 && c <= 6 && put("clover", r, c)) return `Checksum Clover on row ${r + 1}`;
+    }
+  }
+
+  // 4) Walls (Replica Set Root, or Captcha Cactus in Act III)
+  const wall = ["root", "captcha"].find((w) => st.plants.includes(w));
+  const wallFav = o.favor === "root" || o.favor === "captcha";
+  if (o.style !== "glass" && wall && can(st, wall)) {
     for (const r of order) {
       const close = st.muses.some((m) => m.lane === r && colOf(m.x) <= 7);
-      const hasWall = st.grid[r].some((p) => p?.type === "root");
+      const hasWall = st.grid[r].some((p) => p?.type === wall);
       if (hasWall || def[r] === 0) continue;
-      if (close || (o.style === "turtle" && def[r] >= 25 && leafs >= target / 2) || (o.favor === "root" && leafs >= target / 2)) {
+      if (close || (o.style === "turtle" && def[r] >= 25 && leafs >= target / 2) || (wallFav && leafs >= target / 2)) {
         const c = o.style === "turtle" ? 6 : 5;
-        if (put("root", r, c)) return `Wall on row ${r + 1}`;
+        if (put(wall, r, c) || put(wall, r, c - 1)) return `Wall on row ${r + 1}`;
       }
     }
   }
@@ -128,17 +154,24 @@ export function gardenerTick(st, orders, dt) {
   const needNeighbours = (rr) => [rr - 1, rr + 1].filter((x) => x >= 0 && x < ROWS && threat[x] > def[x]).length;
   let pickT = null;
   // a favourite plant comes first; while it can't be afforded yet, save up for it unless a lane needs help now
-  const fav = o.favor && o.favor !== "root" && st.plants.includes(o.favor) ? o.favor : null;
+  const fav = o.favor && !wallFav && !["clover", "lichen"].includes(o.favor) && st.plants.includes(o.favor) ? o.favor : null;
+  const busy = st.muses.filter((m) => m.lane === r && targetable(m)).length;
   if (fav && can(st, fav)) pickT = fav;
   else if (fav && threat[r] <= def[r] * 1.5 + 15) return null; // (also while it cools down, so the dew is there when it is ready)
   // under pressure, a ready favourite that is only short of dew is still worth waiting for, unless the lane has no defence at all
   else if (fav && cooldownLeft(st, fav) <= 0 && def[r] > 0) return null;
+  else if (can(st, "nettle") && (busy >= 2 || threat[r] > 25)) pickT = "nettle";
+  // a crowded lane is worth saving up for a Neon Nettle, unless it has no defence at all
+  else if (st.plants.includes("nettle") && cooldownLeft(st, "nettle") <= 0 && busy >= 2 && def[r] > 0 && st.dew < PLANTS.nettle.cost) return null;
   else if (can(st, "shard") && needNeighbours(r) >= 1 && o.style !== "turtle") pickT = "shard";
   else if (can(st, "ivy") && o.style === "turtle" && def[r] > 0 && !st.grid[r].some((p) => p?.type === "ivy")) pickT = "ivy";
   else if (can(st, "twin")) pickT = "twin";
   else if (can(st, "ivy") && !st.grid[r].some((p) => p?.type === "ivy") && threat[r] > 20) pickT = "ivy";
-  else if (can(st, "brace") && (st.dew < 200 || cooldownLeft(st, "twin") > 0)) pickT = "brace";
+  else if (can(st, "brace") && (st.dew < 200 || cooldownLeft(st, "twin") > 0 || !st.plants.includes("twin"))) pickT = "brace";
   if (!pickT) return null;
-  for (let c = firstCol; c < (o.style === "turtle" ? 6 : 8); c++) if (put(pickT, r, c)) return `${PLANTS[pickT].name} on row ${r + 1}`;
+  for (let c = firstCol; c < (o.style === "turtle" ? 6 : 8); c++) if (put(pickT, r, c)) {
+    if (st.ping?.r === r) st.ping = null; // done what the player asked
+    return `${PLANTS[pickT].name} on row ${r + 1}`;
+  }
   return null;
 }

@@ -67,8 +67,8 @@ export const DEMOS = {
   },
   orchid: {
     title: "Arc Orchid", card: "orchid", dur: 6,
-    text: "Arc Orchid is paid for with Watts, not dew. Its lightning jumps between up to 3 enemies, even across rows.",
-    setup: ({ plant, muse }) => { plant("orchid", 2, 1); muse("tusker", 2, 6, { speedMul: 2, hp: 100 }); muse("tusker", 1, 6.8, { speedMul: 2, hp: 100 }); muse("tusker", 3, 7.2, { speedMul: 2, hp: 100 }); },
+    text: "Arc Orchid is paid for with Watts, not dew, and smog can't touch it. It zaps the first enemy in its row with an arc of lightning.",
+    setup: ({ plant, muse }) => { plant("orchid", 2, 1); muse("tusker", 2, 6, { speedMul: 2, hp: 100 }); muse("calf", 2, 7.4, { speedMul: 2, hp: 70 }); },
   },
   tusker: {
     title: "New enemy: Tuskers", dur: 7,

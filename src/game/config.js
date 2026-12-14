@@ -54,8 +54,9 @@ export const PLANTS = {
     act2: true, smogProof: true, ventOnly: true, wattEvery: 4, watts: 10, cooldown: 5,
   },
   orchid: {
-    name: "Arc Orchid", cost: 0, wattCost: 60, hp: 300, blurb: "Chain lightning",
-    act2: true, smogProof: true, fireEvery: 2, damage: 34, chain: 3, chainRange: 150, cooldown: 8,
+    name: "Arc Orchid", cost: 0, wattCost: 60, hp: 300, blurb: "Arc ignores armour",
+    // one target per shot for now; chain lightning comes back later in Act II
+    act2: true, smogProof: true, fireEvery: 2, damage: 34, chain: 1, chainRange: 150, cooldown: 8,
   },
   fern: {
     name: "Scrubber Fern", cost: 75, hp: 300, blurb: "Clears smog nearby",

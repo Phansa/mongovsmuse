@@ -96,7 +96,7 @@ export const CUTSCENES = {
       set: { auditor: { x: 720, show: true } } },
     { who: "architect", text: "Licence Auditors. Slow, armoured, and they never, ever leave." },
     { who: "architect", text: "But all that waste heat comes out of Heat Vents. Mongo Labs grew something for exactly this." },
-    { who: "narrator", text: "New plants! Thermal Moss grows only on Heat Vents and turns waste heat into Watts ⚡. Arc Orchid spends Watts on chain lightning that ignores armour." },
+    { who: "narrator", text: "New plants! Thermal Moss grows only on Heat Vents and turns waste heat into Watts ⚡. Arc Orchid spends Watts on a lightning arc that ignores armour." },
     { who: "mongo", text: "Smog or not, we're still web scale. Let's clear the air!" },
   ],
 };

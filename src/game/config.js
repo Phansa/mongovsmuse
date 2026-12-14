@@ -59,7 +59,7 @@ export const PLANTS = {
     act2: true, smogProof: true, fireEvery: 2, damage: 34, chain: 1, chainRange: 150, cooldown: 8,
   },
   lily: {
-    name: "Coolant Lily", cost: 125, hp: 300, blurb: "Floats on the river, slows",
+    name: "Coolant Lily", cost: 125, hp: 300, blurb: "Floats on the stream, slows",
     act2: true, waterOnly: true, fireEvery: 1.6, damage: 18, lanes: [0], slow: 3, cooldown: 10,
   },
   storm: {

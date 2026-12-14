@@ -102,7 +102,7 @@ function drawVent(ctx, v, t, covered) {
   ctx.restore();
 }
 
-// The Dying River: murky, slow, grey-green water flowing down the board, with junk floating in it.
+// The Change Stream (now a data swamp): murky, slow, grey-green water flowing down the board, with junk floating in it.
 function drawWater(ctx, b, t) {
   const x = BOARD_X + b.c * CELL_W, y = BOARD_Y + b.r * CELL_H;
   ctx.save();

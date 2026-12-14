@@ -559,7 +559,10 @@ export default function App() {
         <div className="controls">
           <button className={`pause-btn${paused ? " paused" : ""}`} onClick={() => setPaused((p) => !p)} disabled={snap.status !== "playing" || intro !== null}
             aria-label={paused ? "Resume" : "Pause"} title={paused ? "Resume (Space)" : "Pause (Space)"}>
-            <span className="pause-icon">{paused ? "▶" : "❚❚"}</span>{paused ? "Resume" : "Pause"}
+            <svg className="pause-icon" viewBox="0 0 20 20" width="22" height="22" aria-hidden="true">
+              {paused ? <path d="M6 3.5 L16.5 10 L6 16.5 Z" fill="currentColor" />
+                : <><rect x="4.5" y="3" width="4" height="14" rx="1" fill="currentColor" /><rect x="11.5" y="3" width="4" height="14" rx="1" fill="currentColor" /></>}
+            </svg>{paused ? "Resume" : "Pause"}
           </button>
           <button onClick={() => setSpeed((v) => (v === 1 ? 2 : 1))} aria-pressed={speed === 2} className={speed === 2 ? "on" : ""} title="Fast forward (F)">
             {speed === 2 ? "⏩ 2x" : "1x"}
@@ -581,7 +584,11 @@ export default function App() {
           <button onClick={toggleShuffle} aria-pressed={shuffle} className={shuffle ? "on" : ""}>🔀 Shuffle {shuffle ? "on" : "off"}</button>
         </div>
       </div>
-      <SideCharacter who={snap.act2 ? "tusker" : "muse"} quote={snap.act2 ? "Monolith never forgets." : "Muse is enterprise scale"} line={lines.muse} />
+      {(() => {
+        // on the home screen the Tusker steps in while Act II is highlighted; on the map it follows the act shown
+        const tusk = intro === "begin" ? choice === 1 : intro === "map" ? mapAct === 2 : snap.act2;
+        return <SideCharacter who={tusk ? "tusker" : "muse"} quote={tusk ? "Monolith never forgets." : "Muse is enterprise scale"} line={lines.muse} />;
+      })()}
       </div>
       {mode === "magenta" && !snap.timeStop && <div className={`magenta-tint tint-${MAGENTA_TINT}`} aria-hidden="true" />}
       <a className="version" href="https://github.com/Phansa/mongovsmuse/commits/main" target="_blank" rel="noreferrer"

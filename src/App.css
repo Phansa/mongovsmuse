@@ -451,6 +451,6 @@ button.on { border-color: #8be05a; background: #24502f; }
 
 /* pause: a big two-bar icon you can't miss (a play triangle while paused) */
 .controls .pause-btn { display: inline-flex; align-items: center; gap: 8px; font-weight: bold; border: 2px solid #ffe75e; color: #ffe75e; padding-left: 10px; }
-.controls .pause-btn .pause-icon { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #ffe75e; color: #1a1040; font-size: 12px; letter-spacing: -2px; }
+.controls .pause-btn .pause-icon { display: block; color: #ffe75e; }
 .controls .pause-btn.paused { background: #ffe75e; color: #1a1040; animation: teach 0.9s ease-in-out infinite; }
-.controls .pause-btn.paused .pause-icon { background: #1a1040; color: #ffe75e; letter-spacing: 0; padding-left: 2px; }
+.controls .pause-btn.paused .pause-icon { color: #1a1040; }

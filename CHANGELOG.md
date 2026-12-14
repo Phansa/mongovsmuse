@@ -2,6 +2,11 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.4.1
+- Level 7's river is now "The Change Stream", turned into a data swamp by Monolith's runoff.
+- Pause button draws a real two-bar pause icon (and a play triangle while paused).
+- Home screen: the Tusker replaces the Muse beside the board while Act II is highlighted.
+
 ## 1.4.0
 - New plant: Coolant Lily (level 7), the only plant that grows on the river; slows Tuskers.
 - Act II only carries over Mongo Leaf, Brace Sprout and Replica Set Root from Act I (no bombs).

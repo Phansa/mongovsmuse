@@ -100,9 +100,10 @@ export const CUTSCENES = {
     { who: "mongo", text: "Smog or not, we're still web scale. Let's clear the air!" },
   ],
   river: [
-    { who: "narrator", text: "Downstream of Monolith, the river that once fed the Grove runs slow and grey. Nothing grows in it any more.",
+    { who: "narrator", text: "Downstream of Monolith runs the Change Stream, the river that once carried every new idea to the Grove. Now it crawls along, slow and grey.",
       smog: 0.5, set: { mongo: { x: 230, show: true }, architect: { x: 430, show: true, form: "gardener" } } },
-    { who: "mongo", text: "The water smells like a server room that hasn't been dusted since 1998." },
+    { who: "mongo", text: "The Change Stream! It used to tell us everything that changed upstream. Now it smells like a server room that hasn't been dusted since 1998." },
+    { who: "architect", text: "Monolith's runoff. Keep dumping data and never cleaning it, and any lake becomes a data swamp." },
     { who: "architect", text: "Smog's at 50% now. Every plant we've got is running at half power." },
     { who: "narrator", text: "Something wades out of the haze, coughing black soot from a smokestack on its back.",
       set: { tusker1: { x: 860, show: true, form: "belcher" } } },
@@ -110,7 +111,7 @@ export const CUTSCENES = {
     { who: "architect", text: "A Smog Belcher. Every one of those makes the air even thicker. Take them down first." },
     { who: "mongo", text: "But how do we fight with half our power?" },
     { who: "architect", text: "Mongo Labs has been growing something in the back greenhouse. A fern that scrubs the air clean." },
-    { who: "narrator", text: "New plants! Scrubber Fern clears the smog in the 3×3 around it for 60 seconds, then wilts. Coolant Lily floats on the river, the only thing that grows there, and slows Tuskers as they wade." },
+    { who: "narrator", text: "New plants! Scrubber Fern clears the smog in the 3×3 around it for 60 seconds, then wilts. Coolant Lily floats on the stream, the only thing that grows there, and slows Tuskers as they wade." },
     { who: "mongo", text: "Clean air, full power, web scale. Let's go!" },
   ],
 };

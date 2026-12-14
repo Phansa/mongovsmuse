@@ -96,7 +96,7 @@ export const CAMPAIGN = [
     }),
   },
   {
-    id: "river", act: 2, title: "The Dying River", blurb: "The river runs grey. Even the water has given up.",
+    id: "river", act: 2, title: "The Change Stream", blurb: "Monolith's runoff has turned the stream into a data swamp.",
     plants: ["leaf", "brace", "root", "moss", "orchid", "storm", "fern", "lily"], startDew: 500,
     intro: "river", unlocks: ["fern", "lily"], demos: ["river", "fern", "lily", "belcher"],
     smog: 0.5, vents: [{ r: 0, c: 3 }, { r: 2, c: 6 }, { r: 4, c: 3 }],

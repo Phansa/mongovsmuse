@@ -81,9 +81,9 @@ export const DEMOS = {
     setup: ({ muse }) => { muse("calf", 1, 8.4, { speedMul: 2.5 }); muse("tusker", 2, 8.4, { speedMul: 2.5 }); muse("bull", 3, 8.4, { speedMul: 2.5 }); },
   },
   river: {
-    title: "The Dying River", label: "The Dying River", dur: 7, smog: 0.5,
+    title: "The Change Stream", label: "The Change Stream", dur: 7, smog: 0.5,
     blocked: [0, 1, 2, 3, 4].map((r) => ({ r, c: 4, kind: "water" })),
-    text: "The river is too polluted to plant in. Tuskers have to wade through it, which slows them right down: a good spot to hit them.",
+    text: "The Change Stream has turned into a data swamp, too polluted to plant in. Tuskers have to wade through it, which slows them right down: a good spot to hit them.",
     setup: ({ plant, muse }) => { plant("brace", 1, 1); plant("brace", 3, 1); muse("tusker", 1, 6.5, { speedMul: 2.5, hp: 900 }); muse("calf", 3, 6.5, { speedMul: 2.5, hp: 900 }); },
   },
   fern: {
@@ -98,7 +98,7 @@ export const DEMOS = {
   lily: {
     title: "Coolant Lily", card: "lily", dur: 6.5, smog: 0.5,
     blocked: [0, 1, 2, 3, 4].map((r) => ({ r, c: 4, kind: "water" })),
-    text: "Coolant Lily is the only plant that grows on the river. Its icy coolant slows Tuskers right down while they wade.",
+    text: "Coolant Lily is the only plant that grows on the Change Stream. Its icy coolant slows Tuskers right down while they wade.",
     setup: ({ plant, muse }) => { plant("lily", 2, 4); muse("tusker", 2, 7.5, { speedMul: 2, hp: 900 }); muse("tusker", 1, 7.5, { speedMul: 2, hp: 900 }); },
   },
   belcher: {

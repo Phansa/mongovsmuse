@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { DEFAULT_TRACKS, saveTrack, resetTrack, blankTrack, isDefaultTrack } from "../game/tracks.js";
+import { DEFAULT_TRACKS, saveTrack, resetTrack, blankTrack, isDefaultTrack, staleEdits } from "../game/tracks.js";
 import { editorPlay, editorStop, editorUpdate, editorSetLoop, audition, playheadStep, trackList, PARTS, speak, auditionMotif, getVolumes, setMusicVolume, captureStart, captureStop, editorPlayOnce } from "../game/audio.js";
 import { MOTIFS, MOTIF_INSTRUMENTS } from "../game/motifs.js";
 import "./TrackEditor.css";
@@ -242,6 +242,15 @@ export default function TrackEditor() {
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   };
+  // a saved edit of a built-in song that we've since updated: offer to bring it back or drop it
+  const [stale, setStale] = useState(staleEdits);
+  const oldEdit = stale[track.name];
+  const restoreOldEdit = () => {
+    const t = { ...clone(oldEdit), name: track.name };
+    saveTrack(t); setStale(staleEdits()); setTrack(t); if (playing) editorPlay(t);
+    flash("Your saved version is back (and the game uses it again).");
+  };
+  const dropOldEdit = () => { resetTrack(track.name); setStale(staleEdits()); flash("Old saved version removed."); };
   const newTrack = () => {
     let n = 1;
     while (tracks.some((t) => t.name === `My Track ${n}`)) n++;
@@ -332,6 +341,13 @@ export default function TrackEditor() {
         <button onClick={downloadMp3} disabled={rendering !== null} title="Plays the song once through while recording it, then saves it as an MP3">
           {rendering !== null ? `⏺ Recording… ${rendering}s` : "⬇ Download MP3"}
         </button>
+        {oldEdit && (
+          <div className="stale-note" role="status">
+            We updated this song since you saved your own version of it, so the new version plays now (in the game too).
+            <button onClick={restoreOldEdit}>↩ Use my old saved version</button>
+            <button onClick={dropOldEdit}>✕ Forget it</button>
+          </div>
+        )}
         <button id="playbtn" className={`play${playing ? " on" : ""}`} onClick={playing ? stop : play}>{playing ? "■ Stop" : "▶ Play"}</button>
         <label className="vol" title="Overall playback volume (not saved in the song)">🔊 <input type="range" min="0" max="1" step="0.01" value={vol}
           onChange={(e) => { const v = +e.target.value; setVol(v); setMusicVolume(v); }} aria-label="Volume" /></label>

@@ -2,6 +2,9 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.22.1
+- Fixed: a song you had saved in the Song Studio before we updated it kept overriding the update (for example Ashen Gears still played the old leitmotif). Older saved edits are now set aside so the new version plays; the Song Studio shows a note with "Use my old saved version" or "Forget it".
+
 ## 1.22.0
 - Song Studio: ⬆ Upload song opens a song saved as JSON as a new track (checked first, with a clear message if the file isn't a song; it never overwrites an existing song). New ⬇ JSON file button saves the current song as a file.
 - The version tag now shows in the top right of the Song Studio and the cutscene sounds page too.

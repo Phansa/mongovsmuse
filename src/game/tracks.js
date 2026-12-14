@@ -203,18 +203,45 @@ export const DEFAULT_TRACKS = [
 const RETIRED = ["Bass & Breaks"];
 
 // Tracks saved from the editor in this browser override the defaults by name.
+// A fingerprint of a built-in song as shipped. A saved edit remembers the fingerprint it was
+// made from; when we later update that song, the old edit is "stale" and the new version plays.
+function fingerprint(t) {
+  const str = JSON.stringify(t);
+  let h = 5381;
+  for (let i = 0; i < str.length; i++) h = ((h * 33) ^ str.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+}
+const shipped = (name) => DEFAULT_TRACKS.find((d) => d.name === name);
+const readSaved = () => { try { return JSON.parse(localStorage.getItem("mvm-tracks") || "{}"); } catch { return {}; } };
+const strip = (t) => { const c = { ...t }; delete c._base; return c; };
+
+// Built-in songs whose saved edit is older than the shipped version (name -> the old edit).
+export function staleEdits() {
+  const saved = readSaved(), out = {};
+  for (const [name, t] of Object.entries(saved)) {
+    const d = shipped(name);
+    if (d && t._base !== fingerprint(d)) out[name] = strip(t);
+  }
+  return out;
+}
+
 export function loadTracks() {
-  let saved = {};
-  try { saved = JSON.parse(localStorage.getItem("mvm-tracks") || "{}"); } catch { saved = {}; }
-  const tracks = DEFAULT_TRACKS.map((t) => (saved[t.name] ? { ...t, ...saved[t.name] } : structuredClone(t)));
+  const saved = readSaved(), stale = staleEdits();
+  // an edit made before we updated a song is set aside, so the update is what you hear
+  const tracks = DEFAULT_TRACKS.map((t) => (saved[t.name] && !stale[t.name] ? { ...t, ...strip(saved[t.name]) } : structuredClone(t)));
   // brand-new songs made in the editor join the playlist in this browser
   for (const [name, t] of Object.entries(saved)) {
     if (RETIRED.includes(name)) continue;
-    if (!DEFAULT_TRACKS.some((d) => d.name === name)) tracks.push({ ...blankTrack(name), ...t });
+    if (!shipped(name)) tracks.push({ ...blankTrack(name), ...strip(t) });
   }
   return tracks;
 }
-
+export function saveTrack(track) {
+  const saved = readSaved();
+  const d = shipped(track.name);
+  saved[track.name] = d ? { ...strip(track), _base: fingerprint(d) } : strip(track);
+  localStorage.setItem("mvm-tracks", JSON.stringify(saved));
+}
 export const isDefaultTrack = (name) => DEFAULT_TRACKS.some((t) => t.name === name);
 
 // A simple starting point for a new song.
@@ -229,12 +256,7 @@ export function blankTrack(name = "New Track") {
     bass: Array.from({ length: 32 }, (_, i) => (i % 4 === 0 ? 0 : null)),
   };
 }
-export function saveTrack(track) {
-  let saved = {};
-  try { saved = JSON.parse(localStorage.getItem("mvm-tracks") || "{}"); } catch { saved = {}; }
-  saved[track.name] = track;
-  localStorage.setItem("mvm-tracks", JSON.stringify(saved));
-}
+
 export function resetTrack(name) {
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem("mvm-tracks") || "{}"); } catch { saved = {}; }

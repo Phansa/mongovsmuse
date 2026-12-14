@@ -1,9 +1,14 @@
 import { useEffect, useRef } from "react";
-import { drawLeafPlant, drawMuse } from "../game/sprites.js";
+import { drawLeafPlant, drawMuse, mouthOpen } from "../game/sprites.js";
 
 // A big animated character beside the board with a speech bubble.
 export default function SideCharacter({ who, quote, line }) {
   const ref = useRef(null);
+  // talk for about as long as the line takes to say
+  const talkUntil = useRef(0);
+  useEffect(() => {
+    if (line) talkUntil.current = performance.now() / 1000 + Math.min(3.2, 0.5 + line.length * 0.055);
+  }, [line]);
   useEffect(() => {
     let id;
     const muse = { type: "mega", x: 0, y: 0, hp: 1, maxHp: 1, flash: 0, phase: 0, attacking: true, slowed: 0 };
@@ -14,8 +19,10 @@ export default function SideCharacter({ who, quote, line }) {
         const t = now / 1000;
         ctx.clearRect(0, 0, c.width, c.height);
         ctx.save();
+        const talk = t < talkUntil.current ? mouthOpen(t) : 0;
         if (who === "mongo") {
-          drawLeafPlant(ctx, c.width / 2, c.height / 2, 2.6, t, false);
+          const bob = talk > 0 ? Math.abs(Math.sin(t * 6)) * 6 : 0;
+          drawLeafPlant(ctx, c.width / 2, c.height / 2 - bob, 2.6, t, false, talk);
         } else {
           // looming: slow breathing scale, occasional glitch jolt
           const loom = 2.3 + Math.sin(t * 1.5) * 0.08;
@@ -23,6 +30,7 @@ export default function SideCharacter({ who, quote, line }) {
           ctx.translate(c.width / 2 + jolt, c.height / 2 + 10);
           ctx.scale(loom, loom);
           muse.phase = t;
+          muse.talk = talk;
           drawMuse(ctx, muse);
         }
         ctx.restore();

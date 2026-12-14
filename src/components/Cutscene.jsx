@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { drawLeafPlant, drawMuse, drawArchitect } from "../game/sprites.js";
+import { drawLeafPlant, drawMuse, drawArchitect, mouthOpen } from "../game/sprites.js";
 import { CUTSCENES, NAMES } from "../game/cutscenes.js";
 
 const W = 960, H = 534, GROUND = 300;
@@ -49,8 +49,10 @@ export default function Cutscene({ id, onDone }) {
   const ref = useRef(null);
   const actors = useRef({});
   const beatRef = useRef(null);
+  const shownRef = useRef(0);
   const beat = beats[i];
   beatRef.current = beat;
+  shownRef.current = shown;
 
   // apply this beat's stage directions
   useEffect(() => {
@@ -68,7 +70,7 @@ export default function Cutscene({ id, onDone }) {
   // typewriter
   useEffect(() => {
     if (!beat || shown >= beat.text.length) return;
-    const id = setTimeout(() => setShown((n) => Math.min(beat.text.length, n + 2)), 18);
+    const id = setTimeout(() => setShown((n) => Math.min(beat.text.length, n + 1)), 26);
     return () => clearTimeout(id);
   }, [shown, beat]);
 
@@ -102,20 +104,23 @@ export default function Cutscene({ id, onDone }) {
           if (!a.show) continue;
           a.x += (a.tx - a.x) * 0.06;
           const talking = speaker === name || (name === "architect" && (speaker === "architect" || speaker === "overseer")) || (name === "scout1" && speaker === "scout");
-          const hop = talking ? Math.abs(Math.sin(t * 6)) * 4 : 0;
+          // only move the mouth while the line is still typing out
+          const typing = talking && shownRef.current < (b?.text.length || 0);
+          const talk = typing ? mouthOpen(t) : 0;
+          const hop = typing ? Math.abs(Math.sin(t * 6)) * 4 : 0;
           ctx.save();
-          if (name === "mongo") drawLeafPlant(ctx, a.x, GROUND - 60 - hop, 1.9, t, false);
+          if (name === "mongo") drawLeafPlant(ctx, a.x, GROUND - 60 - hop, 1.9, t, false, talk);
           else if (name.startsWith("scout")) {
             ctx.translate(a.x, GROUND - 52 - hop); ctx.scale(1.5, 1.5);
-            drawMuse(ctx, { type: "scout", x: 0, y: 0, hp: 1, maxHp: 1, flash: 0, phase: t + (name === "scout2" ? 1 : 0), attacking: false, slowed: 0 });
+            drawMuse(ctx, { type: "scout", x: 0, y: 0, hp: 1, maxHp: 1, flash: 0, phase: t + (name === "scout2" ? 1 : 0), attacking: false, slowed: 0, talk });
           } else if (name === "architect") {
             const morph = a.morphAt ? t - a.morphAt : 99;
             const form = morph < 0.7 ? a.prevForm : a.form;
             const shake = morph < 1.2 ? (Math.random() - 0.5) * 8 * (1 - morph / 1.2) : 0;
             if (form === "overseer") {
               ctx.translate(a.x + shake, GROUND - 78 - hop); ctx.scale(1.25, 1.25);
-              drawMuse(ctx, { type: "overseer", x: 0, y: 0, hp: 1, maxHp: 1, flash: 0, phase: t, attacking: talking && Math.sin(t * 3) > 0.6, slowed: 0, noBar: true });
-            } else drawArchitect(ctx, a.x + shake, GROUND - 52 - hop, 1.9, t, talking);
+              drawMuse(ctx, { type: "overseer", x: 0, y: 0, hp: 1, maxHp: 1, flash: 0, phase: t, attacking: talking && Math.sin(t * 3) > 0.6, slowed: 0, noBar: true, talk });
+            } else drawArchitect(ctx, a.x + shake, GROUND - 52 - hop, 1.9, t, typing);
             if (morph < 1.2) {
               // swirl of neon and a flash at the swap
               ctx.restore(); ctx.save();

@@ -44,7 +44,7 @@ const TRACKS = loadTracks();
 const PLAYLIST = TRACKS.filter((t) => !t.editorOnly);
 let editorTrack = null; // when set, the song editor is playing this track on loop
 let editorLoop = null; // [fromStep, toStep) when the editor loops one section
-const BARS_PER_TRACK = 32;
+const BARS_PER_TRACK = 64; // each song plays 4 times through its 16 bars before the playlist moves on
 let current = Math.floor(Math.random() * PLAYLIST.length); // start on a random song each visit
 // Shuffle is on unless the player turned it off.
 let shuffle = localStorage.getItem("mvm-shuffle") !== "0";
@@ -374,8 +374,11 @@ function scheduleStep(i, t) {
   const barNo = Math.floor(i / BAR);
   const s = i % BAR;
   const chordIdx = barNo % 4;
-  const section = surge ? "drop" : SECTIONS[Math.floor(barNo / 4) % SECTIONS.length];
-  const root = ROOTS[chordIdx];
+  // In the game, later passes through the song vary: the sections rotate, and the
+  // second half lifts up a whole step (the editor always plays the song as written).
+  const pass = editorTrack ? 0 : Math.floor(barNo / 16) % 4;
+  const section = surge ? "drop" : SECTIONS[(Math.floor(barNo / 4) + pass) % SECTIONS.length];
+  const root = ROOTS[chordIdx] + (pass >= 2 ? 2 : 0);
   const shape = SHAPES[chordIdx];
   const lastBarOfPhrase = chordIdx === 3;
   const hasBass = bassStep(T, barNo, s, root, t, STEP);

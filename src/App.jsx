@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createState, musesLeft, update, cellAt, plant, recall, cooldownLeft, endlessWaveStart, ENDLESS_WAVE_LEN, startTutorial, endTutorial } from "./game/engine.js";
-import { TUTORIAL, tutorialSeen, markTutorialSeen } from "./game/tutorial.js";
+import { TUTORIAL, markTutorialSeen } from "./game/tutorial.js";
 import { clientToBoard } from "./game/geometry.js";
 import { drawPlant } from "./game/render.js";
 import { PLANTS } from "./game/config.js";
@@ -238,8 +238,8 @@ export default function App() {
     setMode("campaign");
     setLevelIdx(i);
     loadLevel(campaignLevel(i));
-    // Day One teaches the basics the first time (or when replayed from the map)
-    if (CAMPAIGN[i].tutorial && (tutorial || !tutorialSeen())) startTutorial(stateRef.current);
+    // Day One always starts with the walkthrough (there's a Skip button)
+    if (CAMPAIGN[i].tutorial) startTutorial(stateRef.current);
     if (skipIntro) flashStart();
     else playScene(CAMPAIGN[i].intro, flashStart);
   };
@@ -380,8 +380,7 @@ export default function App() {
                       <span className="lvl-num">{locked ? "🔒" : done ? "✓" : i + 1}</span>
                       <span className="lvl-title">{l.title}</span>
                       <span className="lvl-blurb">{l.blurb}</span>
-                      {i === 0 && <span className="lvl-replay" role="button" tabIndex={0}
-                        onClick={(e) => { e.stopPropagation(); startLevel(0, { skipIntro: true, tutorial: true }); }}>🎓 Replay tutorial</span>}
+                      
                       {done && <span className="lvl-stars">{[1, 2, 3].map((n) => <span key={n} className={n <= (levelStars()[l.id] || 0) ? "" : "off"}>🍃</span>)}</span>}
                     </button>
                   );
@@ -398,10 +397,12 @@ export default function App() {
             </div>
           )}
           {!intro && snap.status === "playing" && snap.tutorial && (
-            <div className="tutorial">
-              <div className="tutorial-text"><b>Mongo:</b> {(touch && TUTORIAL[snap.tutorial].touchText) || TUTORIAL[snap.tutorial].text}</div>
-              <button onClick={() => { endTutorial(stateRef.current); markTutorialSeen(); onTick(); }}>Skip tutorial</button>
-            </div>
+            <>
+              <div className="tutorial">
+                <div className="tutorial-text"><b>Mongo:</b> {(touch && TUTORIAL[snap.tutorial].touchText) || TUTORIAL[snap.tutorial].text}</div>
+              </div>
+              <button className="tutorial-skip" onClick={() => { endTutorial(stateRef.current); markTutorialSeen(); onTick(); }}>Skip tutorial ⏭</button>
+            </>
           )}
           {intro === "scene" && scene && <Cutscene key={scene.id} id={scene.id} onDone={endScene} />}
           {intro === "finale" && <Finale onDone={toTitle} />}

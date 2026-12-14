@@ -740,7 +740,8 @@ function drawAuditorWithBar(ctx, m) {
   }
 }
 
-// Tusker: Monolith's machine-elephant. Gunmetal plating, red glowing eye and seams,
+// Tusker: Monolith's machine-elephant. Cobalt plating with steel-grey ears, legs and trunk rings, a
+// glowing silver eye and seams (Belcher and Rampager glow orange),
 // steel tusks, and a segmented trunk that whips forward when it attacks. Faces left.
 // Variants by type: tusker (standard), calf (small and quick), bull (heavy, horned brow).
 export function drawTusker(ctx, m) {
@@ -748,11 +749,11 @@ export function drawTusker(ctx, m) {
   const walk = m.attacking ? 0 : Math.sin(m.phase * 5);
   const plate = m.flash > 0 ? "#ffffff" : m.slowed > 0 ? "#a9d8e6" : def.color;
   const nr = [1, 3, 5].map((k) => parseInt(def.neon.slice(k, k + 2), 16)).join(","); // the glow lines take the neon colour
-  const dark = def.dark, red = def.neon;
+  const dark = def.dark, red = def.neon; // "red" is the glow colour (silver, or orange for Belcher and Rampager)
   const glow = 0.6 + 0.4 * Math.sin(m.phase * 4);
   ctx.save(); ctx.translate(m.x, m.y + 6); ctx.scale(def.size, def.size);
   ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(4, 30, 30, 6, 0, 0, Math.PI * 2); ctx.fill();
-  // legs: four pillars with red-lit joints
+  // legs: four pillars with glowing joints
   const legs = [[-14, walk], [-4, -walk], [12, -walk], [22, walk]];
   for (const [lx, ph] of legs) {
     ctx.fillStyle = dark; roundRect(ctx, lx - 5, 8 - Math.max(0, ph) * 3, 10, 22, 3); ctx.fill();
@@ -762,7 +763,7 @@ export function drawTusker(ctx, m) {
   // body: armoured barrel
   ctx.fillStyle = plate; ctx.strokeStyle = dark; ctx.lineWidth = 2.5;
   ctx.beginPath(); ctx.ellipse(8, -2, 27, 19, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  // plate seams glowing red
+  // plate seams glowing
   ctx.strokeStyle = `rgba(${nr},${0.55 * glow + 0.2})`; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.moveTo(-6, -16); ctx.lineTo(-2, 14); ctx.moveTo(12, -20); ctx.lineTo(14, 16); ctx.moveTo(26, -12); ctx.lineTo(28, 10); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(-10, 2); ctx.lineTo(30, 2); ctx.stroke();
@@ -792,7 +793,7 @@ export function drawTusker(ctx, m) {
     ctx.fillStyle = dark; ctx.beginPath(); ctx.moveTo(-34, -18); ctx.lineTo(-8, -24); ctx.lineTo(-10, -16); ctx.lineTo(-32, -12); ctx.closePath(); ctx.fill();
     ctx.fillStyle = "#c9ccd4"; ctx.beginPath(); ctx.moveTo(-16, -23); ctx.lineTo(-12, -34); ctx.lineTo(-10, -22); ctx.fill();
   }
-  // glowing red eye
+  // glowing eye
   ctx.fillStyle = red; ctx.shadowColor = red; ctx.shadowBlur = 8 * glow;
   ctx.beginPath(); ctx.ellipse(-25, -13, 3.6, 2.6, -0.2, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
   // trunk: segmented, swinging forward when attacking

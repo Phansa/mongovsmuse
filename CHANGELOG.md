@@ -2,6 +2,9 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.11.1
+- Tuskers redesigned in cobalt and grey: cobalt plating with steel-grey ears, legs and trunk rings, and silver eyes and glow lines (Smog Belchers and Rampagers keep their orange glow).
+
 ## 1.11.0
 - Magenta mode: fast forward now goes up to 3x, 4x and 5x (other modes stay at 2x; the music never speeds up).
 - Act II cutscenes now take place in the daytime, under a smoggy sky that gets worse each level (level 6 hazy blue, level 10 brown-grey murk).

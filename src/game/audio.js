@@ -45,8 +45,9 @@ const PLAYLIST = TRACKS.filter((t) => !t.editorOnly);
 let editorTrack = null; // when set, the song editor is playing this track on loop
 let editorLoop = null; // [fromStep, toStep) when the editor loops one section
 const BARS_PER_TRACK = 32;
-let current = 0;
-let shuffle = localStorage.getItem("mvm-shuffle") === "1";
+let current = Math.floor(Math.random() * PLAYLIST.length); // start on a random song each visit
+// Shuffle is on unless the player turned it off.
+let shuffle = localStorage.getItem("mvm-shuffle") !== "0";
 
 // ---- Song editor hooks ----
 export function editorPlay(track) {

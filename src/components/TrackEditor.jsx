@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { DEFAULT_TRACKS, saveTrack, resetTrack, blankTrack, isDefaultTrack } from "../game/tracks.js";
-import { editorPlay, editorStop, editorUpdate, editorSetLoop, audition, playheadStep, trackList, PARTS, speak, auditionMotif } from "../game/audio.js";
+import { editorPlay, editorStop, editorUpdate, editorSetLoop, audition, playheadStep, trackList, PARTS, speak, auditionMotif, getVolumes, setMusicVolume } from "../game/audio.js";
 import { MOTIFS, MOTIF_INSTRUMENTS } from "../game/motifs.js";
 import "./TrackEditor.css";
 
@@ -74,6 +74,7 @@ function clone(t) { return JSON.parse(JSON.stringify(t)); }
 
 export default function TrackEditor() {
   const [tracks, setTracks] = useState(() => trackList().map(clone));
+  const [vol, setVol] = useState(() => getVolumes().music); // overall playback volume (shared with the game's music slider)
   const shared = sharedTrack();
   const [idx, setIdx] = useState(() => {
     const want = shared?.name || "Web Scale";
@@ -201,6 +202,8 @@ export default function TrackEditor() {
             onChange={(e) => { const v = e.target.value; edit((t) => { t.name = v; }); }} />
         )}
         <button id="playbtn" className={`play${playing ? " on" : ""}`} onClick={playing ? stop : play}>{playing ? "■ Stop" : "▶ Play"}</button>
+        <label className="vol" title="Overall playback volume (not saved in the song)">🔊 <input type="range" min="0" max="1" step="0.01" value={vol}
+          onChange={(e) => { const v = +e.target.value; setVol(v); setMusicVolume(v); }} aria-label="Volume" /></label>
         <BpmField value={track.bpm} onChange={(v) => edit((t) => { t.bpm = v; })} />
         <label><input type="checkbox" checked={track.vocals} onChange={(e) => edit((t) => { t.vocals = e.target.checked; })} /> Vocal chops</label>
         <button onClick={() => {

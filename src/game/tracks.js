@@ -124,6 +124,27 @@ export const DEFAULT_TRACKS = [
     mix: { kick: 0.8, snare: 0, hats: 0.6, bass: 0.8, chords: 1.2, lead: 1, vocals: 0, fx: 1 },
   },
   {
+    // The theme on its own: the "Mongo vs Muse" leitmotif, arranged as a full piece.
+    // Every 2 bars a different voice takes it: music box, lead, brass, organ, then a
+    // minor Act II verse on the steam calliope, and back to full brass to finish.
+    name: "Mongo vs Muse (Main Theme)", bpm: 140, vocals: false,
+    editorOnly: true, // Song Studio only, not in the game's playlist
+    motif: [
+      { id: "mongo-vs-muse", bar: 0, inst: "musicbox" }, { id: "mongo-vs-muse", bar: 2, inst: "lead" },
+      { id: "mongo-vs-muse", bar: 4, inst: "brass" }, { id: "mongo-vs-muse", bar: 6, inst: "organ" },
+      { id: "mongo-vs-muse", bar: 8, inst: "calliope", minor: true }, { id: "mongo-vs-muse", bar: 10, inst: "musicbox", minor: true },
+      { id: "mongo-vs-muse", bar: 12, inst: "brass" }, { id: "mongo-vs-muse", bar: 14, inst: "brass", oct: 2 },
+    ],
+    roots: [45, 52, 54, 50], // A E F#m D: bright and heroic
+    shapes: [[0, 4, 7, 12], [0, 4, 7, 11], [0, 3, 7, 10], [0, 4, 7, 9]],
+    sections: ["break", "drop", "chop", "drop"],
+    breaks: ["k.....s...k.s...", "k.....s.k.k.s..g"],
+    hook: Array(32).fill(-1), // the theme is the melody
+    bass: [0, null, null, 0, null, null, 7, null, 0, null, null, 0, null, 5, 7, null,
+           0, null, null, 0, null, null, 7, null, 12, null, 10, null, 7, null, 5, null],
+    mix: { kick: 0.9, snare: 0.8, hats: 0.6, bass: 0.6, chords: 0.7, lead: 1.4, vocals: 0, fx: 0.7 },
+  },
+  {
     // A stripped-back test track: just the bass line and the breaks.
     name: "Bass & Breaks", bpm: 176, vocals: false,
     editorOnly: true, // lives in the Song Studio only, not the in-game playlist

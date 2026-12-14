@@ -2,6 +2,11 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.8.0
+- New Song Studio track "Mongo vs Muse (Main Theme)": the leitmotif as a full piece, passed between instruments (editor only).
+- "Last Light Over the Grove": the Act II steam instruments (drone, bellows, anvil, chime, clanks, a factory whistle and the calliope theme) take over in the last bars.
+- Song Studio: overall volume slider.
+
 ## 1.7.0
 - Thermal Moss now puffs out Watt sparks you tap to collect, like dew; untapped sparks fizzle out after 8 seconds.
 - Rampagers flatten Thermal Moss and Scrubber Fern outright (the intro, demos and cutscenes warn about it).

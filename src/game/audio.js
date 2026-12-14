@@ -653,7 +653,30 @@ function meadowStep(T, i, s, barNo, root, t, STEP) {
   // a soft heartbeat once the colour starts draining, and finally a cold mechanical tick
   if (d > 0.45 && (s === 0 || s === 3)) tone(P.kick, 70, t, 0.25, { type: "sine", vol: (s ? 0.18 : 0.26) * Math.min(1, (d - 0.45) * 3), slideTo: 40 });
   if (d > 0.78 && s % 4 === 2) noise(P.hats, t, 0.015, { vol: 0.05 * (d - 0.78) * 5, freq: 5200, q: 8 });
+  // the handover: in the last few bars the soot world's own instruments arrive (drone, bellows,
+  // anvil, chime, whistle, clanks) and a steam calliope takes up the theme, in minor
+  const bar = Math.floor(i / BAR);
+  const handFrom = editorTrack ? 12 : BARS_PER_TRACK - 4;
+  if ((editorTrack ? bar % 16 : bar) >= handFrom) {
+    const first = (editorTrack ? bar % 16 : bar) === handFrom;
+    if (s === 0 && decayFilter) decayFilter.frequency.setTargetAtTime(first ? 2500 : 6000, t, STEP * 4);
+    steamStep({ ...T, shapes: T.decayShapes || T.shapes, steam: HANDOVER_KIT(first) }, i, t, STEP);
+    if (first && s === 8) { // one distant factory whistle as the machines take over
+      const r = T.roots[0];
+      tone(P.fx, midi(r + 36), t, STEP * 10, { type: "sine", vol: 0.07, attack: 0.08, slideTo: midi(r + 33) });
+      tone(P.fx, midi(r + 43), t, STEP * 10, { type: "sine", vol: 0.04, attack: 0.08, slideTo: midi(r + 40) });
+      noise(P.fx, t, STEP * 8, { vol: 0.06, freq: 2600, q: 6 });
+    }
+    if (first && s === 0) {
+      const def = MOTIFS["mongo-vs-muse"];
+      for (const nt of def.notes) motifNote("calliope", midi(T.roots[0] + 12 + motifPitch(nt.n, true)), t + nt.s * STEP, STEP * nt.len * 0.95);
+    }
+  }
 }
+const HANDOVER_KIT = (first) => ({
+  drone: true, bellows: true, crackle: true,
+  clank: first ? "........x.....x." : "..x...x...x..x..", anvil: first ? "................" : "a...........a...", chime: "c.......c.......",
+});
 
 function startMusic() {
   if (musicOn || !ac) return;

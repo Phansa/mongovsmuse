@@ -96,3 +96,4 @@
 .bpm { display: inline-flex; align-items: center; gap: 4px; }
 .bpm input[type=text] { width: 46px; text-align: center; background: #1b1545; color: #fff; border: 1px solid #6d4bff; border-radius: 6px; padding: 4px; font: inherit; }
 .bpm input[type=range] { width: 90px; accent-color: #c77dff; }
+.vol { display: inline-flex; align-items: center; gap: 4px; } .vol input { width: 110px; accent-color: #00ed64; }

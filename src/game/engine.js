@@ -8,6 +8,8 @@ import { DEMOS } from "./demos.js";
 
 // Where collected dew flies to (top-left of the board, near the HUD counter).
 const DEW_TARGET = { x: 40, y: -30 };
+const WATT_TARGET = { x: 150, y: -30 }; // the Watts meter, next to the dew counter
+const WATT_LIFE = 8; // a Watt spark that isn't tapped in time fizzles out
 const CHEWED_RATE = 0.5; // how fast a plant reloads while a Muse is eating it
 
 export function cellCenter(r, c) {
@@ -120,7 +122,7 @@ export function recall(st, r, c) {
 export function collectAt(st, x, y) {
   for (let i = st.drops.length - 1; i >= 0; i--) {
     const d = st.drops[i];
-    if (!d.collecting && Math.hypot(d.x - x, d.y - y) < 28) {
+    if (!d.collecting && Math.hypot(d.x - x, d.y - y) < 34) {
       d.collecting = true;
       return true;
     }
@@ -419,7 +421,8 @@ function rampageTick(st, m, md, dt) {
   for (const p of st.grid[m.lane]) {
     if (!p || m.trampled.has(p) || Math.abs(p.x - m.x) > 30) continue;
     m.trampled.add(p);
-    p.hp -= p.maxHp * md.trample; p.flash = 0.3;
+    // Thermal Moss and Scrubber Fern are flattened outright; everything else loses half its max health
+    p.hp -= PLANTS[p.type].fragile ? p.hp : p.maxHp * md.trample; p.flash = 0.3;
     st.pops.push({ kind: "text", x: p.x, y: p.y - 36, text: "trampled!", life: 1, color: "255,120,100" });
     st.events.push("chomp");
     if (p.hp <= 0) { st.grid[p.r][p.c] = null; st.stats.plantsLost++; }
@@ -521,9 +524,9 @@ export function update(st, dt) {
     } else if (p.type === "moss") {
       if (p.timer <= 0) {
         p.timer = PLANTS.moss.wattEvery;
-        st.watts += PLANTS.moss.watts;
+        // the Moss puffs out a Watt spark: tap it to collect it, like dew (it fizzles out if you don't)
+        st.drops.push({ kind: "watt", value: PLANTS.moss.watts, x: p.x - 8, y: p.y - 24, restY: p.y - 10, life: WATT_LIFE, collecting: false, phase: Math.random() * 6 });
         st.events.push("watt");
-        st.pops.push({ kind: "text", x: p.x, y: p.y - 34, text: `+⚡${PLANTS.moss.watts}`, life: 1, color: "255,214,90" });
       }
     } else if (PLANTS[p.type].chain) {
       const d = PLANTS[p.type];
@@ -680,15 +683,25 @@ export function update(st, dt) {
   for (const d of st.drops) {
     d.phase += dt;
     if (d.collecting) {
-      const dx = DEW_TARGET.x - d.x, dy = DEW_TARGET.y - d.y;
+      const tgt = d.kind === "watt" ? WATT_TARGET : DEW_TARGET;
+      const dx = tgt.x - d.x, dy = tgt.y - d.y;
       const dist = Math.hypot(dx, dy);
-      if (dist < 24) { d.dead = true; st.dew += DEW.value; st.stats.dewCollected += DEW.value; st.events.push("dew"); continue; }
+      if (dist < 24) {
+        d.dead = true;
+        if (d.kind === "watt") { st.watts += d.value; st.events.push("dew"); }
+        else { st.dew += DEW.value; st.stats.dewCollected += DEW.value; st.events.push("dew"); }
+        continue;
+      }
       const sp = Math.max(600, dist * 5) * dt;
       d.x += (dx / dist) * sp; d.y += (dy / dist) * sp;
     } else {
       if (d.y < d.restY) d.y = Math.min(d.restY, d.y + 60 * dt);
       d.life -= dt;
-      if (d.life <= 0) d.collecting = true; // auto-collect so slow tappers don't lose dew
+      if (d.kind === "watt") {
+        // demos collect their own sparks; in a real level an untapped spark fizzles out
+        if (st.sandbox && d.life < WATT_LIFE - 1) d.collecting = true;
+        else if (d.life <= 0) { d.dead = true; st.pops.push({ kind: "text", x: d.x, y: d.y - 10, text: "fizzle", life: 0.8, color: "200,180,120" }); }
+      } else if (d.life <= 0) d.collecting = true; // auto-collect so slow tappers don't lose dew
     }
   }
   st.drops = st.drops.filter((d) => !d.dead);

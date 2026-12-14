@@ -2,6 +2,11 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.7.0
+- Thermal Moss now puffs out Watt sparks you tap to collect, like dew; untapped sparks fizzle out after 8 seconds.
+- Rampagers flatten Thermal Moss and Scrubber Fern outright (the intro, demos and cutscenes warn about it).
+- Balance: level 6 starts with 275 dew.
+
 ## 1.6.0
 - New Act II track "Last Light Over the Grove": no machines, a warm sunny Grove theme that slowly fills with soot as it plays.
 - Song Studio: new "meadow" section type, and decay songs (filter closes, detune, minor chords, crackle) via `decay: true`.

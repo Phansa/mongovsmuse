@@ -50,8 +50,8 @@ export const PLANTS = {
   },
   // ---- Act II: the smog. Watts come from Heat Vents ----
   moss: {
-    name: "Thermal Moss", cost: 50, hp: 300, blurb: "On a vent: makes ⚡",
-    act2: true, smogProof: true, ventOnly: true, wattEvery: 4, watts: 10, cooldown: 5,
+    name: "Thermal Moss", cost: 50, hp: 300, blurb: "On a vent: tap its ⚡ sparks",
+    act2: true, smogProof: true, fragile: true, ventOnly: true, wattEvery: 4, watts: 10, cooldown: 5,
   },
   orchid: {
     name: "Arc Orchid", cost: 0, wattCost: 60, hp: 300, blurb: "Arc ignores armour",
@@ -69,7 +69,7 @@ export const PLANTS = {
   },
   fern: {
     name: "Scrubber Fern", cost: 50, hp: 300, blurb: "Clean air 3×3 · one at a time",
-    act2: true, clean: 1, lifetime: 60, cooldown: 60, // wilts after 60 seconds; the cooldown matches, so only one at a time
+    act2: true, fragile: true, clean: 1, lifetime: 60, cooldown: 60, // wilts after 60 seconds; the cooldown matches, so only one at a time
   },
 };
 // Plants for Quick Battle, Atlas Infinite and Magenta (Act II plants need vents).

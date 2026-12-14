@@ -96,7 +96,8 @@ export const CUTSCENES = {
       set: { auditor: { x: 720, show: true } } },
     { who: "architect", text: "Licence Auditors. Slow, armoured, and they never, ever leave." },
     { who: "architect", text: "But all that waste heat comes out of Heat Vents. Mongo Labs grew something for exactly this." },
-    { who: "narrator", text: "New plants! Thermal Moss grows only on Heat Vents and turns waste heat into Watts ⚡. Arc Orchid spends Watts on a lightning arc that ignores armour, and Storm Orchid saves up for chain lightning that jumps between three." },
+    { who: "narrator", text: "New plants! Thermal Moss grows only on Heat Vents and puffs out Watt sparks ⚡: tap them to collect, like dew. Arc Orchid spends Watts on a lightning arc that ignores armour, and Storm Orchid saves up for chain lightning that jumps between three." },
+    { who: "architect", text: "One more thing. When the Tuskers stampede, Rampagers charge straight down a lane. Nothing stops them: they trample every plant in the way, and they flatten Thermal Moss completely." },
     { who: "mongo", text: "Smog or not, we're still web scale. Let's clear the air!" },
   ],
   river: [
@@ -111,7 +112,7 @@ export const CUTSCENES = {
     { who: "architect", text: "A Smog Belcher. The longer one lives, the thicker the smog gets, and it never clears. Take them down first!" },
     { who: "mongo", text: "But how do we fight with half our power?" },
     { who: "architect", text: "Mongo Labs has been growing something in the back greenhouse. A fern that scrubs the air clean." },
-    { who: "narrator", text: "New plants! Scrubber Fern clears the smog in the 3×3 around it for 60 seconds, then wilts. You can only grow one at a time. Coolant Lily floats on the stream, the only thing that grows there, and slows Tuskers as they wade." },
+    { who: "narrator", text: "New plants! Scrubber Fern clears the smog in the 3×3 around it for 60 seconds, then wilts. You can only grow one at a time, and a stampede flattens it instantly. Coolant Lily floats on the stream, the only thing that grows there, and slows Tuskers as they wade." },
     { who: "mongo", text: "Clean air, full power, web scale. Let's go!" },
   ],
 };

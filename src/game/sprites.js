@@ -433,6 +433,7 @@ export function drawMuse(ctx, m) {
 }
 
 export function drawDrop(ctx, o) {
+  if (o.kind === "watt") return drawWattSpark(ctx, o);
   const pulse = 1 + Math.sin(o.phase * 5) * 0.1;
   const fading = !o.collecting && o.life < 2 ? 0.5 + 0.5 * Math.sin(o.phase * 20) : 1;
   ctx.save();
@@ -911,5 +912,25 @@ export function drawCoolantLily(ctx, x, y, s, t, hit, firing) {
   // frost sparkle
   ctx.fillStyle = "rgba(230,250,255,.9)";
   for (let i = 0; i < 3; i++) { const a = t * 1.3 + i * 2.1; ctx.fillRect(Math.cos(a) * 24 - 1, -10 + Math.sin(a) * 14 - 1, 2.5, 2.5); }
+  ctx.restore();
+}
+
+// A Watt spark puffed out by Thermal Moss: a glowing orange-gold orb with a lightning bolt. Tap it!
+export function drawWattSpark(ctx, o) {
+  const pulse = 1 + Math.sin(o.phase * 7) * 0.12;
+  const fading = !o.collecting && o.life < 2.5 ? 0.45 + 0.55 * Math.abs(Math.sin(o.phase * 14)) : 1;
+  ctx.save(); ctx.globalAlpha = fading; ctx.translate(o.x, o.y);
+  if (!o.collecting) {
+    const k = (o.phase * 1.1) % 1;
+    ctx.strokeStyle = `rgba(255, 170, 60, ${0.9 * (1 - k)})`; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(0, 0, 16 + k * 20, 0, Math.PI * 2); ctx.stroke();
+  }
+  ctx.scale(pulse, pulse);
+  const g = ctx.createRadialGradient(0, 0, 2, 0, 0, 28);
+  g.addColorStop(0, "#fffbe0"); g.addColorStop(0.35, "#ffd65a"); g.addColorStop(0.7, "#ff8a2a"); g.addColorStop(1, "rgba(255,120,40,0)");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 28, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#fff6c8"; ctx.strokeStyle = "#7a3a00"; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(3, -13); ctx.lineTo(-7, 2); ctx.lineTo(-1, 2); ctx.lineTo(-4, 13); ctx.lineTo(7, -3); ctx.lineTo(1, -3); ctx.closePath();
+  ctx.fill(); ctx.stroke();
   ctx.restore();
 }

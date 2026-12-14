@@ -81,7 +81,7 @@ export const CAMPAIGN = [
   {
     id: "smoke", act: 2, title: "Smoke on the Horizon", blurb: "A new menace: smog drifts in from a data center upriver.",
     // Act II only carries over Mongo Leaf and Brace Sprout; everything else is new
-    plants: ["leaf", "brace", "moss", "orchid", "storm"], startDew: 225,
+    plants: ["leaf", "brace", "moss", "orchid", "storm"], startDew: 275,
     intro: "smog", unlocks: ["moss", "orchid", "storm"], demos: ["tusker", "smog", "moss", "orchid", "storm", "auditor", "rampage"],
     smog: 0.25, vents: [{ r: 0, c: 5 }, { r: 2, c: 6 }, { r: 4, c: 5 }],
     build: () => ({

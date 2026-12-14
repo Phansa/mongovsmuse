@@ -61,7 +61,7 @@ export const DEMOS = {
   },
   moss: {
     title: "Thermal Moss", card: "moss", dur: 8, vents: [{ r: 2, c: 4 }], meters: true,
-    text: "Thermal Moss only grows on a Heat Vent and turns waste heat into Watts ⚡. Watts and dew are separate: Watts buy heat plants like Arc Orchid, dew still buys all your regular plants. Keep planting both!",
+    text: "Thermal Moss only grows on a Heat Vent and puffs out Watt sparks ⚡. Tap them to collect, like dew, before they fizzle out! Watts and dew are separate: Watts buy heat plants like Arc Orchid, dew still buys all your regular plants.",
     at: [{ t: 0.8, fn: ({ plant }) => plant("moss", 2, 4) }],
     setup: ({ sim }) => { sim.watts = 0; },
   },
@@ -77,8 +77,9 @@ export const DEMOS = {
   },
   rampage: {
     title: "Stampede: Rampagers", dur: 6.5,
-    text: "During stampede waves, Rampagers charge down a lane. You can't hit or stop them: when a lane flashes red, they trample everything in it for half its health. Don't put all your eggs in one row!",
-    setup: ({ plant, muse }) => { for (const c of [0, 1, 2, 3]) plant(c ? "brace" : "leaf", 2, c); plant("brace", 1, 1); muse("rampage", 2, 9.6); },
+    text: "During stampede waves, Rampagers charge down a lane. You can't hit or stop them: when a lane flashes red, they trample everything in it for half its health, and Thermal Moss and Scrubber Fern get flattened outright. Don't put all your eggs in one row!",
+    vents: [{ r: 2, c: 5 }],
+    setup: ({ plant, muse }) => { for (const c of [0, 1, 2, 3]) plant(c ? "brace" : "leaf", 2, c); plant("moss", 2, 5); plant("brace", 1, 1); muse("rampage", 2, 9.6); },
   },
   tusker: {
     title: "New enemy: Tuskers", dur: 7,
@@ -93,7 +94,7 @@ export const DEMOS = {
   },
   fern: {
     title: "Scrubber Fern", card: "fern", dur: 8, smog: 0.5, label: "New plant: Scrubber Fern · Smog 50%",
-    text: "Smog 50%: all plants at half power. Scrubber Fern clears the air in the 3×3 around it, so the plants next to it work at full power. It lasts 60 seconds (watch its ring), and the next one is ready just as it wilts, so you only get one at a time: place it where it matters most.",
+    text: "Smog 50%: all plants at half power. Scrubber Fern clears the air in the 3×3 around it, so the plants next to it work at full power. It lasts 60 seconds (watch its ring), and the next one is ready just as it wilts, so you only get one at a time: place it where it matters most. Careful: a stampede flattens it instantly!",
     setup: ({ plant, sim }) => {
       for (const r of [1, 3]) plant("leaf", r, 0);
       for (const p of sim.grid.flat()) if (p) { p.timer = 3; p.period = 11; }

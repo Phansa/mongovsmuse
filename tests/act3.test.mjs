@@ -145,6 +145,8 @@ test("no forged order gets through from an air-gapped lane", () => {
 
 test("halfway through level 14 Magenta takes a meeting and plants nothing", () => {
   const st = E.createState(L.campaignLevel(idx("consensus"))); st.gardener = true;
+  assert.ok(st.meeting && st.meeting.length > 0, "level 14 has a meeting");
+  st.meeting = { t: 8, length: 8, phase: "pending" }; // earlier than in the level, so no game can be lost before it
   const mt = st.meeting;
   run(st, mt.t + 0.5, () => { G.gardenerTick(st, G.DEFAULT_ORDERS, DT); st.events.length = 0; });
   assert.ok(E.meetingOn(st));

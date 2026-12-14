@@ -2,6 +2,9 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 2.1.1
+- Tests: the level 14 meeting test no longer depends on how a random game goes before the meeting.
+
 ## 2.1.0
 - New: **Level 14, Consensus**, the fourth level of Act III. Sync starts at 75%, and the Coalition stops asking: its cards now say what it has decided, and it happens in a few seconds unless you **Veto** it.
 - New plant: **Air-Gap Hedge** (25 dew). Plant it in a lane's first column to cut that lane off from Magenta and the hive. Magenta won't plant there, and no suggestion or forged order can touch it, so you plant that lane yourself: pick a card, then tap a tile. On this level Magenta keeps first columns free for hedges.

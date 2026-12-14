@@ -93,10 +93,22 @@ export function drawLeafPlant(ctx, x, y, s, t, hit, talk = 0) {
   ctx.restore();
 }
 
-// Brace Sprout: Mongo's face cradled by two curled leaves shaped like { }.
-export function drawBraceSprout(ctx, x, y, s, t, hit, firing, noPot = false) {
+// Brace Sprout: one Twin Brace head on a stem, in a pot.
+export function drawBraceSprout(ctx, x, y, s, t, hit, firing) {
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
-  if (!noPot) stemAndPot(ctx, t);
+  stemAndPot(ctx, t);
+  const sway = Math.sin(t * 2.2) * 5;
+  ctx.strokeStyle = "#3f8f3a"; ctx.lineWidth = 4; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(0, 12); ctx.quadraticCurveTo(-3, 0, sway * 0.8, -8); ctx.stroke();
+  ctx.restore();
+  ctx.save(); ctx.translate(x + sway * 0.8 * s, y - 10 * s); ctx.rotate(sway * 0.025);
+  drawBraceHead(ctx, 0, 0, 0.74 * s, t, hit, firing);
+  ctx.restore();
+}
+
+// One Brace head: Mongo's face cradled by two curled leaves shaped like { }.
+export function drawBraceHead(ctx, x, y, s, t, hit, firing) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
   ctx.translate(0, -6);
   const open = firing ? 3 : 0;
   ctx.strokeStyle = "#4fc24a"; ctx.lineWidth = 6; ctx.lineCap = "round";
@@ -132,7 +144,7 @@ export function drawTwinBrace(ctx, x, y, s, t, hit, firing) {
   ctx.restore();
   const tilt = (sway, hx, hy, tt) => {
     ctx.save(); ctx.translate(x + hx * s, y + hy * s); ctx.rotate(sway * 0.025);
-    drawBraceSprout(ctx, 0, 0, 0.62 * s, tt, hit, firing, true);
+    drawBraceHead(ctx, 0, 0, 0.62 * s, tt, hit, firing);
     ctx.restore();
   };
   tilt(swayA, -9 + swayA, -14, t);

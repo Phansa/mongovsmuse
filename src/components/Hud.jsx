@@ -9,7 +9,7 @@ export default function Hud({ snap, selected, onPick }) {
         <span className="dew-count">{snap.dew}</span>
       </div>
       <div className="cards">
-      {Object.entries(PLANTS).filter(([key]) => !snap.plants || snap.plants.includes(key)).map(([key, def]) => (
+      {Object.entries(PLANTS).filter(([key]) => !snap.plants || snap.plants.includes(key)).map(([key, def], i) => (
         <PlantCard
           key={key}
           type={key}
@@ -17,6 +17,7 @@ export default function Hud({ snap, selected, onPick }) {
           selected={selected === key}
           affordable={snap.dew >= def.cost}
           cooldown={snap.cooldowns?.[key]}
+          hotkey={i < 9 ? i + 1 : null}
           onPick={(e) => onPick(e, key)}
         />
       ))}

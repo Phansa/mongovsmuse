@@ -291,7 +291,11 @@ export default function App() {
       else if (e.key === "f" || e.key === "F") setSpeed((v) => (v === 1 ? 2 : 1));
       else if (e.key === "m" || e.key === "M") { setMuted(!isMuted()); setMutedState(isMuted()); }
       else if (screenKeys.current(e)) return;
-      else if (/^[1-9]$/.test(e.key) && stateRef.current.plants[e.key - 1]) setSelected(stateRef.current.plants[e.key - 1]);
+      else if (/^[1-9]$/.test(e.key)) {
+        // same order as the cards on screen
+        const key = Object.keys(PLANTS).filter((k) => stateRef.current.plants.includes(k))[e.key - 1];
+        if (key) setSelected(key);
+      }
       else if (e.key === "Escape") setSelected(null);
       else if (e.key === "p" || e.key === " ") { e.preventDefault(); setPaused((p) => !p); }
     };

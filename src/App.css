@@ -349,3 +349,14 @@ button.on { border-color: #8be05a; background: #24502f; }
   .cards { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 50px; }
   .card canvas { width: 30px; height: 30px; }
 }
+
+/* keyboard shortcut keycap on each card */
+.hotkey {
+  position: absolute; top: 4px; right: 5px; z-index: 2;
+  min-width: 17px; height: 17px; padding: 0 4px; border-radius: 4px;
+  font: 700 11px/15px ui-monospace, Menlo, monospace; text-align: center;
+  color: rgba(255,255,255,.55); border: 1px solid rgba(255,255,255,.3);
+  border-bottom-width: 2px; background: rgba(0,0,0,.25);
+}
+.card.ready .hotkey { color: rgba(220,255,230,.75); border-color: rgba(109,255,158,.5); }
+@media (pointer: coarse) { .hotkey { display: none; } }

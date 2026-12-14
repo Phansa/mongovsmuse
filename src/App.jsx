@@ -15,7 +15,7 @@ import MagentaPanel from "./components/MagentaPanel.jsx";
 import { DEFAULT_ORDERS, gardenerTick } from "./game/gardener.js";
 import SideCharacter from "./components/SideCharacter.jsx";
 import { MONGO_LINES, MONGO_EVENTS, MUSE_LINES, MUSE_EVENTS, TUSKER_LINES, TUSKER_EVENTS, ROOT_LINES, foeName, pick } from "./game/quotes.js";
-import { getVolumes, setMusicVolume, setMusicHold, setSfxVolume, unlock, isMuted, setMuted, restartMusic, trackName, nextTrack, playVictory, playHome, setPlaylist, isShuffle, setShuffle } from "./game/audio.js";
+import { getVolumes, setMusicVolume, setMusicHold, setSfxVolume, unlock, isMuted, setMuted, restartMusic, trackName, nextTrack, playVictory, playHome, setPlaylist, pickableTracks, playTrackNamed, isShuffle, setShuffle } from "./game/audio.js";
 import "./App.css";
 
 // Magenta mode tints the whole screen (light by default; ?tint=duotone or ?tint=neon to try others)
@@ -587,7 +587,11 @@ export default function App() {
               <input type="range" min="0" max="100" value={Math.round(vols.sfx * 100)} onChange={(e) => changeVol("sfx", e.target.value / 100)} aria-label="Effects volume" />
             </label>
           </span>
-          <span className="now-playing">♪ {snap.track}</span>
+          <label className="now-playing" title="Pick a song">
+            ♪ <select value={snap.track} onChange={(e) => { playTrackNamed(e.target.value); onTick(); }} aria-label="Song">
+              {(pickableTracks().includes(snap.track) ? pickableTracks() : [snap.track, ...pickableTracks()]).map((n) => <option key={n} value={n}>{n}</option>)}
+            </select>
+          </label>
           <button onClick={skipTrack} title="Next track (N)">⏭ Next track</button>
           <button onClick={toggleShuffle} aria-pressed={shuffle} className={shuffle ? "on" : ""}>🔀 Shuffle {shuffle ? "on" : "off"}</button>
         </div>

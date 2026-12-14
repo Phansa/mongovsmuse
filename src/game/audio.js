@@ -142,6 +142,22 @@ export function playHome() {
 current = randomStart(); // start on a random song each visit
 export function isShuffle() { return shuffle; }
 export function setShuffle(v) { shuffle = v; localStorage.setItem("mvm-shuffle", v ? "1" : "0"); }
+// The songs the player can pick right now: the current playlist (Act II levels: the
+// steampunk tracks only), plus the home-screen theme while it is playing.
+export function pickableTracks() {
+  const names = PLAYLIST.map((t) => t.name);
+  return special === HOME && HOME ? [HOME.name, ...names] : names;
+}
+export function playTrackNamed(name) {
+  if (HOME && name === HOME.name) { playHome(); return; }
+  const i = PLAYLIST.findIndex((t) => t.name === name);
+  if (i < 0) return;
+  unlock();
+  special = null; current = i; step = 0;
+  if (!ac || musicHold) return;
+  if (musicOn) { fadeOutTrack(); nextTime = ac.currentTime + 0.05; }
+  else startMusic();
+}
 export function nextTrack() {
   special = null;
   // a two-part song always plays its second part next, shuffle or not

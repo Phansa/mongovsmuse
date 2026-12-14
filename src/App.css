@@ -410,3 +410,9 @@ button.on { border-color: #8be05a; background: #24502f; }
   .mg-order input { font-size: 16px; padding: 6px 8px; }
   .mg-log { font-size: 12px; }
 }
+
+/* Magenta mode: everything goes magenta (lifted while Root Access stops time) */
+.magenta-tint { position: fixed; inset: 0; pointer-events: none; z-index: 50; }
+.magenta-tint.tint-light { background: #ff2bd6; mix-blend-mode: color; opacity: .35; }
+.magenta-tint.tint-duotone { background: #ff00c8; mix-blend-mode: color; opacity: .8; }
+.magenta-tint.tint-neon { background: linear-gradient(135deg, #ff00b4, #b400ff); mix-blend-mode: hard-light; opacity: .5; }

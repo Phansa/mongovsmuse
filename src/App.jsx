@@ -18,6 +18,9 @@ import { MONGO_LINES, MONGO_EVENTS, MUSE_LINES, MUSE_EVENTS, pick } from "./game
 import { getVolumes, setMusicVolume, setMusicHold, setSfxVolume, unlock, isMuted, setMuted, restartMusic, trackName, nextTrack, playVictory, isShuffle, setShuffle } from "./game/audio.js";
 import "./App.css";
 
+// Magenta mode tints the whole screen (light by default; ?tint=duotone or ?tint=neon to try others)
+const MAGENTA_TINT = (typeof location !== "undefined" && new URLSearchParams(location.search).get("tint")) || "light";
+
 function snapshot(st) {
   const lastT = st.schedule[st.schedule.length - 1].t;
   return {
@@ -534,6 +537,7 @@ export default function App() {
       </div>
       <SideCharacter who="muse" quote="Muse is enterprise scale" line={lines.muse} />
       </div>
+      {mode === "magenta" && !snap.timeStop && <div className={`magenta-tint tint-${MAGENTA_TINT}`} aria-hidden="true" />}
       <canvas ref={ghostRef} className="ghost" width={80} height={88} />
       <footer>{!touch && <span className="keys">Keys: 1 to 8 pick plants, arrows pick a mode or level, Esc cancels, R uses Root Access, Space starts and pauses, M mutes, N skips the song, F toggles 2x speed. Right-click or Recall removes a plant for half its dew back. · </span>}<a href="?editor" style={{ color: "#8fffe6" }}>🎛 Song editor</a> · <a href="https://github.com/Phansa/mongovsmuse/issues/new" target="_blank" rel="noreferrer" style={{ color: "#8fffe6" }}>🐞 Report a bug</a></footer>
     </main>

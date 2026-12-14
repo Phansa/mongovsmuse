@@ -20,7 +20,7 @@ export default function GameCanvas({ stateRef, canvasRef, pointerRef, selected, 
     // Hover is computed every frame from the latest pointer position, so the
     // snapped preview tracks the cursor even while dragging from a card.
     const hover = pointerRef.current ? clientToBoard(canvasRef.current, pointerRef.current) : null;
-    if (ctx) render(ctx, st, { selected, hover });
+    if (ctx) render(ctx, st.demo ? st.demo.sim : st, st.demo ? {} : { selected, hover });
     sinceSnap.current += dt;
     if (sinceSnap.current > 0.1) { sinceSnap.current = 0; onTick(); }
   });

@@ -1,0 +1,52 @@
+// Short, hands-off demos shown before a campaign level: a new plant or Muse in action.
+// Each runs in its own sandbox board while the real level waits.
+// setup(api) places things; at[] fires later steps; the demo ends after dur seconds.
+// api: plant(type, r, c), muse(type, lane, col, opts), sim (the sandbox state)
+export const DEMOS = {
+  scout: {
+    title: "New Muse: Recruit", dur: 6,
+    text: "New Muse: the Recruit! Quick on its feet but fragile. Watch it race past a regular Muse.",
+    setup: ({ muse }) => { muse("muse", 1, 8.6, { speedMul: 3 }); muse("scout", 3, 8.6, { speedMul: 3 }); },
+  },
+  twin: {
+    title: "Twin Brace", card: "twin", dur: 6,
+    text: "Twin Brace fires two { } docs every shot. Double the damage in one tile!",
+    setup: ({ plant, muse }) => { plant("brace", 1, 1); plant("twin", 3, 1); muse("muse", 1, 7, { speedMul: 2, hp: 140 }); muse("muse", 3, 7, { speedMul: 2, hp: 140 }); },
+  },
+  ivy: {
+    title: "Index Ivy", card: "ivy", dur: 6.5,
+    text: "Index Ivy's shots chill Muses so they crawl. Same Muse, same start: the frozen one falls way behind.",
+    setup: ({ plant, muse }) => { plant("ivy", 1, 0); muse("muse", 1, 8, { speedMul: 4, hp: 900 }); muse("muse", 3, 8, { speedMul: 4, hp: 900 }); },
+  },
+  root: {
+    title: "Replica Set Root", card: "root", dur: 6.5,
+    text: "Replica Set Root is a cheap, tough wall. When it gets half eaten it fails over to a fresh copy, once.",
+    setup: ({ plant, muse, sim }) => {
+      plant("root", 2, 3); plant("brace", 2, 0);
+      const p = sim.grid[2][3]; p.hp = p.maxHp * 0.75; // so the failover shows quickly
+      muse("mega", 2, 3.9, { speedMul: 2, dpsMul: 2 });
+    },
+  },
+  drop: {
+    title: "Drop Bloom", card: "drop", dur: 5,
+    text: "Drop Bloom: plant it in the middle of a crowd and boom, the whole 3×3 around it is wiped!",
+    setup: ({ muse }) => { for (const r of [1, 2, 3]) for (const c of [4.7, 6.1, 6.95]) muse("muse", r, c, { speedMul: 0.15 }); },
+    at: [{ t: 1.2, fn: ({ plant }) => plant("drop", 2, 5) }],
+  },
+  ttl: {
+    title: "TTL Thistle", card: "ttl", dur: 5,
+    text: "TTL Thistle: plant it in a busy row and every Muse in that row expires!",
+    setup: ({ muse }) => { for (const c of [3.5, 4.6, 5.8, 7, 8.2]) muse(c > 6 ? "mega" : "muse", 2, c, { speedMul: 0.5 }); },
+    at: [{ t: 1.2, fn: ({ plant }) => plant("ttl", 2, 1) }],
+  },
+  shard: {
+    title: "Shard Shrub", card: "shard", dur: 6,
+    text: "Shard Shrub fires into three lanes at once: its own row and the rows above and below.",
+    setup: ({ plant, muse }) => { plant("shard", 2, 1); for (const r of [1, 2, 3]) muse("muse", r, 7.5, { speedMul: 2, hp: 100 }); },
+  },
+  merger: {
+    title: "New Muse: Merger", card: null, dur: 7,
+    text: "New Muse: the Merger! Drop it and it splits into three small Muses across three lanes. Weaker, but more of them.",
+    setup: ({ plant, muse }) => { plant("shard", 2, 0); plant("twin", 2, 1); muse("merger", 2, 6, { speedMul: 2, hp: 120 }); },
+  },
+};

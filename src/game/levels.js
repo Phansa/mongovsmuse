@@ -29,7 +29,7 @@ export const CAMPAIGN = [
   {
     id: "recruiting", title: "The Recruiting Drive", blurb: "Fast recruits. Twin Brace and Index Ivy join.",
     plants: ["leaf", "brace", "twin", "ivy"], startDew: 150,
-    intro: "recruiting", unlocks: ["twin", "ivy"],
+    intro: "recruiting", unlocks: ["twin", "ivy"], demos: ["scout", "twin", "ivy"],
     build: () => ({
       spawns: waves((add) => {
         add(20, "muse"); add(34, "scout"); add(46, "muse", 2, 4); add(58, "scout", 2, 3);
@@ -42,7 +42,7 @@ export const CAMPAIGN = [
   {
     id: "takeover", title: "The Hostile Takeover", blurb: "The first huge surge. Replica Set Root and Drop Bloom join.",
     plants: ["leaf", "brace", "twin", "ivy", "root", "drop"], startDew: 175,
-    intro: "takeover", unlocks: ["root", "drop"],
+    intro: "takeover", unlocks: ["root", "drop"], demos: ["root", "drop"],
     build: () => {
       const lvl = level1();
       // the classic level, with recruits mixed in and a meaner surge
@@ -54,7 +54,7 @@ export const CAMPAIGN = [
   {
     id: "merger", title: "The Merger", blurb: "Muses that split across lanes. Shard Shrub and TTL Thistle join.",
     plants: ["leaf", "brace", "twin", "ivy", "root", "shard", "drop", "ttl"], startDew: 175,
-    intro: "merger", unlocks: ["shard", "ttl"],
+    intro: "merger", unlocks: ["shard", "ttl"], demos: ["shard", "ttl", "merger"],
     build: () => ({
       spawns: waves((add) => {
         add(20, "muse"); add(36, "merger"); add(52, "muse", 2, 3); add(66, "merger", 2, 5);

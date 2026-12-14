@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { createState, musesLeft, update, cellAt, plant, recall, cooldownLeft, endlessWaveStart, ENDLESS_WAVE_LEN, startTutorial, endTutorial } from "./game/engine.js";
+import { createState, musesLeft, update, cellAt, plant, recall, cooldownLeft, endlessWaveStart, ENDLESS_WAVE_LEN, startTutorial, endTutorial, startDemos, endDemos } from "./game/engine.js";
 import { TUTORIAL, markTutorialSeen } from "./game/tutorial.js";
+import { DEMOS } from "./game/demos.js";
 import { clientToBoard } from "./game/geometry.js";
 import { drawPlant } from "./game/render.js";
 import { PLANTS } from "./game/config.js";
@@ -12,7 +13,7 @@ import Finale from "./components/Finale.jsx";
 import { CAMPAIGN, campaignLevel, campaignProgress, unlockLevel, endlessLevel, endlessBest, saveEndlessBest, levelStars, saveStars, starsFor } from "./game/levels.js";
 import SideCharacter from "./components/SideCharacter.jsx";
 import { MONGO_LINES, MONGO_EVENTS, MUSE_LINES, MUSE_EVENTS, pick } from "./game/quotes.js";
-import { getVolumes, setMusicVolume, setMusicHold, setSfxVolume, unlock, isMuted, setMuted, restartMusic, setTempoScale, trackName, nextTrack, isShuffle, setShuffle } from "./game/audio.js";
+import { getVolumes, setMusicVolume, setMusicHold, setSfxVolume, unlock, isMuted, setMuted, restartMusic, trackName, nextTrack, isShuffle, setShuffle } from "./game/audio.js";
 import "./App.css";
 
 function snapshot(st) {
@@ -30,6 +31,7 @@ function snapshot(st) {
     track: trackName(),
     plants: st.plants,
     tutorial: st.tutorial && st.tutorial.step !== "over" ? st.tutorial.step : null,
+    demo: st.demo ? { id: st.demo.id, n: st.demo.i + 1, of: st.demo.list.length } : null,
     cooldowns: Object.fromEntries(Object.entries(PLANTS).map(([k, d]) => {
       const left = cooldownLeft(st, k);
       return [k, d.cooldown && left > 0 ? { left, frac: left / d.cooldown } : null];
@@ -70,7 +72,7 @@ export default function App() {
     if (kind === "music") setMusicVolume(v); else setSfxVolume(v);
     setVols(getVolumes());
   };
-  useEffect(() => { setTempoScale(speed); }, [speed]);
+  // 2x speeds up the game only; the music stays at normal tempo
   const [shuffle, setShuffleState] = useState(isShuffle());
   const toggleShuffle = () => { setShuffle(!isShuffle()); setShuffleState(isShuffle()); };
   const skipTrack = () => { unlock(); nextTrack(); onTick(); };
@@ -240,8 +242,13 @@ export default function App() {
     loadLevel(campaignLevel(i));
     // Day One always starts with the walkthrough (there's a Skip button)
     if (CAMPAIGN[i].tutorial) startTutorial(stateRef.current);
-    if (skipIntro) flashStart();
-    else playScene(CAMPAIGN[i].intro, flashStart);
+    // new plants and Muses get a quick hands-off demo first (not again on a retry)
+    const demos = CAMPAIGN[i].demos && !skipIntro;
+    if (demos) startDemos(stateRef.current, CAMPAIGN[i].demos);
+    // with demos, "Start!" waits until they're over
+    const go = demos ? () => setIntro(null) : flashStart;
+    if (skipIntro) go();
+    else playScene(CAMPAIGN[i].intro, go);
   };
   const begin = () => [openMap, startClassic, startEndless][choice]();
   const restart = () => (mode === "campaign" ? startLevel(levelIdx, { skipIntro: true }) : mode === "endless" ? startEndless() : toTitle());
@@ -265,6 +272,18 @@ export default function App() {
   useEffect(() => {
     if (snap.status !== "playing") setMusicHold(true);
   }, [snap.status]);
+
+  // once the new-plant demos finish (or are skipped), the level really starts
+  const hadDemo = useRef(false);
+  useEffect(() => {
+    if (snap.demo) { hadDemo.current = true; return; }
+    if (!hadDemo.current) return;
+    hadDemo.current = false;
+    if (snap.status === "playing" && !introRef.current) {
+      setIntro("start");
+      startTimer.current = setTimeout(() => setIntro(null), 1100);
+    }
+  }, [!!snap.demo]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // the tutorial only plays by itself once
   useEffect(() => { if (snap.tutorial === "done") markTutorialSeen(); }, [snap.tutorial]);
@@ -310,7 +329,7 @@ export default function App() {
         const key = Object.keys(PLANTS).filter((k) => stateRef.current.plants.includes(k))[e.key - 1];
         if (key) setSelected(key);
       }
-      else if (e.key === "Escape") setSelected(null);
+      else if (e.key === "Escape") { if (stateRef.current.demo) { endDemos(stateRef.current); onTick(); } setSelected(null); }
       else if (e.key === "p" || e.key === " ") { e.preventDefault(); setPaused((p) => !p); }
     };
     window.addEventListener("keydown", onKey);
@@ -332,7 +351,7 @@ export default function App() {
       <div className="stage">
       <SideCharacter who="mongo" quote="MongoDB is web scale" line={lines.mongo} />
       <div className="game">
-        <Hud snap={snap} selected={selected} onPick={onPick} highlight={!intro && snap.tutorial ? TUTORIAL[snap.tutorial].card : null} />
+        <Hud snap={snap} selected={selected} onPick={onPick} highlight={intro ? null : snap.demo ? DEMOS[snap.demo.id].card : snap.tutorial ? TUTORIAL[snap.tutorial].card : null} />
         <div className={`board-wrap${snap.phase === "surge" && snap.status === "playing" ? " surging" : ""}`}>
           <GameCanvas
             stateRef={stateRef}
@@ -402,6 +421,15 @@ export default function App() {
                 <div className="tutorial-text"><b>Mongo:</b> {(touch && TUTORIAL[snap.tutorial].touchText) || TUTORIAL[snap.tutorial].text}</div>
               </div>
               {snap.tutorial !== "done" && <button className="tutorial-skip" onClick={() => { endTutorial(stateRef.current); markTutorialSeen(); onTick(); }}>Skip tutorial ⏭</button>}
+            </>
+          )}
+          {!intro && snap.status === "playing" && snap.demo && (
+            <>
+              <div className="tutorial demo">
+                <div className="tutorial-text"><b>Mongo:</b> {DEMOS[snap.demo.id].text}</div>
+                {snap.demo.of > 1 && <span className="demo-count">{snap.demo.n}/{snap.demo.of}</span>}
+              </div>
+              <button className="tutorial-skip" onClick={() => { endDemos(stateRef.current); onTick(); }}>Skip ⏭</button>
             </>
           )}
           {intro === "scene" && scene && <Cutscene key={scene.id} id={scene.id} onDone={endScene} />}

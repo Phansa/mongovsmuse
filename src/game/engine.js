@@ -4,6 +4,7 @@ import {
   START_DEW, PLANTS, MUSES, BOMB_BOSS_DAMAGE, DEW, SHOT_SPEED, SLOW_FACTOR, ROLLBACK_SPEED,
 } from "./config.js";
 import { level1 } from "./level1.js";
+import { DEMOS } from "./demos.js";
 
 // Where collected dew flies to (top-left of the board, near the HUD counter).
 const DEW_TARGET = { x: 40, y: -30 };
@@ -47,7 +48,7 @@ export function createState(level = level1()) {
 }
 
 export function canPlant(st, type, r, c) {
-  return st.status === "playing" && st.plants.includes(type) && !st.grid[r][c] && st.dew >= PLANTS[type].cost && cooldownLeft(st, type) <= 0;
+  return st.status === "playing" && !st.demo && st.plants.includes(type) && !st.grid[r][c] && st.dew >= PLANTS[type].cost && cooldownLeft(st, type) <= 0;
 }
 
 // Seconds until this plant type can be planted again (0 = ready).
@@ -74,7 +75,7 @@ export function plant(st, type, r, c) {
 
 export function recall(st, r, c) {
   const p = st.grid[r][c];
-  if (!p || st.status !== "playing") return false;
+  if (!p || st.status !== "playing" || st.demo) return false;
   st.grid[r][c] = null;
   const refund = Math.floor(PLANTS[p.type].cost / 2);
   st.dew += refund;
@@ -110,10 +111,12 @@ function spawnMuse(st, type, at = {}) {
   st.lastLane = lane;
   st.events.push("muse");
   const m = MUSES[type];
-  st.muses.push({
+  const muse = {
     type, lane, x: at.x ?? CANVAS_W + 30, y: cellCenter(lane, 0).y,
     hp: m.hp, maxHp: m.hp, summon: m.summonEvery || 0, golden: !!(m.boss && st.goldenBoss), flash: 0, phase: Math.random() * 6, attacking: false,
-  });
+  };
+  st.muses.push(muse);
+  return muse;
 }
 
 // One-shot plants: Drop Bloom wipes a 3x3 area, TTL Thistle expires its whole row.
@@ -242,12 +245,47 @@ function tutorialTick(st, dt) {
   }
 }
 
+// ---- New plant / new Muse demos before a campaign level ----
+export function startDemos(st, ids) {
+  const list = ids.filter((id) => DEMOS[id]);
+  if (!list.length) return;
+  st.demo = { list, i: -1 };
+  nextDemo(st);
+}
+export function endDemos(st) { st.demo = null; }
+function nextDemo(st) {
+  const d = st.demo;
+  d.i++;
+  if (d.i >= d.list.length) { st.demo = null; return; }
+  const def = DEMOS[d.list[d.i]];
+  const sim = createState({ spawns: [{ t: 1e9, type: "muse" }], checkpoint: { t: 1e9, warn: 0, length: 0 }, startDew: 1e6, label: def.card ? `New plant: ${def.title}` : def.title });
+  sim.sandbox = true;
+  const api = {
+    sim,
+    plant: (type, r, c) => { sim.readyAt = {}; plant(sim, type, r, c); },
+    muse: (type, lane, col, o = {}) => Object.assign(spawnMuse(sim, type, { lane, x: BOARD_X + col * CELL_W }), o.hp ? { hp: o.hp, maxHp: o.hp } : {}, { speedMul: o.speedMul, dpsMul: o.dpsMul }),
+  };
+  def.setup(api);
+  Object.assign(d, { id: d.list[d.i], sim, api, t: 0, fired: 0 });
+}
+function demoTick(st, dt) {
+  const d = st.demo, def = DEMOS[d.id];
+  d.t += dt;
+  while (def.at && d.fired < def.at.length && def.at[d.fired].t <= d.t) def.at[d.fired++].fn(d.api);
+  update(d.sim, dt);
+  st.events.push(...d.sim.events.filter((e) => e !== "muse"));
+  d.sim.events.length = 0;
+  if (d.t >= def.dur) nextDemo(st);
+}
+
 function spawnDrop(st, x, y, restY) {
   st.drops.push({ x, y, restY, life: DEW.life, collecting: false, phase: Math.random() * 6 });
 }
 
 export function update(st, dt) {
   if (st.status !== "playing") return;
+  // a new-plant demo plays on its own board while the real level waits
+  if (st.demo) { demoTick(st, dt); return; }
   st.time += dt;
 
   // checkpoint
@@ -284,7 +322,7 @@ export function update(st, dt) {
     st.nextSpawn++;
   }
   st.skyTimer -= dt;
-  if (st.skyTimer <= 0) {
+  if (st.skyTimer <= 0 && !st.sandbox) {
     st.skyTimer = DEW.skyEvery;
     const x = BOARD_X + 40 + Math.random() * (BOARD_W - 80);
     spawnDrop(st, x, -20, BOARD_Y + 40 + Math.random() * (BOARD_H - 80));
@@ -363,7 +401,7 @@ export function update(st, dt) {
     const target = c >= 0 && c < COLS ? st.grid[m.lane][c] : null;
     if (target && m.x - target.x < 46 && !m.ghost) {
       m.attacking = true;
-      target.hp -= md.dps * k * dt;
+      target.hp -= md.dps * (m.dpsMul || 1) * k * dt;
       target.flash = 0.05;
       target.chewed = 0.25; // being eaten: it winces and fires slower
       if (target.type === "root" && !target.failedOver && target.hp <= target.maxHp / 2) {
@@ -376,7 +414,7 @@ export function update(st, dt) {
       if (target.hp <= 0) { st.grid[target.r][target.c] = null; st.events.push("chomp"); st.stats.plantsLost++; }
     } else {
       m.attacking = false;
-      m.x -= md.speed * k * dt;
+      m.x -= md.speed * (m.speedMul || 1) * k * dt;
     }
     const rb = st.rollbacks[m.lane];
     if (m.x < BOARD_X - 5 && rb.state === "ready") {
@@ -384,7 +422,7 @@ export function update(st, dt) {
       st.events.push("rollback");
       st.stats.rollbacks++;
     }
-    if (m.x < BOARD_X - 30 && rb.state === "spent" && st.status === "playing" && !m.ghost) {
+    if (m.x < BOARD_X - 30 && rb.state === "spent" && st.status === "playing" && !m.ghost && !st.sandbox) {
       st.status = "lost"; st.events.push("lost");
     }
   }
@@ -415,7 +453,7 @@ export function update(st, dt) {
         for (const d of [-1, 0, 1]) {
           const lane = m.lane + d;
           if (lane < 0 || lane >= ROWS) continue;
-          spawnMuse(st, into, { lane, x: m.x + 10 });
+          spawnMuse(st, into, { lane, x: m.x + 10 }).speedMul = m.speedMul;
           st.pops.push({ kind: "poof", x: m.x + 10, y: cellCenter(lane, 0).y, life: 0.4 });
         }
         st.events.push("split");
@@ -446,7 +484,7 @@ export function update(st, dt) {
 
   if (st.tutorial) tutorialTick(st, dt);
 
-  if (st.status === "playing" && !st.endless && st.nextSpawn >= st.schedule.length && st.muses.length === 0) {
+  if (st.status === "playing" && !st.endless && !st.sandbox && st.nextSpawn >= st.schedule.length && st.muses.length === 0) {
     st.status = "won";
     st.events.push("won");
   }

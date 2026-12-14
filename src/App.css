@@ -380,3 +380,6 @@ button.on { border-color: #8be05a; background: #24502f; }
 }
 .tutorial-skip { position: absolute; top: 8px; right: 8px; z-index: 5; font-size: 13px; background: rgba(12, 8, 30, .9); }
 @media (max-width: 760px), (max-height: 520px) { .tutorial-skip { top: 4px; right: 4px; font-size: 11px; padding: 4px 8px; } }
+
+/* new plant / Muse demo */
+.demo-count { font-size: 12px; opacity: .7; white-space: nowrap; }

@@ -1,7 +1,7 @@
 // Pure game simulation: no React, no canvas. update() mutates the state object.
 import {
   ROWS, COLS, BOARD_X, BOARD_Y, CELL_W, CELL_H, BOARD_W, BOARD_H, CANVAS_W,
-  START_DEW, PLANTS, MUSES, BOMB_BOSS_DAMAGE, BASE_PLANTS, DEW, SHOT_SPEED, SLOW_FACTOR, ROLLBACK_SPEED,
+  START_DEW, PLANTS, MUSES, BOMB_BOSS_DAMAGE, BELCH_CAP, BASE_PLANTS, DEW, SHOT_SPEED, SLOW_FACTOR, ROLLBACK_SPEED,
 } from "./config.js";
 import { level1 } from "./level1.js";
 import { DEMOS } from "./demos.js";
@@ -56,9 +56,7 @@ export const isVent = (st, r, c) => st.vents.some((v) => v.r === r && v.c === c)
 export const blockedAt = (st, r, c) => (st.blocked || []).find((b) => b.r === r && b.c === c);
 // How thick the smog is right now: the level's base plus whatever the Smog Belchers pump out.
 export function smogLevel(st) {
-  let s = st.smog;
-  for (const m of st.muses) s += MUSES[m.type].belch || 0;
-  return Math.min(1, s);
+  return Math.min(1, st.smog + (st.smogAdd || 0));
 }
 // Scrubber Ferns (and the Kanopy Leaf) keep the air clean in the 3x3 around them.
 export function cleanAir(st, r, c) {
@@ -559,6 +557,12 @@ export function update(st, dt) {
     m.phase += dt;
     const md = MUSES[m.type];
     if (md.boss) bossAbilities(st, m, dt);
+    if (md.belch && !m.ghost) {
+      // Smog Belchers thicken the smog for good, the longer they live
+      const before = Math.floor((st.smogAdd || 0) * 100);
+      st.smogAdd = Math.min(BELCH_CAP, (st.smogAdd || 0) + md.belch * dt);
+      if (Math.floor(st.smogAdd * 100) > before) st.pops.push({ kind: "text", x: m.x + 10, y: m.y - 60, text: "+1% smog", life: 0.9, color: "190,180,165" });
+    }
     if (md.summonEvery) {
       // the boss keeps "onboarding" new recruits into other lanes
       m.summon -= dt;

@@ -2,8 +2,11 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.4.2
+- Level 7 is now "The Oplog River", turned into a data swamp by Monolith's runoff.
+- Smog Belchers raise the smog for good the longer they live (+1% every 2 seconds, up to +25% a level).
+
 ## 1.4.1
-- Level 7's river is now "The Change Stream", turned into a data swamp by Monolith's runoff.
 - Pause button draws a real two-bar pause icon (and a play triangle while paused).
 - Home screen: the Tusker replaces the Muse beside the board while Act II is highlighted.
 

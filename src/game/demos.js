@@ -81,9 +81,9 @@ export const DEMOS = {
     setup: ({ muse }) => { muse("calf", 1, 8.4, { speedMul: 2.5 }); muse("tusker", 2, 8.4, { speedMul: 2.5 }); muse("bull", 3, 8.4, { speedMul: 2.5 }); },
   },
   river: {
-    title: "The Change Stream", label: "The Change Stream", dur: 7, smog: 0.5,
+    title: "The Oplog River", label: "The Oplog River", dur: 7, smog: 0.5,
     blocked: [0, 1, 2, 3, 4].map((r) => ({ r, c: 4, kind: "water" })),
-    text: "The Change Stream has turned into a data swamp, too polluted to plant in. Tuskers have to wade through it, which slows them right down: a good spot to hit them.",
+    text: "The Oplog River has turned into a data swamp, too polluted to plant in. Tuskers have to wade through it, which slows them right down: a good spot to hit them.",
     setup: ({ plant, muse }) => { plant("brace", 1, 1); plant("brace", 3, 1); muse("tusker", 1, 6.5, { speedMul: 2.5, hp: 900 }); muse("calf", 3, 6.5, { speedMul: 2.5, hp: 900 }); },
   },
   fern: {
@@ -98,12 +98,12 @@ export const DEMOS = {
   lily: {
     title: "Coolant Lily", card: "lily", dur: 6.5, smog: 0.5,
     blocked: [0, 1, 2, 3, 4].map((r) => ({ r, c: 4, kind: "water" })),
-    text: "Coolant Lily is the only plant that grows on the Change Stream. Its icy coolant slows Tuskers right down while they wade.",
+    text: "Coolant Lily is the only plant that grows on the Oplog River. Its icy coolant slows Tuskers right down while they wade.",
     setup: ({ plant, muse }) => { plant("lily", 2, 4); muse("tusker", 2, 7.5, { speedMul: 2, hp: 900 }); muse("tusker", 1, 7.5, { speedMul: 2, hp: 900 }); },
   },
   belcher: {
     title: "New enemy: Smog Belcher", dur: 7, smog: 0.5,
-    text: "New enemy: the Smog Belcher! While it's alive it pumps out more smog, and every Belcher makes it thicker. Knock it out fast.",
+    text: "New enemy: the Smog Belcher! Every second it's alive, the smog rises for good (up to +25% a level). Knock it out fast.",
     setup: ({ plant, muse }) => { plant("twin", 2, 1); plant("twin", 2, 2); muse("belcher", 2, 6.5, { speedMul: 2, hp: 300 }); },
   },
   auditor: {

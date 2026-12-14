@@ -19,7 +19,7 @@ export const DEFAULT_TRACKS = [
            2, -1, 1, 2, -1, 0, 1, -1, 3, 3, -1, 2, 1, -1, 0, -1],
   },
   {
-    name: "Web Scale", bpm: 180, vocals: true,
+    name: "Web Scale", bpm: 180, vocals: false,
     roots: [44, 49, 46, 51], // G#m C# A#m D#
     shapes: [[0, 3, 7, 12], [0, 4, 7, 11], [0, 3, 7, 10], [0, 4, 7, 12]],
     sections: ["breakcore", "drop", "breakcore", "chop"],
@@ -29,12 +29,7 @@ export const DEFAULT_TRACKS = [
     // Driving minor-pentatonic reese bass, semitones from each chord's root (null = rest).
     bass: [0, null, 0, 12, null, 0, 10, null, 7, null, 0, null, 3, 5, 7, null,
            0, 0, null, 12, 10, null, 7, null, 5, null, 3, null, 0, -2, -5, null],
-    // Vocal chops: chord note (0-3), vowel, optional octave shift; null = rest.
-    vox: [{ n: 2, v: "ah" }, null, null, { n: 3, v: "oh" }, null, null, { n: 2, v: "ah" }, null,
-          { n: 1, v: "ee" }, null, null, null, { n: 3, v: "ah" }, null, { n: 3, v: "ah", o: 1 }, null,
-          { n: 0, v: "oh" }, null, null, null, { n: 2, v: "ah" }, null, { n: 3, v: "ee" }, null,
-          null, null, { n: 1, v: "oo" }, null, { n: 2, v: "ah" }, null, { n: 3, v: "ah" }, { n: 3, v: "ah", o: 1 }],
-    mix: { kick: 1, snare: 1.25, hats: 1, bass: 0.55, chords: 1, lead: 1, vocals: 1, fx: 1 },
+    mix: { kick: 1, snare: 1.25, hats: 1, bass: 0.55, chords: 1, lead: 1, vocals: 0, fx: 1 },
   },
   {
     name: "Shard Storm", bpm: 168, vocals: true,

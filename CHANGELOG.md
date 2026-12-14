@@ -2,6 +2,9 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.24.1
+- Magenta: a gardener told to focus a plant now waits for it when it is only short of dew, instead of filling up on Brace Sprouts. The focus test uses a fixed random seed, so it no longer fails now and then (this was blocking deploys).
+
 ## 1.24.0
 - New Act I track "First Light in the Grove" (120 bpm, D major): a sunrise arc with the "Mongo vs Muse" theme passed from music box to steel pan to brass and bells, a half-time bridge with new marimba, flute and bell lines, and drums and bass cut up fresh every bar. New motif voices: steel pan and flute. Plays in Act I, Quick Battle, Atlas Infinite and Magenta.
 

@@ -131,6 +131,8 @@ export function gardenerTick(st, orders, dt) {
   const fav = o.favor && o.favor !== "root" && st.plants.includes(o.favor) ? o.favor : null;
   if (fav && can(st, fav)) pickT = fav;
   else if (fav && threat[r] <= def[r] * 1.5 + 15) return null; // (also while it cools down, so the dew is there when it is ready)
+  // under pressure, a ready favourite that is only short of dew is still worth waiting for, unless the lane has no defence at all
+  else if (fav && cooldownLeft(st, fav) <= 0 && def[r] > 0) return null;
   else if (can(st, "shard") && needNeighbours(r) >= 1 && o.style !== "turtle") pickT = "shard";
   else if (can(st, "ivy") && o.style === "turtle" && def[r] > 0 && !st.grid[r].some((p) => p?.type === "ivy")) pickT = "ivy";
   else if (can(st, "twin")) pickT = "twin";

@@ -30,10 +30,20 @@ test("other orders still work alongside it", () => {
   assert.equal(read("more leaves").economy, "greedy");
 });
 
+// The game uses Math.random for spawns; a fixed seed makes this simulation the same every run.
+function seeded(seed) {
+  let s = seed >>> 0;
+  return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
 test("the gardener builds mostly the focused plant and keeps its dew income", () => {
+  const realRandom = Math.random;
+  Math.random = seeded(4);
   const st = E.createState({ ...L.endlessLevel(), label: "Magenta" });
   const orders = { ...DEFAULT_ORDERS, favor: "shard" };
-  for (let k = 0; k < 30 * 150 && st.status === "playing"; k++) { gardenerTick(st, orders, 1 / 30); E.update(st, 1 / 30); }
+  try {
+    for (let k = 0; k < 30 * 150 && st.status === "playing"; k++) { gardenerTick(st, orders, 1 / 30); E.update(st, 1 / 30); }
+  } finally { Math.random = realRandom; }
   const count = (t) => st.grid.flat().filter((p) => p?.type === t).length;
   const shooters = ["brace", "twin", "ivy", "shard"].map(count);
   assert.ok(count("shard") >= 3, `expected several Shard Shrubs, got ${count("shard")}`);

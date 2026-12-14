@@ -138,8 +138,8 @@ export const DEMOS = {
     title: "The Server Farm", label: "The Server Farm · Smog 75%", dur: 7, smog: 0.75,
     vents: [{ r: 1, c: 2 }, { r: 3, c: 2 }],
     blocked: [{ r: 0, c: 6 }, { r: 1, c: 7 }, { r: 2, c: 6 }, { r: 3, c: 7 }, { r: 4, c: 6 }].map((b) => ({ ...b, kind: "rack" })),
-    text: "Smog 75%: dew plants are down to a quarter power. Server racks fill the far side (nothing grows on them, Tuskers squeeze past), but Heat Vents are everywhere. Watts are your lifeline here!",
-    setup: ({ plant, muse }) => { plant("moss", 1, 2); plant("moss", 3, 2); plant("orchid", 2, 1); muse("tusker", 2, 8, { speedMul: 2.5, hp: 400 }); },
+    text: "Smog 75%: dew plants are down to a quarter power, so Watts are your lifeline. Server racks block the far side: a Tusker has to stop and smash through one before it can walk on, which buys your plants time. Nothing grows on a rack until it's smashed.",
+    setup: ({ plant, muse }) => { plant("moss", 1, 2); plant("moss", 3, 2); plant("orchid", 2, 1); muse("tusker", 2, 8, { speedMul: 2.5, dpsMul: 4, hp: 900 }); },
   },
   spare: {
     title: "New enemy: Hot Spare", dur: 8, smog: 0.75,

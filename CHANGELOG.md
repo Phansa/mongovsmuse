@@ -2,6 +2,10 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.28.0
+- Level 9's server racks now matter: a Tusker can't walk through a rack, it has to stop and smash it (700 health, with a health bar and sparks) before walking on. A smashed rack leaves the tile clear for planting; a stampede flattens racks outright. The level 9 demo says so.
+- Level 10 now plays in grayscale from start to finish (board, cards, side characters), like its cutscenes.
+
 ## 1.27.1
 - Fan Palm demo fixed: the Tuskers start out of the Palm's reach, so you see it gust as they walk in and again before they arrive, instead of it getting eaten first.
 

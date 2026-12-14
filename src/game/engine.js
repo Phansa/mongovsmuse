@@ -1,7 +1,7 @@
 // Pure game simulation: no React, no canvas. update() mutates the state object.
 import {
   ROWS, COLS, BOARD_X, BOARD_Y, CELL_W, CELL_H, BOARD_W, BOARD_H, CANVAS_W,
-  START_DEW, PLANTS, MUSES, ALLIES, BOMB_BOSS_DAMAGE, BELCH_CAP, BASE_PLANTS, DEW, SHOT_SPEED, SLOW_FACTOR, ROLLBACK_SPEED,
+  START_DEW, PLANTS, MUSES, ALLIES, RACK_HP, BOMB_BOSS_DAMAGE, BELCH_CAP, BASE_PLANTS, DEW, SHOT_SPEED, SLOW_FACTOR, ROLLBACK_SPEED,
 } from "./config.js";
 import { level1 } from "./level1.js";
 import { DEMOS } from "./demos.js";
@@ -49,7 +49,7 @@ export function createState(level = level1()) {
     // Act II: smog slows dew; Heat Vents feed Thermal Moss, which makes Watts
     smog: level.smog || 0, vents: level.vents || [], watts: level.startWatts || 0,
     // tiles you can't plant on: the polluted river (slows walkers), server racks
-    blocked: level.blocked || [],
+    blocked: (level.blocked || []).map((b) => (b.kind === "rack" ? { ...b, hp: RACK_HP, maxHp: RACK_HP } : { ...b })),
     act2: !!level.act2,
     finalWave: level.finalWave || null, // { t, warn, length }: an announced last wave after the checkpoint
     rootAccessOn: !!level.rootAccess, // only Magenta mode gets the Root Access power-up
@@ -615,7 +615,17 @@ function rampageTick(st, m, md, dt) {
     st.events.push("chomp");
     if (p.hp <= 0) { st.grid[p.r][p.c] = null; st.stats.plantsLost++; }
   }
+  for (const b of st.blocked) if (b.kind === "rack" && b.r === m.lane && Math.abs(cellCenter(b.r, b.c).x - m.x) < 30) smashRack(st, b);
   if (m.x < BOARD_X - 80) m.gone = true;
+}
+
+// A server rack goes down: the tile is clear (and plantable) from now on.
+function smashRack(st, b) {
+  st.blocked = st.blocked.filter((x) => x !== b);
+  const { x, y } = cellCenter(b.r, b.c);
+  st.pops.push({ kind: "poof", x, y, life: 0.5, color: "255,179,71" });
+  st.pops.push({ kind: "text", x, y: y - 40, text: "rack down!", life: 1.2, color: "255,190,120" });
+  st.events.push("chomp");
 }
 
 // Lock Drones: is this plant's drone still alive and on the board?
@@ -704,6 +714,7 @@ export function update(st, dt) {
     spawnDrop(st, x, -20, BOARD_Y + 40 + Math.random() * (BOARD_H - 80));
   }
 
+  for (const b of st.blocked) if (b.flash) b.flash = Math.max(0, b.flash - dt);
   // plants
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
     const p = st.grid[r][c];
@@ -863,6 +874,8 @@ export function update(st, dt) {
     const k = m.slowed > 0 ? SLOW_FACTOR : 1;
     const c = Math.floor((m.x - 30 - BOARD_X) / CELL_W);
     const target = c >= 0 && c < COLS ? st.grid[m.lane][c] : null;
+    // a server rack in the way (level 9): walkers have to smash through it
+    const rack = !target && !md.flies && !m.ghost ? st.blocked.find((b) => b.kind === "rack" && b.r === m.lane && b.c === c && b.hp > 0) : null;
     // Hot Spare rebooting: stands still, can't be hit, then gets back up
     if (m.rebooting > 0) {
       m.rebooting -= dt; m.attacking = false;
@@ -876,6 +889,10 @@ export function update(st, dt) {
       // an allied Muse is in the way: fight it
       m.attacking = true;
       ally.hp -= md.dps * (m.dpsMul || 1) * k * dt; ally.flash = 0.05;
+    } else if (rack && m.x - cellCenter(rack.r, rack.c).x < 46) {
+      m.attacking = true;
+      rack.hp -= md.dps * (m.dpsMul || 1) * k * dt; rack.flash = 0.05;
+      if (rack.hp <= 0) smashRack(st, rack);
     } else if (target && m.x - target.x < 46 && !m.ghost && !md.lock) {
       m.attacking = true;
       target.hp -= md.dps * (m.dpsMul || 1) * k * dt;

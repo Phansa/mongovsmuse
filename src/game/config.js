@@ -145,7 +145,10 @@ export const ALLIES = {
 };
 
 // A one-shot blast that hits a boss takes this much off instead of wiping it.
-export const BELCH_CAP = 0.25; // Smog Belchers can add at most +25% smog in one level
+export const BELCH_CAP = 0.25;
+// Server racks (level 9): Tuskers can't walk through one, they have to smash it first. Once it's
+// down the tile is clear for good. A stampede flattens racks outright.
+export const RACK_HP = 700; // Smog Belchers can add at most +25% smog in one level
 
 export const BOMB_BOSS_DAMAGE = 280; // about 10% of the Overseer
 

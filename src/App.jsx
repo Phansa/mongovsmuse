@@ -445,7 +445,8 @@ export default function App() {
         <h1><span className="mongo">MONGO</span> vs <span className="muse">MUSE</span></h1>
         <p>Drag a Mongo plant onto a tile (or tap a card, then a tile), and tap the glowing dew drops. Don&apos;t let the {foeName(snap.act2)} reach the Grove!</p>
       </header>
-      <div className="stage">
+      {/* level 10 plays out in black and white, like its cutscenes */}
+      <div className={`stage${mode === "campaign" && CAMPAIGN[levelIdx]?.id === "oracle" && intro !== "begin" && intro !== "map" ? " grayscale" : ""}`}>
       <SideCharacter who="mongo" quote="MongoDB is web scale" line={lines.mongo} />
       <div className="game">
         <Hud snap={snap} selected={selected} onPick={onPick} onRootAccess={triggerRootAccess} meters={!intro && !!snap.demo && !!DEMOS[snap.demo.id].meters} highlight={intro ? null : snap.demo ? DEMOS[snap.demo.id].card : snap.tutorial ? TUTORIAL[snap.tutorial].card : null} />

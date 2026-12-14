@@ -144,6 +144,15 @@ function drawRack(ctx, b, t) {
       ctx.fillRect(x + CELL_W - 30 + k * 5, uy + 3, 3, 2);
     }
   }
+  if (b.maxHp && b.hp < b.maxHp) {
+    // dented and sparking as it gets smashed, with a health bar
+    const k = 1 - b.hp / b.maxHp;
+    if (b.flash > 0 || Math.sin(t * 20 + b.c) > 0.6) { ctx.fillStyle = "#ffe08a"; for (let i = 0; i < 3; i++) ctx.fillRect(x + 20 + ((t * 97 + i * 31) % 50), y + 10 + ((t * 53 + i * 17) % 60), 2, 2); }
+    ctx.strokeStyle = `rgba(255,140,60,${0.4 + k * 0.5})`; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x + 20, y + 20); ctx.lineTo(x + 34, y + 40); ctx.lineTo(x + 26, y + 58); ctx.stroke();
+    ctx.fillStyle = "rgba(0,0,0,.6)"; ctx.fillRect(x + 16, y + CELL_H - 12, CELL_W - 32, 5);
+    ctx.fillStyle = "#ffb347"; ctx.fillRect(x + 16, y + CELL_H - 12, (CELL_W - 32) * (b.hp / b.maxHp), 5);
+  }
   ctx.restore();
 }
 

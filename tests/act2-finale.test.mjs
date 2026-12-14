@@ -179,3 +179,18 @@ test("level 10's gold flag: a huge herd marches in, the golden Architect wipes i
   if (boss && st.muses.includes(boss)) assert.ok(boss.hp <= bossHp - E.GOLDEN_BOSS_DAMAGE + 1, "the Oracle took the blast");
   assert.ok(st.allies.includes(ev.architect), "the Architect stays to fight");
 });
+
+test("a Tusker has to smash through a server rack, and a stampede flattens one", () => {
+  const rack = [{ r: 2, c: 6, kind: "rack" }];
+  const { st, m } = sandbox("tusker", 2, [], { blocked: rack });
+  m.x = E.cellCenter(2, 7).x;
+  run(st, 8);
+  assert.ok(m.attacking && m.x > E.cellCenter(2, 6).x, "stopped at the rack, chewing");
+  assert.ok(st.blocked[0].hp < st.blocked[0].maxHp);
+  run(st, 20);
+  assert.equal(st.blocked.length, 0, "the rack is down");
+  assert.ok(m.x < E.cellCenter(2, 6).x, "and it walked on");
+  const { st: s2 } = sandbox("rampage", 2, [], { blocked: rack });
+  run(s2, 6);
+  assert.equal(s2.blocked.length, 0, "the stampede flattened it");
+});

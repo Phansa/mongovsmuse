@@ -2,6 +2,9 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.34.0
+- Clean air brings the colour back: the 3x3 pocket round every Scrubber Fern and Kanopy Leaf is drawn in full colour while the rest of the board stays as gray as the smog. That includes level 10, where each Kanopy Leaf is a patch of colour in the black and white. The board now grays itself as it draws, so the pockets fade softly at their edges.
+
 ## 1.33.0
 - The Oracle's orb blazes on her prophecies in the level 10 cutscene: lines marked orb: true light it up with a wide bloom that eases in and out. Her other lines leave it quiet. In battle the orb blooms the same way when she attacks.
 

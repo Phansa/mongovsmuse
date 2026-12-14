@@ -162,6 +162,32 @@ function drawRack(ctx, b, t, canHack) {
   ctx.restore();
 }
 
+// Act II: the board drains of colour as thick as the smog is (live, so a Smog Belcher grays it
+// further), except in the clean-air pockets round Scrubber Ferns and Kanopy Leafs, where the
+// colour comes back. A saturation blend through a mask: much cheaper than a canvas filter.
+let grayMask = null;
+function drawSmogGray(ctx, st) {
+  if (!st.smog) return;
+  const g = smogLevel(st);
+  if (g <= 0) return;
+  if (!grayMask) {
+    grayMask = typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(CANVAS_W, CANVAS_H) : Object.assign(document.createElement("canvas"), { width: CANVAS_W, height: CANVAS_H });
+  }
+  const m = grayMask.getContext("2d");
+  m.globalCompositeOperation = "source-over"; m.clearRect(0, 0, CANVAS_W, CANVAS_H);
+  m.fillStyle = "#808080"; m.fillRect(0, 0, CANVAS_W, CANVAS_H);
+  const clean = st.grid.flat().filter((p) => p && PLANTS[p.type].clean);
+  if (clean.length) {
+    // cut the pockets out with soft edges, so colour seeps back into the clean air
+    m.globalCompositeOperation = "destination-out"; m.fillStyle = "#000"; m.shadowColor = "#000"; m.shadowBlur = 18;
+    for (const p of clean) { roundRect(m, p.x - CELL_W * 1.5 + 10, p.y - CELL_H * 1.5 + 10, CELL_W * 3 - 20, CELL_H * 3 - 20, 22); m.fill(); }
+    m.shadowBlur = 0;
+  }
+  ctx.save(); ctx.globalCompositeOperation = "saturation"; ctx.globalAlpha = g;
+  ctx.drawImage(grayMask, 0, 0);
+  ctx.restore();
+}
+
 // Drifting smog over the board; thicker the higher the smog level.
 const smogPuffs = Array.from({ length: 14 }, (_, i) => ({ x: (i * 173) % 1000, y: 40 + ((i * 97) % 440), r: 90 + (i * 37) % 80, sp: 6 + (i % 4) * 3 }));
 function drawSmog(ctx, st) {
@@ -229,6 +255,7 @@ export function render(ctx, st, ui) {
   const ts = st.timeStop;
   if (!ts) {
     renderScene(ctx, st, ui);
+    drawSmogGray(ctx, st);
     const gf = st.pops.find((p) => p.kind === "goldflash");
     if (gf) { ctx.fillStyle = `rgba(255,236,150,${gf.life * 0.85})`; ctx.fillRect(0, 0, CANVAS_W, CANVAS_H); }
     const fl = st.pops.find((p) => p.kind === "flash");

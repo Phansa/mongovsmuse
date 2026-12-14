@@ -73,7 +73,8 @@ export const DEFAULT_TRACKS = [
   // ---- Act II: bleak steampunk, for the smog levels ----
   {
     name: "Ashen Gears", bpm: 84, vocals: false, act2: true,
-    motif: [{ id: "mongo-vs-muse", bar: 4, inst: "organ", minor: true, oct: 0 }, { id: "mongo-vs-muse", bar: 12, inst: "musicbox", minor: true }],
+    // Act II's Foundry theme only (no main leitmotif): low organ in bars 5-6, music box in bars 13-14
+    motif: [{ id: "foundry", bar: 4, inst: "organ", minor: true, oct: 0 }, { id: "foundry", bar: 12, inst: "musicbox", minor: true }],
     roots: [50, 46, 43, 45], // Dm Bb Gm A: slow and mournful
     shapes: [[0, 3, 7, 12], [0, 4, 7, 11], [0, 3, 7, 10], [0, 4, 7, 10]],
     sections: ["break", "drop", "break", "chop"],

@@ -2,6 +2,9 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.20.3
+- Ashen Gears: the main leitmotif is gone; it uses only Act II's Foundry theme (low organ in bars 5-6, music box in bars 13-14). The static on bars 2-3 stays.
+
 ## 1.20.2
 - Plant cards fit better when a level has lots of them: on desktop they go compact (no blurb line) so the top bar stays at two rows in Act II, and on landscape phones the cards shrink to share one row with the wave bar as a thin strip underneath, so the enemy counter is never cut off.
 

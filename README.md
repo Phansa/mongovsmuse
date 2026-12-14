@@ -4,13 +4,58 @@ An original lane defense game made with React and Vite. Plant Mongo plants in th
 
 **Play:** https://phansa.github.io/mongovsmuse/
 
-Modes: **Campaign Act I** (5 levels with cutscenes and a boss), **Campaign Act II** (The Smog of Monolith: smog, Heat Vents, Watts, and a new enemy, the Tuskers; level 6 so far), **Quick Battle**, **Atlas Infinite** (endless waves), and **Magenta** (an AI gardener plants for you while you give it orders: strategy buttons, priority rows, or typed orders like "wall off row 3").
+![Home screen](docs/screenshots/home.png)
+
+## Modes
+
+- **Campaign Act I:** 5 levels with cutscenes, ending in a boss fight with the Muse Overseer.
+- **Campaign Act II, The Smog of Monolith:** smog, Heat Vents, Watts and a new enemy, the Tuskers. It unlocks once Act I is beaten, and more levels are on the way.
+- **Quick Battle:** one classic level.
+- **Atlas Infinite:** endless waves. How far can you get?
+- **Magenta:** an AI gardener plants for you while you give it orders: strategy buttons, priority rows, or typed orders like "wall off row 3". Fast forward goes up to 5x here.
+
+## How to play
+
+![A battle in progress](docs/screenshots/battle.png)
+
+1. **Collect dew.** Dew is your money. Plant **Mongo Leafs** first: they grow dew drops. Tap the glowing drops to collect them.
+2. **Plant defenders.** Drag a plant card onto a tile, or tap a card and then a tile. Each card shows its cost and has a short cooldown before you can plant it again.
+3. **Hold the lanes.** Enemies walk in from the right. Shooters like the **Brace Sprout** fire down their own lane, so cover every row.
+4. **Survive the surge.** The flag on the progress bar marks the halfway surge, when a big wave comes at once.
+5. **Last line of defence.** Each row has one **Rollback** that clears the row the first time an enemy gets through. After that, the next enemy through that row ends the game.
+
+Tips: put walls (Replica Set Root) in front of your shooters, use Index Ivy to slow tough enemies, and save bombs for crowds. Recall a plant (or right-click it) to get half its dew back.
+
+**Controls:** keys 1–8 pick plants, Esc cancels, Space starts and pauses, F fast-forwards, M mutes, N skips the song. On phones, just tap and drag.
+
+### Act II: The Smog of Monolith
+
+![Level 7, the Oplog River](docs/screenshots/act2-oplog-river.png)
+
+- **Smog** weakens your plants. The meter shows how strong they are right now (for example "plants at 50% power"). Scrubber Fern clears the air around it.
+- **Watts** are a second resource. Plant **Thermal Moss** on a Heat Vent, and it puffs out ⚡ sparks you tap to collect, just like dew. Watt plants ignore the smog.
+- **Tuskers** are machine elephants that replace the Muses. Watch out for **Stampedes** during surge waves: Rampagers charge down a lane, halve every plant's health and flatten Thermal Moss and Scrubber Fern outright.
+- **Smog Belchers** raise the smog level permanently the longer they live, so take them down fast.
+
+Act II plants: **Thermal Moss** (Watts on vents), **Arc Orchid** (single shot that ignores armour), **Storm Orchid** (chain lightning), **Scrubber Fern** (clean air, one at a time) and **Coolant Lily** (floats on the river and slows enemies).
+
+### Cutscenes
+
+![A cutscene](docs/screenshots/cutscene.png)
+
+Each campaign level opens with a short story scene. Tap or press Space once to finish a line and again to move on, or use Skip.
+
+### Song Studio
+
+![Song Studio](docs/screenshots/song-studio.png)
+
+All the music is original and made live in the browser. Open the [Song Studio](https://phansa.github.io/mongovsmuse/?editor) to play and remix any song. Each song has its own link, for example [`?editor/lastlightoverthegrove`](https://phansa.github.io/mongovsmuse/?editor/lastlightoverthegrove).
 
 ## Found a bug?
 
 Please [open a GitHub issue](https://github.com/Phansa/mongovsmuse/issues/new) so the developer can fix it. Say what you were doing, what you expected, and what happened instead, plus your device and browser (for example "iPhone, Safari"). A screenshot helps a lot.
 
-## Plants
+## Act I plants
 
 - **Mongo Leaf** (50 dew): grows a dew drop every 11 seconds.
 - **Brace Sprout** (100 dew): fires { } JSON docs down its lane.

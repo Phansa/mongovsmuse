@@ -13,6 +13,8 @@ export const CANVAS_H = BOARD_Y + BOARD_H + 30;
 export const START_DEW = 100;
 
 // cooldown: seconds (game time, so 2x halves it) before another can be planted.
+// Act II smog weakens every plant: at 25% smog they run at 75% power (dew and firing speed).
+// Plants marked smogProof (the Watt-powered ones) ignore it. Flip it here to change that.
 export const PLANTS = {
   leaf: {
     name: "Mongo Leaf", cost: 50, hp: 300, blurb: "Grows dew",
@@ -49,11 +51,11 @@ export const PLANTS = {
   // ---- Act II: the smog. Watts come from Heat Vents ----
   moss: {
     name: "Thermal Moss", cost: 50, hp: 300, blurb: "On a vent: makes ⚡",
-    act2: true, ventOnly: true, wattEvery: 4, watts: 10, cooldown: 5,
+    act2: true, smogProof: true, ventOnly: true, wattEvery: 4, watts: 10, cooldown: 5,
   },
   orchid: {
     name: "Arc Orchid", cost: 0, wattCost: 60, hp: 300, blurb: "Chain lightning",
-    act2: true, fireEvery: 2, damage: 34, chain: 3, chainRange: 150, cooldown: 8,
+    act2: true, smogProof: true, fireEvery: 2, damage: 34, chain: 3, chainRange: 150, cooldown: 8,
   },
   fern: {
     name: "Scrubber Fern", cost: 75, hp: 300, blurb: "Clears smog nearby",

@@ -470,8 +470,8 @@ export function update(st, dt) {
     p.hijacked = Math.max(0, (p.hijacked || 0) - dt);
     if (p.hijacked > 0 || (p.type === "leaf" && st.time < (st.dewFrozenUntil || 0))) continue; // frozen or taken over: does nothing
     // smog chokes the Mongo Leafs: at 25% smog they grow dew 25% slower
-    // (a Scrubber Fern next to it keeps the air clean)
-    const smogK = p.type === "leaf" ? 1 - (cleanAir(st, r, c) ? 0 : smogNow) : 1;
+    // smog saps every plant's power (dew and firing speed); a Scrubber Fern next to it keeps the air clean
+    const smogK = PLANTS[p.type].smogProof || PLANTS[p.type].bomb ? 1 : 1 - (cleanAir(st, r, c) ? 0 : smogNow);
     p.timer -= (p.chewed > 0 && !PLANTS[p.type].bomb ? dt * CHEWED_RATE : dt) * smogK;
     if (p.type === "leaf" && p.timer <= 0) {
       p.timer = PLANTS.leaf.dropEvery;

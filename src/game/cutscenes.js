@@ -91,7 +91,7 @@ export const CUTSCENES = {
       set: { tusker1: { x: 870, show: true } } },
     { who: "mongo", text: "That's... an elephant. A very large, very angry, very legacy elephant." },
     { who: "tusker", text: "PRRRAAAWWNNK. ROW. LOCKED." },
-    { who: "mongo", text: "Our Leafs are coughing! Smog is at 25%. They're growing dew slower." },
+    { who: "mongo", text: "Everyone's coughing! Smog is at 25%, so every plant is down to 75% power. Slower dew, slower shots." },
     { who: "auditor", text: "Greetings. This Grove is running unlicensed photosynthesis. Please stand by for an audit.",
       set: { auditor: { x: 720, show: true } } },
     { who: "architect", text: "Licence Auditors. Slow, armoured, and they never, ever leave." },

@@ -51,7 +51,7 @@ export const DEMOS = {
   },
   smog: {
     title: "Smog: 25%", label: "Smog warning: 25%", card: "leaf", dur: 8, smog: 0.25, vents: [{ r: 1, c: 5 }, { r: 3, c: 5 }],
-    text: "Smog is at 25%, so Mongo Leafs grow dew 25% slower, and it gets worse every level. Don't lean on Leafs alone: grow Thermal Moss on the glowing Heat Vents for Watts.",
+    text: "Smog 25%: all plants are at 75% power. Leafs grow dew slower and shooters fire slower. It gets worse every level! Watt plants ignore smog: grow Thermal Moss on the glowing Heat Vents.",
     setup: ({ plant, sim }) => {
       sim.watts = 0;
       for (const r of [0, 1, 2, 3, 4]) plant("leaf", r, 0);

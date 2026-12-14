@@ -430,6 +430,7 @@ button.on { border-color: #8be05a; background: #24502f; }
 .act2-meters { display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 6px 10px; border-radius: 12px; background: rgba(40, 30, 20, .55); border: 1px solid #7a5a3a; min-width: 92px; }
 .act2-meters .watts { color: #ffd65a; font-size: 18px; white-space: nowrap; }
 .act2-meters .smog { font-size: 11px; color: #d8cfc4; display: flex; flex-direction: column; gap: 2px; }
+.smog-power { color: #ffb38a; font-weight: bold; }
 .smog-bar { display: block; height: 6px; border-radius: 3px; background: rgba(0,0,0,.5); overflow: hidden; }
 .smog-bar span { display: block; height: 100%; background: linear-gradient(90deg, #8a8070, #5c5448); }
 .cost.watt-cost { color: #ffd65a; }

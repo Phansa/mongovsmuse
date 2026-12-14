@@ -14,8 +14,9 @@ export default function Hud({ snap, selected, onPick, highlight, onRootAccess })
       {snap.act2 && (
         <div className="act2-meters">
           <div className="watts" title="Watts: made by Thermal Moss on Heat Vents">⚡ <b>{snap.watts}</b></div>
-          <div className="smog" title={`Smog: Mongo Leafs grow dew ${Math.round(snap.smog * 100)}% slower`}>
+          <div className="smog" title={`Smog ${Math.round(snap.smog * 100)}%: every plant makes dew and fires ${Math.round(snap.smog * 100)}% slower. Watt plants (⚡) ignore it.`}>
             <span>Smog {Math.round(snap.smog * 100)}%</span>
+            <span className="smog-power">plants at {100 - Math.round(snap.smog * 100)}% power</span>
             <span className="smog-bar"><span style={{ width: `${snap.smog * 100}%` }} /></span>
           </div>
         </div>

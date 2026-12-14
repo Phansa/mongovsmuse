@@ -372,7 +372,7 @@ export default function App() {
             </div>
           )}
           {intro === "scene" && scene && <Cutscene key={scene.id} id={scene.id} onDone={endScene} />}
-          {intro === "finale" && <Finale onDone={openMap} />}
+          {intro === "finale" && <Finale onDone={toTitle} />}
           {!intro && (mode === "campaign" ? (
             <Overlay status={snap.status} paused={paused} onResume={() => setPaused(false)} stats={snap.stats} time={snap.time} stars={stars}
               title={snap.status === "won" ? (levelIdx === CAMPAIGN.length - 1 ? "The Grove is web scale!" : `${CAMPAIGN[levelIdx].title}: cleared!`) : null}

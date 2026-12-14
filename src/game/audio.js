@@ -113,6 +113,42 @@ export function editorStop() {
   stopMusic();
   if (ac && muted) master.gain.setTargetAtTime(0, ac.currentTime, 0.05);
 }
+// Render a whole song (bar 1 to 16, once, ignoring any loop) into an audio buffer, silently
+// and faster than real time: the same engine schedules every note into an OfflineAudioContext.
+let rendering = false;
+export async function renderSong(track) {
+  const Off = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  if (!Off) return null;
+  const keep = { ac, master, musicBus, trackBus, padBus, sfxBus, P, decayFilter, editorTrack, editorLoop, liveBpm, s0Mix, surge, special, tempoScale, noiseBuf };
+  let ctx;
+  try {
+    editorTrack = track; editorLoop = null; surge = false; special = null; tempoScale = 1;
+    // how long one pass lasts (a song may change tempo as it goes)
+    let len = 0;
+    for (let i = 0; i < 16 * BAR; i++) {
+      const sk = smogcoreAt(track, i);
+      const bpm = sk >= 0 && track.smogcore.bpm ? track.smogcore.bpm[0] + (track.smogcore.bpm[1] - track.smogcore.bpm[0]) * sk : track.bpm;
+      len += 60 / bpm / 4;
+    }
+    const rate = 44100, tail = 3;
+    ctx = new Off(2, Math.ceil((len + tail + 0.1) * rate), rate);
+    ac = ctx; rendering = true; noiseBuf = null;
+    master = ac.createGain(); master.gain.value = 0.8; master.connect(ac.destination);
+    const drive = ac.createWaveShaper(); drive.curve = crushCurve(2.2);
+    musicBus = ac.createGain(); musicBus.gain.value = 0.26;
+    musicBus.connect(drive); drive.connect(master);
+    sfxBus = ac.createGain(); sfxBus.connect(master);
+    s0Mix = null; newTrackBus();
+    let t = 0.1;
+    for (let i = 0; i < 16 * BAR; i++) { scheduleStep(i, t); t += stepLen(); }
+  } finally {
+    // put the live engine back before the (async) render runs
+    ({ ac, master, musicBus, trackBus, padBus, sfxBus, P, decayFilter, editorTrack, editorLoop, liveBpm, s0Mix, surge, special, tempoScale, noiseBuf } = keep);
+    rendering = false;
+  }
+  return ctx.startRendering();
+}
+
 // Record what the studio plays (the whole mix, stereo PCM) so it can be saved as a file.
 let capture = null;
 export function captureStart() {
@@ -448,7 +484,7 @@ function calloutStep(T, i, t) {
       // speech engines start a little late, so fire slightly early
       const delay = Math.max(0, (t - ac.currentTime) * 1000 - 120);
       const vol = T.mix?.vocals ?? 1;
-      setTimeout(() => speak(c.text, vol), delay);
+      if (!rendering) setTimeout(() => speak(c.text, vol), delay); // (the browser's voice can't be recorded into a file)
       // a little punch under each word
       noise(P.fx, t, 0.12, { vol: 0.2, freq: 1200, q: 0.8 });
     }

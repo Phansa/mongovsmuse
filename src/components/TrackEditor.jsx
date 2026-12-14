@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { DEFAULT_TRACKS, saveTrack, resetTrack, blankTrack, isDefaultTrack, staleEdits } from "../game/tracks.js";
-import { editorPlay, editorStop, editorUpdate, editorSetLoop, audition, playheadStep, trackList, PARTS, speak, auditionMotif, getVolumes, setMusicVolume, captureStart, captureStop, editorPlayOnce } from "../game/audio.js";
+import { editorPlay, editorStop, editorUpdate, editorSetLoop, audition, playheadStep, trackList, PARTS, speak, auditionMotif, getVolumes, setMusicVolume, renderSong } from "../game/audio.js";
 import { MOTIFS, MOTIF_INSTRUMENTS } from "../game/motifs.js";
 import "./TrackEditor.css";
 
@@ -268,34 +268,31 @@ export default function TrackEditor() {
   const play = () => { editorPlay(track); setPlaying(true); };
   const stop = () => { editorStop(); setPlaying(false); };
   const flash = (m) => { setMsg(m); setTimeout(() => setMsg(""), 2500); };
-  // ⬇ Download as MP3: play the song once through (all 16 bars, with your edits) while
-  // recording it, then encode it to MP3 in the browser and save it under the song's name.
-  const [rendering, setRendering] = useState(null); // seconds recorded so far, while recording
+  // ⬇ Download MP3: one press. The whole song (bars 1-16, once, with your edits, whatever is
+  // looped or selected) is rendered silently and faster than real time, encoded to MP3 in the
+  // browser and saved under the song's name. Nothing to play or wait through.
+  const [rendering, setRendering] = useState(null); // progress text while working
   const downloadMp3 = async () => {
     if (rendering !== null) return;
-    editorStop(); setPlaying(false);
-    editorPlayOnce(track);
-    if (!captureStart()) { editorStop(); flash("Sound isn't available in this browser"); return; }
-    setPlaying(true); setRendering(0);
-    const t0 = performance.now();
-    await new Promise((done) => {
-      const tick = setInterval(() => {
-        setRendering(Math.round((performance.now() - t0) / 1000));
-        if (playheadStep() >= 16 * 16) { clearInterval(tick); setTimeout(done, 1500); } // + a moment for the last notes to ring out
-      }, 200);
-    });
-    const pcm = captureStop();
-    editorStop(); setPlaying(false); setRendering(null);
-    loop && editorSetLoop([loop.a, loop.b]);
-    setMsg("Encoding MP3…");
+    setRendering("Rendering…");
+    await new Promise((r) => setTimeout(r, 30)); // let the button update first
+    let buf;
+    try { buf = await renderSong(clone(track)); } catch { buf = null; }
+    if (!buf) { setRendering(null); flash("This browser can't render audio files."); return; }
+    const pcm = { left: buf.getChannelData(0), right: buf.getChannelData(1), rate: buf.sampleRate };
+    // bring it up to a healthy level (peak about -1 dB)
+    let peak = 0;
+    for (const ch of [pcm.left, pcm.right]) for (let k = 0; k < ch.length; k++) peak = Math.max(peak, Math.abs(ch[k]));
+    const gain = peak > 0 ? Math.min(4, 0.89 / peak) : 1;
+    setRendering("Encoding… 0%");
     const { Mp3Encoder } = await import("@breezystack/lamejs"); // loaded only when needed
     const enc = new Mp3Encoder(2, pcm.rate, 192);
-    const toI16 = (f) => { const o = new Int16Array(f.length); for (let k = 0; k < f.length; k++) { const v = Math.max(-1, Math.min(1, f[k])); o[k] = v < 0 ? v * 0x8000 : v * 0x7fff; } return o; };
+    const toI16 = (f) => { const o = new Int16Array(f.length); for (let k = 0; k < f.length; k++) { const v = Math.max(-1, Math.min(1, f[k] * gain)); o[k] = v < 0 ? v * 0x8000 : v * 0x7fff; } return o; };
     const l16 = toI16(pcm.left), r16 = toI16(pcm.right), parts = [];
     for (let k = 0; k < l16.length; k += 1152 * 20) {
       const b = enc.encodeBuffer(l16.subarray(k, k + 1152 * 20), r16.subarray(k, k + 1152 * 20));
       if (b.length) parts.push(b);
-      if (k % (1152 * 400) === 0) await new Promise((r) => setTimeout(r)); // keep the page responsive
+      if (k % (1152 * 400) === 0) { setRendering(`Encoding… ${Math.round((k / l16.length) * 100)}%`); await new Promise((r) => setTimeout(r)); } // keep the page responsive
     }
     parts.push(enc.flush());
     const url = URL.createObjectURL(new Blob(parts, { type: "audio/mpeg" }));
@@ -303,6 +300,7 @@ export default function TrackEditor() {
     a.href = url; a.download = `${track.name.replace(/[\\/:*?"<>|]/g, "").trim() || "song"}.mp3`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
+    setRendering(null);
     flash("MP3 saved");
   };
 
@@ -338,8 +336,8 @@ export default function TrackEditor() {
           <input className="name" value={track.name} aria-label="Track name"
             onChange={(e) => { const v = e.target.value; edit((t) => { t.name = v; }); }} />
         )}
-        <button onClick={downloadMp3} disabled={rendering !== null} title="Plays the song once through while recording it, then saves it as an MP3">
-          {rendering !== null ? `⏺ Recording… ${rendering}s` : "⬇ Download MP3"}
+        <button onClick={downloadMp3} disabled={rendering !== null} title="Saves the whole song (all 16 bars, once, with your edits) as an MP3. No need to play it.">
+          {rendering !== null ? `⏳ ${rendering}` : "⬇ Download MP3"}
         </button>
         {oldEdit && (
           <div className="stale-note" role="status">

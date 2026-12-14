@@ -576,9 +576,18 @@ export default function App() {
                 : <><rect x="4.5" y="3" width="4" height="14" rx="1" fill="currentColor" /><rect x="11.5" y="3" width="4" height="14" rx="1" fill="currentColor" /></>}
             </svg>{paused ? "Resume" : "Pause"}
           </button>
-          <button onClick={cycleSpeed} aria-pressed={speed > 1} className={speed > 1 ? "on" : ""} title={maxSpeed > 2 ? "Fast forward: 1x to 5x (F)" : "Fast forward (F)"}>
-            {speed > 1 ? `⏩ ${speed}x` : "1x"}
-          </button>
+          {maxSpeed > 2 ? (
+            // Magenta goes up to 5x, so it gets a dropdown (F still steps through the speeds)
+            <label className={`speed-pick${speed > 1 ? " on" : ""}`} title="Game speed (F)">
+              ⏩ <select value={speed} onChange={(e) => setSpeed(+e.target.value)} aria-label="Game speed">
+                {[1, 2, 3, 4, 5].map((v) => <option key={v} value={v}>{v}x</option>)}
+              </select>
+            </label>
+          ) : (
+            <button onClick={cycleSpeed} aria-pressed={speed > 1} className={speed > 1 ? "on" : ""} title="Fast forward (F)">
+              {speed > 1 ? `⏩ ${speed}x` : "1x"}
+            </button>
+          )}
           <button onClick={restart}>Restart</button>
           {mode === "campaign" && <button onClick={() => openMap()} disabled={intro === "scene"}>🗺 Levels</button>}
           <button onClick={toTitle} disabled={intro === "begin"}>🏠 Home</button>

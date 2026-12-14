@@ -482,3 +482,8 @@ button.on { border-color: #8be05a; background: #24502f; }
   .act2-meters .smog-power, .act2-meters .smog-bar { display: none; }
   .act2-meters .smog { white-space: nowrap; }
 }
+
+/* Magenta's game-speed dropdown */
+.speed-pick { display: inline-flex; align-items: center; gap: 4px; color: #8fffe6; font-size: 13px; padding: 0 4px; }
+.speed-pick select { background: #1a1238; color: #8fffe6; border: 1px solid #5b3fc4; border-radius: 8px; padding: 6px 6px; font: inherit; font-size: 14px; cursor: pointer; }
+.speed-pick.on select { border-color: #ffd34d; color: #ffd34d; }

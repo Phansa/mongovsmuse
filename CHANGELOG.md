@@ -2,6 +2,10 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.22.2
+- Song Studio: Download MP3 now renders the whole song (all 16 bars once, with your edits, whatever is looped) silently in the background, faster than real time, and saves it. Nothing plays and nothing to wait through. Spoken callouts can't be included.
+- Magenta mode: game speed is a 1x-5x dropdown (F still steps through it); other modes keep the 2x button.
+
 ## 1.22.1
 - Fixed: a song you had saved in the Song Studio before we updated it kept overriding the update (for example Ashen Gears still played the old leitmotif). Older saved edits are now set aside so the new version plays; the Song Studio shows a note with "Use my old saved version" or "Forget it".
 

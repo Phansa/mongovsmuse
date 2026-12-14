@@ -298,8 +298,18 @@ export function startTutorial(st) {
 }
 export function endTutorial(st) {
   if (!st.tutorial) return;
-  st.tutorial.step = "over";
-  st.tutorial.point = null;
+  const tu = st.tutorial;
+  // skipping part-way: clear the demo Muses and give back the Rollback the demo used
+  st.muses = st.muses.filter((m) => !m.tutorial);
+  if (tu.rbLane !== undefined && !tu.rbRestored) restoreRollback(st, tu.rbLane);
+  tu.step = "over";
+  tu.point = null;
+}
+function restoreRollback(st, lane) {
+  const rb = st.rollbacks[lane];
+  if (rb.state !== "ready") st.stats.rollbacks = Math.max(0, st.stats.rollbacks - 1);
+  rb.state = "ready"; rb.x = BOARD_X - 34; rb.spin = 0;
+  if (st.tutorial) st.tutorial.rbRestored = true;
 }
 function tutorialTick(st, dt) {
   const tu = st.tutorial;
@@ -363,9 +373,7 @@ function tutorialTick(st, dt) {
     }
     if (tu.overAt !== undefined && tu.wait - tu.overAt > 2.2) {
       // the demo shouldn't cost a real Rollback
-      const rb = st.rollbacks[tu.rbLane];
-      rb.state = "ready"; rb.x = BOARD_X - 34; rb.spin = 0;
-      st.stats.rollbacks = Math.max(0, st.stats.rollbacks - 1);
+      restoreRollback(st, tu.rbLane);
       st.pops.push({ kind: "text", x: BOARD_X + 60, y: cellCenter(tu.rbLane, 0).y, text: "Rollback reset", life: 1.6 });
       tu.recalls0 = st.recalls || 0;
       go("recall");
@@ -675,7 +683,7 @@ export function update(st, dt) {
       m.x -= md.speed * (m.speedMul || 1) * k * wade * dt;
     }
     const rb = st.rollbacks[m.lane];
-    if (m.x < BOARD_X - 5 && rb.state === "ready") {
+    if (m.x < BOARD_X - 5 && rb.state === "ready" && !m.ghost) {
       rb.state = "rolling";
       st.events.push("rollback");
       st.stats.rollbacks++;

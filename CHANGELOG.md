@@ -2,6 +2,9 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.16.1
+- Fixed: skipping the Day One tutorial during the Rollback demo left that row's Rollback used up (or let a leftover demo Muse spend it). Every Rollback is back when real play starts.
+
 ## 1.16.0
 - Act II level 8, "Vendor Lock-In": Monolith's sales drones come to sign the Grove to a lifetime contract. Smog 50%, three Heat Vents, new cutscene (greyer again) and two hands-off demos.
 - New enemy, Lock Drone: flies over everything and clamps a padlock on the first plant it reaches. A locked plant does nothing (no dew, no shots, no Watts) until the drone is shot down by a plant behind it.

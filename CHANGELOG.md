@@ -2,7 +2,7 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
-## 1.34.1
+## 1.35.1
 - A Fan Palm gust blows the smog off its row for a moment: colour sweeps down the row with the wind, then fades back to gray over about 3 seconds.
 
 ## 1.35.0

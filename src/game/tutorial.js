@@ -3,7 +3,7 @@ export const TUTORIAL = {
   leaf: { text: "Welcome to the Grove! Drag a Mongo Leaf onto any tile (or tap its card, then a tile).", card: "leaf" },
   dew: { text: "Mongo Leafs grow dew. Tap the glowing drop to collect it!" },
   brace: { text: "Dew buys plants. Now plant a Brace Sprout. It fires { } docs down its row.", card: "brace" },
-  shoot: { text: "Here comes a Muse! Watch your Brace Sprout drop it." },
+  shoot: { text: "Here comes a Muse! Watch your Brace Sprout drop it. If a Muse reaches a plant it eats it, and a plant being eaten shoots slower, so stop them early!" },
   rollback: { text: "If a Muse gets to the end of a row, that row's Rollback rolls out once and clears it. After that the row is unprotected!" },
   gameover: { text: "That row's Rollback is used up now. Watch: if another Muse gets through there... it's GAME OVER! (Just a demo.)" },
   recall: {

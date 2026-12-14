@@ -116,9 +116,20 @@ export function render(ctx, st, ui) {
         // charge meter under the pot
         ctx.fillStyle = "rgba(0,0,0,.5)"; ctx.fillRect(p.x - 18, p.y + 30, 36, 4);
         ctx.fillStyle = ready ? "#fff47a" : "#8fffe6"; ctx.fillRect(p.x - 18, p.y + 30, 36 * charge, 4);
-      } else drawPlant(ctx, p.type, p.x, p.y + 2, 1, p.bob, {
-        hit: p.flash > 0.02, firing: p.firing > 0.06, plant: p,
-      });
+      } else {
+        // wince while being eaten: a quick shudder
+        const shudder = p.chewed > 0 ? Math.sin(st.time * 60) * 2.5 : 0;
+        drawPlant(ctx, p.type, p.x + shudder, p.y + 2, 1, p.bob, {
+          hit: p.flash > 0.02, firing: p.firing > 0.06, plant: p,
+        });
+      }
+      if (p.chewed > 0) {
+        // sweat drop + "slowed" mark so you can see it's struggling
+        ctx.fillStyle = "#8fd8ff";
+        ctx.beginPath(); ctx.ellipse(p.x + 20, p.y - 34 + Math.sin(st.time * 6) * 2, 3.5, 5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#ffb0c8"; ctx.font = "bold 11px Trebuchet MS"; ctx.textAlign = "center";
+        ctx.fillText("chomp!", p.x - 14, p.y - 36);
+      }
       if (p.hp < p.maxHp) {
         ctx.fillStyle = "rgba(0,0,0,.5)"; ctx.fillRect(p.x - 22, p.y + 38, 44, 4);
         ctx.fillStyle = "#7dff9a"; ctx.fillRect(p.x - 22, p.y + 38, 44 * (p.hp / p.maxHp), 4);

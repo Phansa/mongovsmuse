@@ -7,6 +7,7 @@ import { level1 } from "./level1.js";
 
 // Where collected dew flies to (top-left of the board, near the HUD counter).
 const DEW_TARGET = { x: 40, y: -30 };
+const CHEWED_RATE = 0.5; // how fast a plant reloads while a Muse is eating it
 
 export function cellCenter(r, c) {
   return { x: BOARD_X + c * CELL_W + CELL_W / 2, y: BOARD_Y + r * CELL_H + CELL_H / 2 };
@@ -295,7 +296,9 @@ export function update(st, dt) {
     if (!p) continue;
     p.flash = Math.max(0, p.flash - dt);
     p.bob += dt;
-    p.timer -= dt;
+    p.chewed = Math.max(0, (p.chewed || 0) - dt);
+    // a plant being chewed on works at half speed
+    p.timer -= p.chewed > 0 && !PLANTS[p.type].bomb ? dt * CHEWED_RATE : dt;
     if (p.type === "leaf" && p.timer <= 0) {
       p.timer = PLANTS.leaf.dropEvery;
       p.period = PLANTS.leaf.dropEvery;
@@ -362,6 +365,7 @@ export function update(st, dt) {
       m.attacking = true;
       target.hp -= md.dps * k * dt;
       target.flash = 0.05;
+      target.chewed = 0.25; // being eaten: it winces and fires slower
       if (target.type === "root" && !target.failedOver && target.hp <= target.maxHp / 2) {
         // fail over: a fresh replica shell takes over at full health, once
         target.failedOver = true;

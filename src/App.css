@@ -360,3 +360,21 @@ button.on { border-color: #8be05a; background: #24502f; }
 }
 .card.ready .hotkey { color: rgba(220,255,230,.75); border-color: rgba(109,255,158,.5); }
 @media (pointer: coarse) { .hotkey { display: none; } }
+
+/* Day One tutorial */
+.tutorial {
+  position: absolute; left: 50%; top: 10px; transform: translateX(-50%); z-index: 4;
+  width: min(640px, 92%); display: flex; gap: 10px; align-items: center;
+  background: rgba(12, 8, 30, .92); border: 2px solid #00ed64; border-radius: 12px; padding: 10px 12px;
+  box-shadow: 0 0 16px #00ed6466; animation: pop .25s ease-out;
+}
+.tutorial-text { flex: 1; font-size: 15px; line-height: 1.35; text-align: left; }
+.tutorial-text b { color: #6dff9e; }
+.tutorial button { font-size: 12px; white-space: nowrap; }
+.card.teach { outline: 3px solid #ffe75e; outline-offset: 2px; animation: teach 0.9s ease-in-out infinite; }
+@keyframes teach { 50% { transform: translateY(-4px); box-shadow: 0 0 22px #ffe75e; } }
+.lvl-replay { font-size: 11px; color: #8fffe6; text-decoration: underline; cursor: pointer; }
+@media (max-width: 760px), (max-height: 520px) {
+  .tutorial { position: static; transform: none; width: auto; margin: 6px 0; }
+  .tutorial-text { font-size: 13px; }
+}

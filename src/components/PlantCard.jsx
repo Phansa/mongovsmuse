@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { drawPlant } from "../game/render.js";
 
 // A clickable card with a live drawing of the plant on it.
-export default function PlantCard({ type, def, selected, affordable, cooldown, hotkey, onPick }) {
+export default function PlantCard({ type, def, selected, affordable, cooldown, hotkey, highlight, onPick }) {
   const ref = useRef(null);
   useEffect(() => {
     let id;
@@ -20,7 +20,7 @@ export default function PlantCard({ type, def, selected, affordable, cooldown, h
 
   return (
     <button
-      className={`card${selected ? " selected" : ""}${!affordable ? " poor" : cooldown ? " cooling" : " ready"}`}
+      className={`card${selected ? " selected" : ""}${!affordable ? " poor" : cooldown ? " cooling" : " ready"}${highlight ? " teach" : ""}`}
       onPointerDown={onPick}
       title={def.cooldown ? `${def.name} (${def.cooldown}s cooldown)` : def.name}
     >

@@ -43,13 +43,13 @@ export const CUTSCENES = {
     { who: "overseer", text: "I've prepared an offer you can't refuse. Also, a very large wave.",
       set: { mongo: { x: 250, show: true }, architect: { x: 740, show: true, form: "overseer" }, scout1: { x: 620, show: true }, scout2: { x: 860, show: true } } },
     { who: "mongo", text: "Replica Set Root, you're with me. If one of us falls, another takes over." },
-    { who: "narrator", text: "New plants! Replica Set Root is a wall that fails over to a fresh copy once. Drop Bloom charges for a second, then wipes every Muse in a 3×3 area." },
+    { who: "narrator", text: "New plant! Replica Set Root is a wall that fails over to a fresh copy once." },
   ],
   merger: [
     { who: "overseer", text: "Synergy! Our Muses now merge... and when you drop one, it splits into three across the lanes.",
       set: { mongo: { x: 250, show: true }, architect: { x: 740, show: true, form: "overseer" }, scout1: { x: 620, show: true }, scout2: { x: 860, show: true } } },
     { who: "mongo", text: "Then we shard too. Shard Shrub, cover three lanes!" },
-    { who: "narrator", text: "New plants! Shard Shrub fires into its own lane and both lanes next to it. TTL Thistle counts down, then expires every Muse in its row." },
+    { who: "narrator", text: "New plants! Shard Shrub fires into its own lane and both lanes next to it. Drop Bloom wipes every Muse in a 3×3 area, and TTL Thistle expires a whole row. Handy when Muses split!" },
   ],
   boss: [
     { who: "overseer", text: "I built this Grove. Now it scales with ME.",

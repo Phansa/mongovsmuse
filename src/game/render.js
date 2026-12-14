@@ -66,8 +66,12 @@ function drawBackground(ctx, st) {
       ctx.fill();
     }
   }
-  ctx.fillStyle = "#b6ff7a"; ctx.font = "bold 13px Trebuchet MS"; ctx.textAlign = "center";
-  ctx.fillText("THE GROVE", BOARD_X / 2 - 4, BOARD_Y + BOARD_H + 20);
+  // "THE GROVE · Level 1: Day One" (or the mode) along the bottom-left
+  const where = st.endless ? `Atlas Infinite · Wave ${st.wave}` : st.label || "Quick Battle";
+  ctx.fillStyle = "#b6ff7a"; ctx.font = "bold 15px Trebuchet MS"; ctx.textAlign = "left";
+  ctx.shadowColor = "#00ed64"; ctx.shadowBlur = 6;
+  ctx.fillText(`THE GROVE · ${where}`, 14, BOARD_Y + BOARD_H + 21);
+  ctx.shadowBlur = 0;
 }
 
 function drawPreview(ctx, st, ui) {
@@ -120,12 +124,25 @@ export function render(ctx, st, ui) {
         ctx.fillStyle = "#7dff9a"; ctx.fillRect(p.x - 22, p.y + 38, 44 * (p.hp / p.maxHp), 4);
       }
     }
-    for (const m of st.muses) if (m.lane === r) drawMuse(ctx, m);
+    for (const m of st.muses) {
+      if (m.lane !== r) continue;
+      if (m.ghost) { ctx.save(); ctx.globalAlpha = 0.45; drawMuse(ctx, m); ctx.restore(); }
+      else drawMuse(ctx, m);
+    }
   }
   for (const s of st.shots) drawDoc(ctx, s.x, s.y, s.spin, SHOT_COLORS[s.kind]);
   for (let r = 0; r < ROWS; r++) {
     const rb = st.rollbacks[r];
     if (rb.state === "rolling") drawRollback(ctx, rb.x, cellCenter(r, 0).y + 6, rb.spin, st.time, true);
+  }
+  // tutorial pointer: a bouncing arrow over whatever to look at
+  const tp = st.tutorial?.point;
+  if (tp) {
+    const bob = Math.abs(Math.sin(st.time * 5)) * 10;
+    ctx.save(); ctx.translate(tp.x, tp.y - bob);
+    ctx.fillStyle = "#ffe75e"; ctx.strokeStyle = "#3a2a00"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-12, -14); ctx.lineTo(-5, -14); ctx.lineTo(-5, -30); ctx.lineTo(5, -30); ctx.lineTo(5, -14); ctx.lineTo(12, -14); ctx.closePath();
+    ctx.fill(); ctx.stroke(); ctx.restore();
   }
   for (const p of st.pops) {
     if (p.kind === "splat") {

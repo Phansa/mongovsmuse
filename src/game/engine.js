@@ -39,6 +39,7 @@ export function createState(level = level1()) {
     checkpoint: { ...level.checkpoint, phase: "pending" },
     events: [], // sound cues for this frame, drained by the UI
     stats: { musesDropped: 0, dewCollected: 0, planted: 0, plantsLost: 0, rollbacks: 0 },
+    label: level.label || null, // shown on the board, e.g. "Level 1: Day One"
     goldenBoss: !!level.goldenBoss, // the final boss fights in his max-power form
     endless: !!level.endless, wave: level.endless ? 1 : 0,
   };
@@ -76,6 +77,7 @@ export function recall(st, r, c) {
   st.grid[r][c] = null;
   const refund = Math.floor(PLANTS[p.type].cost / 2);
   st.dew += refund;
+  st.recalls = (st.recalls || 0) + 1;
   st.events.push("recall");
   st.pops.push({ kind: "text", x: p.x, y: p.y - 30, text: "+" + refund, life: 1 });
   return true;
@@ -154,6 +156,91 @@ export function endlessWave(n) {
   return out;
 }
 
+// ---- Day One tutorial: each step waits for the player, then sets up the next ----
+export function startTutorial(st) {
+  st.tutorial = { step: "leaf", wait: 0, point: null };
+}
+export function endTutorial(st) {
+  if (!st.tutorial) return;
+  st.tutorial.step = "over";
+  st.tutorial.point = null;
+}
+function tutorialTick(st, dt) {
+  const tu = st.tutorial;
+  const plants = st.grid.flat().filter(Boolean);
+  const go = (step) => { tu.step = step; tu.wait = 0; tu.point = null; };
+  tu.wait += dt;
+  if (tu.step === "leaf") {
+    if (plants.some((p) => p.type === "leaf")) {
+      // drop a dew right away from the new leaf so there's something to tap
+      const p = plants.find((q) => q.type === "leaf");
+      spawnDrop(st, p.x + 10, p.y - 20, p.y + 10);
+      st.drops[st.drops.length - 1].life = 30;
+      tu.dew0 = st.stats.dewCollected;
+      go("dew");
+    }
+  } else if (tu.step === "dew") {
+    const d = st.drops.find((x) => !x.collecting);
+    tu.point = d ? { x: d.x, y: d.y - 26 } : null;
+    if (st.stats.dewCollected > tu.dew0) { st.dew = Math.max(st.dew, 100); go("brace"); }
+  } else if (tu.step === "brace") {
+    const b = plants.find((p) => p.type === "brace");
+    if (b) {
+      spawnMuse(st, "muse", { lane: b.r, x: Math.min(CANVAS_W + 30, b.x + CELL_W * 5) });
+      const m = st.muses[st.muses.length - 1];
+      m.tutorial = true; m.hp = m.maxHp = 90; // a quick one for the demo
+      tu.lane = b.r;
+      go("shoot");
+    }
+  } else if (tu.step === "shoot") {
+    const m = st.muses.find((x) => x.tutorial);
+    tu.point = m ? { x: m.x, y: m.y - 50 } : null;
+    if (!m) {
+      // pick an empty row for the Rollback demo
+      let lane = [0, 1, 2, 3, 4].find((r) => r !== tu.lane && st.grid[r].every((c) => !c));
+      if (lane === undefined) lane = (tu.lane + 2) % ROWS;
+      spawnMuse(st, "scout", { lane, x: BOARD_X + CELL_W * 1.6 });
+      st.muses[st.muses.length - 1].tutorial = true;
+      tu.rbLane = lane;
+      go("rollback");
+    }
+  } else if (tu.step === "rollback") {
+    const m = st.muses.find((x) => x.tutorial);
+    tu.point = m ? { x: m.x, y: m.y - 50 } : { x: st.rollbacks[tu.rbLane].x, y: cellCenter(tu.rbLane, 0).y - 40 };
+    const rb = st.rollbacks[tu.rbLane];
+    if (rb.state === "spent") {
+      // now a see-through "ghost" Muse walks the unprotected row to show what happens
+      spawnMuse(st, "muse", { lane: tu.rbLane, x: BOARD_X + CELL_W * 1.2 });
+      const g = st.muses[st.muses.length - 1];
+      g.tutorial = true; g.ghost = true;
+      go("gameover");
+    }
+  } else if (tu.step === "gameover") {
+    const g = st.muses.find((x) => x.ghost);
+    tu.point = g ? { x: g.x, y: g.y - 50 } : null;
+    if (g && g.x < BOARD_X - 30) {
+      g.dead = true; g.ghostDone = true;
+      st.muses = st.muses.filter((x) => x !== g);
+      st.pops.push({ kind: "text", x: CANVAS_W / 2, y: cellCenter(tu.rbLane, 0).y, text: "GAME OVER (demo)", life: 2.2, big: true, color: "255,95,130" });
+      st.events.push("chomp");
+      tu.overAt = tu.wait;
+    }
+    if (tu.overAt !== undefined && tu.wait - tu.overAt > 2.2) {
+      // the demo shouldn't cost a real Rollback
+      const rb = st.rollbacks[tu.rbLane];
+      rb.state = "ready"; rb.x = BOARD_X - 34; rb.spin = 0;
+      st.stats.rollbacks = Math.max(0, st.stats.rollbacks - 1);
+      st.pops.push({ kind: "text", x: BOARD_X + 60, y: cellCenter(tu.rbLane, 0).y, text: "Rollback reset", life: 1.6 });
+      tu.recalls0 = st.recalls || 0;
+      go("recall");
+    }
+  } else if (tu.step === "recall") {
+    if ((st.recalls || 0) > tu.recalls0) go("done");
+  } else if (tu.step === "done" && tu.wait > 5) {
+    endTutorial(st);
+  }
+}
+
 function spawnDrop(st, x, y, restY) {
   st.drops.push({ x, y, restY, life: DEW.life, collecting: false, phase: Math.random() * 6 });
 }
@@ -184,6 +271,11 @@ export function update(st, dt) {
       cp.t = endlessWaveStart(Math.ceil((st.wave + 1) / 5) * 5) + 8;
       cp.phase = "pending";
     }
+  }
+  // during the tutorial the real waves wait
+  if (st.tutorial && st.tutorial.step !== "over") {
+    for (let k = st.nextSpawn; k < st.schedule.length; k++) st.schedule[k].t += dt;
+    st.checkpoint.t += dt;
   }
   // spawns
   while (st.nextSpawn < st.schedule.length && st.schedule[st.nextSpawn].t <= st.time) {
@@ -266,7 +358,7 @@ export function update(st, dt) {
     const k = m.slowed > 0 ? SLOW_FACTOR : 1;
     const c = Math.floor((m.x - 30 - BOARD_X) / CELL_W);
     const target = c >= 0 && c < COLS ? st.grid[m.lane][c] : null;
-    if (target && m.x - target.x < 46) {
+    if (target && m.x - target.x < 46 && !m.ghost) {
       m.attacking = true;
       target.hp -= md.dps * k * dt;
       target.flash = 0.05;
@@ -288,7 +380,7 @@ export function update(st, dt) {
       st.events.push("rollback");
       st.stats.rollbacks++;
     }
-    if (m.x < BOARD_X - 30 && rb.state === "spent" && st.status === "playing") {
+    if (m.x < BOARD_X - 30 && rb.state === "spent" && st.status === "playing" && !m.ghost) {
       st.status = "lost"; st.events.push("lost");
     }
   }
@@ -347,6 +439,8 @@ export function update(st, dt) {
 
   for (const p of st.pops) { p.life -= dt; if (p.kind === "text") p.y -= 30 * dt; }
   st.pops = st.pops.filter((p) => p.life > 0);
+
+  if (st.tutorial) tutorialTick(st, dt);
 
   if (st.status === "playing" && !st.endless && st.nextSpawn >= st.schedule.length && st.muses.length === 0) {
     st.status = "won";

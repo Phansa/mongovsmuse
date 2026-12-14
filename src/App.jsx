@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { createState, musesLeft, update, cellAt, plant, recall, cooldownLeft, endlessWaveStart, ENDLESS_WAVE_LEN } from "./game/engine.js";
+import { createState, musesLeft, update, cellAt, plant, recall, cooldownLeft, endlessWaveStart, ENDLESS_WAVE_LEN, startTutorial, endTutorial } from "./game/engine.js";
+import { TUTORIAL, tutorialSeen, markTutorialSeen } from "./game/tutorial.js";
 import { clientToBoard } from "./game/geometry.js";
 import { drawPlant } from "./game/render.js";
 import { PLANTS } from "./game/config.js";
@@ -28,6 +29,7 @@ function snapshot(st) {
     surgeIn: Math.max(0, Math.ceil(st.checkpoint.t - st.time)),
     track: trackName(),
     plants: st.plants,
+    tutorial: st.tutorial && st.tutorial.step !== "over" ? st.tutorial.step : null,
     cooldowns: Object.fromEntries(Object.entries(PLANTS).map(([k, d]) => {
       const left = cooldownLeft(st, k);
       return [k, d.cooldown && left > 0 ? { left, frac: left / d.cooldown } : null];
@@ -228,12 +230,14 @@ export default function App() {
     setMapPick(Math.min(p, CAMPAIGN.length) - 1);
     setIntro("map");
   };
-  const startLevel = (i, { skipIntro = false } = {}) => {
+  const startLevel = (i, { skipIntro = false, tutorial = false } = {}) => {
     if (i < 0 || i >= CAMPAIGN.length || i + 1 > campaignProgress()) return;
     unlock();
     setMode("campaign");
     setLevelIdx(i);
     loadLevel(campaignLevel(i));
+    // Day One teaches the basics the first time (or when replayed from the map)
+    if (CAMPAIGN[i].tutorial && (tutorial || !tutorialSeen())) startTutorial(stateRef.current);
     if (skipIntro) flashStart();
     else playScene(CAMPAIGN[i].intro, flashStart);
   };
@@ -254,6 +258,9 @@ export default function App() {
     // after the final level: ending cutscene, then the victory dance and credits
     if (out) setTimeout(() => playScene(out, last ? () => { restartMusic(); setIntro("finale"); } : () => {}), 1200);
   }, [snap.status, mode, levelIdx]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // the tutorial only plays by itself once
+  useEffect(() => { if (snap.tutorial === "done") markTutorialSeen(); }, [snap.tutorial]);
 
   // Atlas Infinite: remember the best wave reached.
   useEffect(() => {
@@ -318,7 +325,7 @@ export default function App() {
       <div className="stage">
       <SideCharacter who="mongo" quote="MongoDB is web scale" line={lines.mongo} />
       <div className="game">
-        <Hud snap={snap} selected={selected} onPick={onPick} />
+        <Hud snap={snap} selected={selected} onPick={onPick} highlight={!intro && snap.tutorial ? TUTORIAL[snap.tutorial].card : null} />
         <div className={`board-wrap${snap.phase === "surge" && snap.status === "playing" ? " surging" : ""}`}>
           <GameCanvas
             stateRef={stateRef}
@@ -366,6 +373,8 @@ export default function App() {
                       <span className="lvl-num">{locked ? "🔒" : done ? "✓" : i + 1}</span>
                       <span className="lvl-title">{l.title}</span>
                       <span className="lvl-blurb">{l.blurb}</span>
+                      {i === 0 && <span className="lvl-replay" role="button" tabIndex={0}
+                        onClick={(e) => { e.stopPropagation(); startLevel(0, { skipIntro: true, tutorial: true }); }}>🎓 Replay tutorial</span>}
                       {done && <span className="lvl-stars">{[1, 2, 3].map((n) => <span key={n} className={n <= (levelStars()[l.id] || 0) ? "" : "off"}>🍃</span>)}</span>}
                     </button>
                   );
@@ -379,6 +388,12 @@ export default function App() {
             <div className="intro start">
               {mode === "campaign" && <div className="intro-level">Level {levelIdx + 1}: {CAMPAIGN[levelIdx].title}</div>}
               <div className="intro-word">Start!</div>
+            </div>
+          )}
+          {!intro && snap.status === "playing" && snap.tutorial && (
+            <div className="tutorial">
+              <div className="tutorial-text"><b>Mongo:</b> {(touch && TUTORIAL[snap.tutorial].touchText) || TUTORIAL[snap.tutorial].text}</div>
+              <button onClick={() => { endTutorial(stateRef.current); markTutorialSeen(); onTick(); }}>Skip tutorial</button>
             </div>
           )}
           {intro === "scene" && scene && <Cutscene key={scene.id} id={scene.id} onDone={endScene} />}

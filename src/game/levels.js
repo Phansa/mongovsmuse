@@ -16,7 +16,7 @@ export const CAMPAIGN = [
   {
     id: "day-one", title: "Day One", blurb: "A few Muses come scouting.",
     plants: ["leaf", "brace"], startDew: 150,
-    intro: "prologue", outro: "defection",
+    intro: "prologue", outro: "defection", tutorial: true,
     build: () => ({
       spawns: waves((add) => {
         add(20, "muse"); add(38, "muse"); add(52, "muse", 2, 5); add(64, "muse");
@@ -40,9 +40,9 @@ export const CAMPAIGN = [
     }),
   },
   {
-    id: "takeover", title: "The Hostile Takeover", blurb: "The first huge surge. Replica Set Root and Drop Bloom join.",
-    plants: ["leaf", "brace", "twin", "ivy", "root", "drop"], startDew: 175,
-    intro: "takeover", unlocks: ["root", "drop"],
+    id: "takeover", title: "The Hostile Takeover", blurb: "The first huge surge. Replica Set Root joins.",
+    plants: ["leaf", "brace", "twin", "ivy", "root"], startDew: 175,
+    intro: "takeover", unlocks: ["root"],
     build: () => {
       const lvl = level1();
       // the classic level, with recruits mixed in and a meaner surge
@@ -52,9 +52,9 @@ export const CAMPAIGN = [
     },
   },
   {
-    id: "merger", title: "The Merger", blurb: "Muses that split across lanes. Shard Shrub and TTL Thistle join.",
+    id: "merger", title: "The Merger", blurb: "Muses that split across lanes. Shard Shrub, Drop Bloom and TTL Thistle join.",
     plants: ["leaf", "brace", "twin", "ivy", "root", "shard", "drop", "ttl"], startDew: 175,
-    intro: "merger", unlocks: ["shard", "ttl"],
+    intro: "merger", unlocks: ["shard", "drop", "ttl"],
     build: () => ({
       spawns: waves((add) => {
         add(20, "muse"); add(36, "merger"); add(52, "muse", 2, 3); add(66, "merger", 2, 5);
@@ -97,7 +97,7 @@ export const starsFor = (stats) => 1 + (stats.rollbacks === 0 ? 1 : 0) + (stats.
 
 export function campaignLevel(i) {
   const def = CAMPAIGN[i];
-  return { ...def.build(), plants: def.plants, startDew: def.startDew, goldenBoss: !!def.goldenBoss };
+  return { ...def.build(), plants: def.plants, startDew: def.startDew, goldenBoss: !!def.goldenBoss, label: `Level ${i + 1}: ${def.title}` };
 }
 
 // Saved progress: how many levels are unlocked (at least 1).

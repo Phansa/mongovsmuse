@@ -1,7 +1,7 @@
 import { PLANTS } from "../game/config.js";
 import PlantCard from "./PlantCard.jsx";
 
-export default function Hud({ snap, selected, onPick }) {
+export default function Hud({ snap, selected, onPick, highlight }) {
   return (
     <div className="hud">
       <div className="dew" aria-label="Dew">
@@ -18,10 +18,11 @@ export default function Hud({ snap, selected, onPick }) {
           affordable={snap.dew >= def.cost}
           cooldown={snap.cooldowns?.[key]}
           hotkey={i < 9 ? i + 1 : null}
+          highlight={highlight === key}
           onPick={(e) => onPick(e, key)}
         />
       ))}
-      <button className={`card recall${selected === "recall" ? " selected" : ""}`} onPointerDown={(e) => onPick(e, "recall")}>
+      <button className={`card recall${selected === "recall" ? " selected" : ""}${highlight === "recall" ? " teach" : ""}`} onPointerDown={(e) => onPick(e, "recall")}>
         <span className="recall-icon">↩</span>
         <span className="name">Recall</span>
       </button>

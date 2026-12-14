@@ -192,7 +192,7 @@ export function saveMagentaRun(run) {
 
 // Best leaf rating per campaign level.
 export function levelStars() { try { return JSON.parse(localStorage.getItem("mvm-stars") || "{}"); } catch { return {}; } }
-export function saveStars(id, n) { const s = levelStars(); if (n > (s[id] || 0)) { s[id] = n; localStorage.setItem("mvm-stars", JSON.stringify(s)); } }
+export function saveStars(id, n) { if (devMode()) return; const s = levelStars(); if (n > (s[id] || 0)) { s[id] = n; localStorage.setItem("mvm-stars", JSON.stringify(s)); } }
 // 1 leaf for winning, +1 for no Rollbacks used, +1 for no plants lost.
 export const starsFor = (stats) => 1 + (stats.rollbacks === 0 ? 1 : 0) + (stats.plantsLost === 0 ? 1 : 0);
 
@@ -202,11 +202,19 @@ export function campaignLevel(i) {
     smog: def.smog || 0, vents: def.vents || [], blocked: def.blocked || [], act2: def.act === 2, allies: def.allies || null };
 }
 
-// Saved progress: how many levels are unlocked (at least 1).
-export function campaignProgress() {
+// Developer mode: every campaign level is open for testing. It is its own flag, so the
+// real saved progress (and stars) stay as they were and come back when it is turned off.
+export const devMode = () => localStorage.getItem("mvm-dev") === "1";
+export function setDevMode(on) { if (on) localStorage.setItem("mvm-dev", "1"); else localStorage.removeItem("mvm-dev"); }
+
+// Saved progress: how many levels are unlocked (at least 1), ignoring developer mode.
+export function savedProgress() {
   const n = parseInt(localStorage.getItem("mvm-campaign") || "1", 10);
   return Math.max(1, Math.min(CAMPAIGN.length + 1, Number.isFinite(n) ? n : 1));
 }
+// What the game lets you play: everything in developer mode, else the saved progress.
+export const campaignProgress = () => (devMode() ? CAMPAIGN.length + 1 : savedProgress());
 export function unlockLevel(n) {
-  if (n > campaignProgress()) localStorage.setItem("mvm-campaign", String(n));
+  if (devMode()) return; // wins in developer mode don't touch the real save
+  if (n > savedProgress()) localStorage.setItem("mvm-campaign", String(n));
 }

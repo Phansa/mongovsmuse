@@ -538,3 +538,9 @@ button.on { border-color: #8be05a; background: #24502f; }
   .ally-name { font-size: 8px; bottom: -6px; }
   .ally-bubble { max-width: 170px; font-size: 12px; padding: 5px 8px; }
 }
+
+/* Developer mode toggle (title screen) and its note on the level map */
+.dev-toggle { margin-top: 10px; font-size: 12px; padding: 6px 12px; opacity: .75; background: rgba(0, 0, 0, .45); border-color: #6d4bff88; }
+.dev-toggle.on { opacity: 1; border-color: #ffb347; color: #ffd08a; }
+.dev-note { font-size: 13px; color: #ffd08a; background: rgba(0, 0, 0, .45); padding: 4px 12px; border-radius: 999px; }
+@media (max-width: 760px), (max-height: 520px) { .dev-toggle { margin-top: 6px; font-size: 11px; padding: 6px 10px; } .dev-note { font-size: 11px; } }

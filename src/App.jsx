@@ -13,7 +13,7 @@ import Overlay from "./components/Overlay.jsx";
 import Cutscene from "./components/Cutscene.jsx";
 import Finale from "./components/Finale.jsx";
 import AllyPortrait from "./components/AllyPortrait.jsx";
-import { CAMPAIGN, campaignLevel, campaignProgress, unlockLevel, endlessLevel, endlessBest, saveEndlessBest, levelStars, saveStars, starsFor, magentaBest, saveMagentaBest, magentaRuns, saveMagentaRun, ACT2_START, ACT2_SOON } from "./game/levels.js";
+import { CAMPAIGN, campaignLevel, campaignProgress, savedProgress, devMode, setDevMode, unlockLevel, endlessLevel, endlessBest, saveEndlessBest, levelStars, saveStars, starsFor, magentaBest, saveMagentaBest, magentaRuns, saveMagentaRun, ACT2_START, ACT2_SOON } from "./game/levels.js";
 import MagentaPanel from "./components/MagentaPanel.jsx";
 import { DEFAULT_ORDERS, gardenerTick } from "./game/gardener.js";
 import SideCharacter from "./components/SideCharacter.jsx";
@@ -77,6 +77,8 @@ export default function App() {
   const [levelIdx, setLevelIdx] = useState(0);
   const [mapPick, setMapPick] = useState(0);
   const [progress, setProgress] = useState(campaignProgress);
+  const [dev, setDev] = useState(devMode);
+  const toggleDev = () => { setDevMode(!dev); setDev(!dev); setProgress(campaignProgress()); };
   const [scene, setScene] = useState(null); // { id, then }
   const [muted, setMutedState] = useState(isMuted());
   const [speed, setSpeed] = useState(1);
@@ -497,15 +499,17 @@ export default function App() {
                 </div>
               </div>
               <div className="intro-hint">{touch ? "Tap a mode to start" : "Space to start"}</div>
+              <button className={`dev-toggle${dev ? " on" : ""}`} onClick={toggleDev}>🛠 Developer mode: {dev ? "on · all levels open" : "off"}</button>
             </div>
           )}
           {intro === "map" && (
             <div className="intro map">
               <div className="map-title">{mapAct === 2 ? "🏭 Act II: The Smog of Monolith" : "📜 Act I: The Grove of Mongo"}</div>
+              {dev && <div className="dev-note">🛠 Developer mode: every level is open, and wins here don't change your saved progress</div>}
               <div className="levels">
                 {CAMPAIGN.map((l, i) => {
                   if ((l.act || 1) !== mapAct) return null;
-                  const locked = i + 1 > progress, done = i + 1 < progress;
+                  const locked = i + 1 > progress, done = i + 1 < savedProgress();
                   return (
                     <button key={l.id} disabled={locked}
                       className={`level${mapPick === i ? " on" : ""}${locked ? " locked" : ""}${done ? " done" : ""}`}

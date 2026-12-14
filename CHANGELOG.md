@@ -2,6 +2,9 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.26.0
+- Developer mode: a toggle under the title screen's mode buttons opens every campaign level (Act II included) for testing. Your real saved progress and stars are left alone while it is on, and come back as they were when you turn it off.
+
 ## 1.25.0
 - Act II is complete: levels 9 and 10.
 - Level 9, The Server Farm: 75% smog, server racks you can't plant on, Heat Vents everywhere, and an announced final wave. New enemy Hot Spare (a Tusker that reboots once at half health). New plant Fan Palm (⚡50, gusts shove its row back, a bit less each time on the same enemy; bosses don't budge).

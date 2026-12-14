@@ -455,3 +455,30 @@ button.on { border-color: #8be05a; background: #24502f; }
 .controls .pause-btn .pause-icon { display: block; color: #ffe75e; }
 .controls .pause-btn.paused { background: #ffe75e; color: #1a1040; animation: teach 0.9s ease-in-out infinite; }
 .controls .pause-btn.paused .pause-icon { color: #1a1040; }
+
+/* Lots of plant cards (8+): compact cards on desktop so the HUD keeps to two rows */
+@media (min-width: 761px) and (min-height: 521px) {
+  .hud.many .card .blurb { display: none; }
+  .hud.many .card canvas { width: 50px; height: 50px; }
+  .hud.many .card { padding: 4px 8px 4px 2px; }
+  .hud.many .cost { font-size: 16px; }
+  .hud.many .wave { min-width: 180px; }
+}
+/* Landscape phones: cards share one row and shrink to fit; the wave bar runs as a thin strip under them,
+   so the enemy counter always fits however many cards a level has */
+@media (max-height: 520px) and (orientation: landscape) {
+  .game { width: min(100%, calc((100dvh - 112px) * 1.8)); }
+  .hud { flex-wrap: wrap; row-gap: 3px; }
+  .cards { min-width: 0; grid-auto-columns: minmax(0, 50px); }
+  .card { min-width: 0; }
+  .card .cost { font-size: 12px; white-space: nowrap; }
+  .card .cost.watt-cost { font-size: 11px; letter-spacing: -0.5px; }
+  .wave { order: 3; flex: 1 0 100%; min-width: 0; flex-direction: row; align-items: center; gap: 8px; }
+  .wave-labels { order: 2; flex: 0 0 auto; }
+  .wave-labels span:first-child { display: none; }
+  .wave-labels span { white-space: nowrap; }
+  .wave-bar { flex: 1; height: 8px; }
+  .act2-meters { flex: 0 0 auto; }
+  .act2-meters .smog-power, .act2-meters .smog-bar { display: none; }
+  .act2-meters .smog { white-space: nowrap; }
+}

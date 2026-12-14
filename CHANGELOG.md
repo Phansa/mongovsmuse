@@ -2,6 +2,9 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.20.2
+- Plant cards fit better when a level has lots of them: on desktop they go compact (no blurb line) so the top bar stays at two rows in Act II, and on landscape phones the cards shrink to share one row with the wave bar as a thin strip underneath, so the enemy counter is never cut off.
+
 ## 1.20.1
 - Piston March: the main leitmotif is gone; Act II's Foundry theme plays in bars 9-10 instead (brass, swapping to the square lead on later passes in the game).
 - Song Studio: a motif stamp can set solo: true so the hook rests under it.

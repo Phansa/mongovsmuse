@@ -5,8 +5,10 @@ import { foeName } from "../game/quotes.js";
 export default function Hud({ snap, selected, onPick, highlight, onRootAccess, meters }) {
   const foe = foeName(snap.act2);
   const ra = snap.rootAccess; // -1 used, 0 ready, >0 seconds to charge
+  // with lots of cards (8+), they go compact so the HUD stays at two rows on desktop
+  const many = Object.keys(PLANTS).filter((k) => !snap.plants || snap.plants.includes(k)).length + (snap.act2 ? 1 : 0) >= 8; // the Act II meters take a card's width
   return (
-    <div className="hud">
+    <div className={`hud${many ? " many" : ""}${snap.act2 ? " act2" : ""}`}>
       <div className={`dew${meters ? " teach" : ""}`} aria-label="Dew">
         <span className="drop" />
         <span className="dew-count">{snap.dew}</span>

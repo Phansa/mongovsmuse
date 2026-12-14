@@ -30,7 +30,8 @@ function snapshot(st) {
     progress: st.endless ? Math.max(0, Math.min(1, (st.time - endlessWaveStart(st.wave)) / ENDLESS_WAVE_LEN)) : Math.min(1, st.time / lastT),
     endless: st.endless, wave: st.wave, stats: { ...st.stats }, time: st.time,
     countdown: Math.max(0, Math.ceil(st.schedule[0].t - st.time)),
-    checkpointAt: st.endless ? null : st.checkpoint.t / lastT,
+    checkpointAt: st.endless ? null : (st.checkpoint.final ? st.firstCheckpointT : st.checkpoint.t) / lastT,
+    finalAt: st.finalWave ? st.finalWave.t / lastT : null, final: !!st.checkpoint.final,
     phase: st.checkpoint.phase,
     surgeIn: Math.max(0, Math.ceil(st.checkpoint.t - st.time)),
     track: trackName(),
@@ -459,7 +460,7 @@ export default function App() {
           )}
           {snap.status === "playing" && !snap.timeStop && !snap.bossCast && (snap.phase === "warning" || snap.phase === "surge") && (
             <div className={`banner ${snap.phase}`}>
-              {snap.phase === "warning" ? `Checkpoint! A huge wave of ${foeName(snap.act2)} arrives in ${snap.surgeIn}…` : snap.act2 ? "TUSKER STAMPEDE!" : "MUSE SURGE!"}
+              {snap.phase === "warning" ? (snap.final ? `Final wave! The biggest push yet arrives in ${snap.surgeIn}…` : `Checkpoint! A huge wave of ${foeName(snap.act2)} arrives in ${snap.surgeIn}…`) : snap.final ? "FINAL WAVE!" : snap.act2 ? "TUSKER STAMPEDE!" : "MUSE SURGE!"}
             </div>
           )}
           {intro === "begin" && (

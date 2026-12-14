@@ -2,6 +2,11 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.20.0
+- New Act II plant, Firewall Gourd (⚡75): a tough wall bought with Watts that singes anything biting it. Counterplay: 25s cooldown, it competes with Orchids for Watts, and a stampede flattens it outright. Unlocked in level 8 with its own demo and cutscene lines.
+- Level 8 is harder: tougher waves throughout and a new announced final wave ("Final wave!" banner, its own flag on the progress bar, and a second Rampager stampede).
+- New engine tests for level 8: Lock Drones, Migration Vine, Firewall Gourd, the final wave, and a fair-play win check.
+
 ## 1.19.0
 - New 🔂 Repeat button next to the song picker: stay on the same song the whole time (it is remembered; Last Light then replays instead of handing over to Iron Bloom).
 

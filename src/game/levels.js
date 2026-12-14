@@ -115,18 +115,19 @@ export const CAMPAIGN = [
   {
     id: "lockin", act: 2, title: "Vendor Lock-In", blurb: "Monolith's sales drones come to sign the Grove to a lifetime contract.",
     // no river here, so no Coolant Lily; Migration Vine is the answer to Lock Drones
-    plants: ["leaf", "brace", "moss", "orchid", "storm", "fern", "vine"], startDew: 450,
-    intro: "lockin", unlocks: ["vine"], demos: ["drone", "vine"],
+    plants: ["leaf", "brace", "moss", "orchid", "storm", "fern", "vine", "gourd"], startDew: 450,
+    intro: "lockin", unlocks: ["vine", "gourd"], demos: ["drone", "vine", "gourd"],
     smog: 0.5, vents: [{ r: 1, c: 4 }, { r: 3, c: 4 }, { r: 2, c: 7 }],
     build: () => ({
       spawns: waves((add) => {
-        add(28, "tusker"); add(42, "drone"); add(54, "calf", 2, 2); add(64, "drone", 2, 6);
-        add(78, "auditor"); add(84, "tusker", 2, 3); add(92, "drone");
-        add(106, "drone", 3, 1.5); add(108, "tusker", 3, 1.5); add(114, "calf", 3, 0.8); // checkpoint surge
-        add(138, "belcher"); add(144, "drone", 2, 4); add(152, "bull");
-        add(166, "auditor"); add(170, "drone", 3, 2); add(178, "tusker", 3, 1.5); add(184, "calf", 4, 0.8);
+        add(24, "tusker"); add(36, "drone"); add(46, "calf", 2, 2); add(56, "tusker", 2, 4); add(62, "drone", 2, 3);
+        add(74, "auditor"); add(80, "belcher"); add(86, "tusker", 2, 2); add(92, "drone", 2, 2);
+        add(104, "bull"); add(106, "drone", 3, 1.2); add(108, "tusker", 4, 1.2); add(114, "calf", 4, 0.7); add(118, "auditor"); // checkpoint surge
+        add(138, "belcher"); add(144, "drone", 2, 3); add(150, "bull"); add(158, "auditor", 2, 4); add(166, "tusker", 3, 2); add(170, "drone", 2, 2);
+        add(190, "bull", 2, 3); add(192, "drone", 4, 1); add(195, "auditor", 2, 2); add(198, "tusker", 4, 1.5); add(205, "calf", 4, 0.8); add(208, "belcher"); // final wave
       }),
-      checkpoint: { t: 106, warn: 5, length: 15 },
+      checkpoint: { t: 104, warn: 5, length: 15 },
+      finalWave: { t: 190, warn: 6, length: 18 },
     }),
   },
 ];

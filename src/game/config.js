@@ -71,6 +71,13 @@ export const PLANTS = {
     name: "Scrubber Fern", cost: 50, hp: 300, blurb: "Clean air 3×3 · one at a time",
     act2: true, fragile: true, clean: 1, lifetime: 60, cooldown: 60, // wilts after 60 seconds; the cooldown matches, so only one at a time
   },
+  gourd: {
+    name: "Firewall Gourd", cost: 0, wattCost: 75, hp: 1500, blurb: "Tough wall · hot to bite",
+    // Act II's wall, bought with Watts. Anything chewing on it gets singed for `burn` damage a second.
+    // Counterplay: a long cooldown, it costs Watts you'd otherwise spend on Orchids, and a stampede
+    // flattens it outright (fragile), just like Thermal Moss.
+    act2: true, smogProof: true, fragile: true, burn: 8, cooldown: 25,
+  },
   vine: {
     name: "Migration Vine", cost: 100, hp: 300, blurb: "Frees locked plants nearby",
     // every `fireEvery` seconds (smog slows it) it yanks one Lock Drone off a plant in the 3x3 around it

@@ -129,6 +129,11 @@ export const DEMOS = {
       muse("drone", 2, 4.5, { speedMul: 4 });
     },
   },
+  gourd: {
+    title: "Firewall Gourd", card: "gourd", dur: 7.5, label: "New plant: Firewall Gourd",
+    text: "Firewall Gourd is a tough wall bought with Watts, and it's too hot to bite: whatever chews on it gets singed. It takes a while to grow another, and a stampede flattens it outright.",
+    setup: ({ plant, muse }) => { plant("gourd", 2, 4); plant("brace", 2, 1); muse("tusker", 2, 5.6, { speedMul: 3, hp: 260 }); muse("calf", 2, 6.6, { speedMul: 3, hp: 150 }); },
+  },
   auditor: {
     title: "New enemy: Licence Auditor", dur: 7,
     text: "New enemy: the Licence Auditor! Its armour halves damage from { } docs, but Arc Orchid lightning goes straight through.",

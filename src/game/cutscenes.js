@@ -138,6 +138,8 @@ export const CUTSCENES = {
     { who: "mongo", text: "Then we shoot it off! Anything behind a locked plant can still hit the drone." },
     { who: "architect", text: "And when nothing's behind it, we migrate. Mongo Labs grew a vine that pulls a drone off any plant right next to it." },
     { who: "narrator", sting: "hopeful", text: "New plant! Migration Vine rips a Lock Drone off a locked plant in the 3×3 around it and smashes it. It needs a few seconds to grow back between grabs, slower in smog, and it can't free itself, so keep the drones off it!" },
+    { who: "architect", text: "And since the Replica Set Root went back to the greenhouse, Mongo Labs baked us a new wall. It runs on Watts, and it runs HOT." },
+    { who: "narrator", sting: "hopeful", text: "New plant! Firewall Gourd is a tough wall paid for with Watts. Anything that bites it gets singed. It takes a while to regrow, and a stampede flattens it, so place it where it counts." },
     { who: "mongo", sting: "triumphant", text: "No contracts, no lock-in. We're web scale, and we're free to move!" },
   ],
 };

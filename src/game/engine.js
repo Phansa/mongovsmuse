@@ -51,6 +51,7 @@ export function createState(level = level1()) {
     // tiles you can't plant on: the polluted river (slows walkers), server racks
     blocked: level.blocked || [],
     act2: !!level.act2,
+    finalWave: level.finalWave || null, // { t, warn, length }: an announced last wave after the checkpoint
     rootAccessOn: !!level.rootAccess, // only Magenta mode gets the Root Access power-up
   };
 }
@@ -497,7 +498,11 @@ export function update(st, dt) {
     }
   }
   if (st.pendingRampage && st.time >= st.pendingRampage.at) { spawnMuse(st, "rampage", { lane: st.pendingRampage.lane }); st.pendingRampage = null; }
-  if (cp.phase === "surge" && st.time >= cp.t + cp.length) { cp.phase = "done"; st.events.push("calm"); }
+  if (cp.phase === "surge" && st.time >= cp.t + cp.length) {
+    cp.phase = "done"; st.events.push("calm");
+    // levels with an announced final wave get a second, bigger checkpoint near the end
+    if (st.finalWave && !cp.final) { st.firstCheckpointT = cp.t; st.checkpoint = { ...st.finalWave, phase: "pending", final: true }; }
+  }
 
   // endless: keep adding waves, each a little harder
   if (st.endless) {
@@ -683,6 +688,12 @@ export function update(st, dt) {
       target.hp -= md.dps * (m.dpsMul || 1) * k * dt;
       target.flash = 0.05;
       target.chewed = 0.25; // being eaten: it winces and fires slower
+      // Firewall Gourd: too hot to bite, so the biter gets singed
+      if (PLANTS[target.type].burn) {
+        m.hp -= PLANTS[target.type].burn * dt;
+        m.singe = (m.singe || 0) + dt;
+        if (m.singe > 1.2) { m.singe = 0; st.pops.push({ kind: "text", x: m.x - 10, y: m.y - 50, text: "too hot!", life: 0.9, color: "255,150,70" }); }
+      }
       if (target.type === "root" && !target.failedOver && target.hp <= target.maxHp / 2) {
         // fail over: a fresh replica shell takes over at full health, once
         target.failedOver = true;

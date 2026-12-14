@@ -1027,3 +1027,47 @@ export function drawMigrationVine(ctx, x, y, s, t, hit, firing, plant) {
   ctx.beginPath(); ctx.moveTo(14, -30); ctx.lineTo(30, -38); ctx.lineTo(26, -30); ctx.lineTo(30, -22); ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.restore();
 }
+
+// Firewall Gourd: a squat, ribbed copper-orange gourd with heat-sink fins on top and a brick-pattern
+// band (it's a firewall). Glowing cracks open up as it takes damage, and it shimmers with heat.
+export function drawFirewallGourd(ctx, x, y, s, t, hit, firing, plant) {
+  const dmg = plant ? 1 - plant.hp / plant.maxHp : 0;
+  const hot = 0.55 + 0.45 * Math.sin(t * 3);
+  ctx.save(); ctx.translate(x, y + 4); ctx.scale(s, s);
+  // heat shimmer
+  ctx.strokeStyle = `rgba(255,170,90,${0.25 + 0.15 * hot})`; ctx.lineWidth = 2;
+  for (let i = 0; i < 3; i++) {
+    const ph = (t * 0.7 + i / 3) % 1, wx = -14 + i * 14;
+    ctx.beginPath(); ctx.moveTo(wx, -44 - ph * 22); ctx.quadraticCurveTo(wx + 5, -50 - ph * 22, wx, -56 - ph * 22); ctx.stroke();
+  }
+  // shadow
+  ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(0, 32, 30, 7, 0, 0, Math.PI * 2); ctx.fill();
+  // heat-sink fins on top
+  ctx.fillStyle = hit ? "#fff" : "#b87333"; ctx.strokeStyle = "#6a3a14"; ctx.lineWidth = 1.5;
+  for (let i = -2; i <= 2; i++) { roundRect(ctx, i * 7 - 2.5, -42 + Math.abs(i) * 3, 5, 14, 1.5); ctx.fill(); ctx.stroke(); }
+  // ribbed body
+  const g = ctx.createRadialGradient(-8, -10, 6, 0, 0, 40);
+  g.addColorStop(0, "#ffb15c"); g.addColorStop(0.6, "#e0702a"); g.addColorStop(1, "#9a4115");
+  for (const [rx, w] of [[-18, 16], [18, 16], [0, 22]]) {
+    ctx.fillStyle = hit ? "#fff" : g; ctx.strokeStyle = "#7a3510"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(rx, 2, w, 30, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+  // firewall brick band
+  ctx.save(); ctx.beginPath(); ctx.ellipse(0, 2, 34, 30, 0, 0, Math.PI * 2); ctx.clip();
+  ctx.fillStyle = "rgba(120,40,10,.55)"; ctx.fillRect(-36, 16, 72, 14);
+  ctx.strokeStyle = "rgba(255,190,120,.6)"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(-36, 23); ctx.lineTo(36, 23);
+  for (let i = -3; i <= 3; i++) { ctx.moveTo(i * 11, 16); ctx.lineTo(i * 11, 23); ctx.moveTo(i * 11 + 5.5, 23); ctx.lineTo(i * 11 + 5.5, 30); }
+  ctx.stroke();
+  // glowing cracks as it gets chewed
+  if (dmg > 0.33) {
+    ctx.strokeStyle = `rgba(255,${200 - dmg * 80},80,${0.6 + 0.4 * hot})`; ctx.lineWidth = 2.5; ctx.shadowColor = "#ff8a2a"; ctx.shadowBlur = 8;
+    ctx.beginPath(); ctx.moveTo(-26, -14); ctx.lineTo(-18, -6); ctx.lineTo(-22, 4); ctx.lineTo(-14, 12);
+    if (dmg > 0.66) { ctx.moveTo(24, -18); ctx.lineTo(16, -8); ctx.lineTo(22, 2); ctx.moveTo(-4, 14); ctx.lineTo(4, 6); ctx.lineTo(0, -2); }
+    ctx.stroke(); ctx.shadowBlur = 0;
+  }
+  ctx.restore();
+  ctx.translate(0, -4);
+  drawMongoFace(ctx, 0.72, -1, Math.sin(t * 0.8 + 2) > 0.97, hit);
+  ctx.restore();
+}

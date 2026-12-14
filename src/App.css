@@ -129,3 +129,30 @@ button.on { border-color: #8be05a; background: #24502f; }
 .bubble.talking { animation: pop .25s ease-out; }
 .muse .bubble.talking { animation: pop .25s ease-out, menace 2.4s .25s infinite; }
 @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+/* Start screen over the grass */
+.intro {
+  position: absolute; inset: 0; z-index: 5;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: rgba(10, 30, 15, 0.35); cursor: pointer; user-select: none;
+}
+.intro-word {
+  font-size: 84px; font-weight: 900; letter-spacing: 2px; color: #eaffd8;
+  text-shadow: 0 0 18px #00ed64, 0 4px 0 #0b3d1f, 0 0 40px rgba(0, 237, 100, 0.6);
+}
+.intro.begin .intro-word { animation: intro-pulse 1.4s ease-in-out infinite; }
+.intro.start { background: transparent; pointer-events: none; }
+.intro.start .intro-word { color: #fff; animation: intro-pop 0.9s ease-out forwards; }
+.intro-hint {
+  margin-top: 10px; font-size: 22px; font-weight: 700; color: #fff;
+  background: rgba(0, 0, 0, 0.45); padding: 6px 16px; border-radius: 999px;
+  animation: intro-blink 1.4s ease-in-out infinite;
+}
+@keyframes intro-pulse { 50% { transform: scale(1.08); } }
+@keyframes intro-blink { 50% { opacity: 0.55; } }
+@keyframes intro-pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  25% { transform: scale(1.15); opacity: 1; }
+  70% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(1.4); opacity: 0; }
+}

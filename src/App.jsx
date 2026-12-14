@@ -32,6 +32,19 @@ export default function App() {
   const [snap, setSnap] = useState(() => snapshot(stateRef.current));
   const [selected, setSelected] = useState(null);
   const [paused, setPaused] = useState(false);
+  // Start screen: "Begin?" until Space/tap, then a quick "Start!" flash.
+  const [intro, setIntro] = useState("begin"); // begin | start | null
+  const introRef = useRef("begin");
+  useEffect(() => { introRef.current = intro; }, [intro]);
+  const startTimer = useRef(null);
+  const begin = useCallback(() => {
+    if (introRef.current !== "begin") return;
+    unlock();
+    introRef.current = "start";
+    setIntro("start");
+    clearTimeout(startTimer.current);
+    startTimer.current = setTimeout(() => { introRef.current = null; setIntro(null); }, 900);
+  }, []);
   const [muted, setMutedState] = useState(isMuted());
   const [speed, setSpeed] = useState(1);
   useEffect(() => { setTempoScale(speed); }, [speed]);
@@ -155,6 +168,9 @@ export default function App() {
     stateRef.current = createState();
     setSelected(null);
     setPaused(false);
+    clearTimeout(startTimer.current);
+    introRef.current = "begin";
+    setIntro("begin");
     restartMusic();
     onTick();
   };
@@ -170,14 +186,15 @@ export default function App() {
       else if (e.key === "m" || e.key === "M") { setMuted(!isMuted()); setMutedState(isMuted()); }
       else if (/^[1-9]$/.test(e.key) && Object.keys(PLANTS)[e.key - 1]) setSelected(Object.keys(PLANTS)[e.key - 1]);
       else if (e.key === "Escape") setSelected(null);
-      else if (e.key === "p" || e.key === " ") { e.preventDefault(); setPaused((p) => !p); }
+      else if (e.key === " " && introRef.current) { e.preventDefault(); begin(); }
+      else if (e.key === "p" || e.key === " ") { e.preventDefault(); if (!introRef.current) setPaused((p) => !p); }
     };
     window.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("pointerdown", wake);
     };
-  }, []);
+  }, [begin]);
 
   // For quick testing from the browser console.
   useEffect(() => { window.__mongo = { stateRef, update }; }, []);
@@ -199,7 +216,7 @@ export default function App() {
             pointerRef={pointerRef}
             selected={selected}
             setSelected={setSelected}
-            paused={paused}
+            paused={paused || intro !== null}
             speed={speed}
             onTick={onTick}
             onEvents={onEvents}
@@ -209,10 +226,22 @@ export default function App() {
               {snap.phase === "warning" ? `Checkpoint! A huge wave of Muses arrives in ${snap.surgeIn}…` : "MUSE SURGE!"}
             </div>
           )}
+          {intro && snap.status === "playing" && (
+            <div className={`intro ${intro}`} onPointerDown={begin}>
+              {intro === "begin" ? (
+                <>
+                  <div className="intro-word">Begin?</div>
+                  <div className="intro-hint">Space to start</div>
+                </>
+              ) : (
+                <div className="intro-word">Start!</div>
+              )}
+            </div>
+          )}
           <Overlay status={snap.status} paused={paused} onRestart={restart} onResume={() => setPaused(false)} />
         </div>
         <div className="controls">
-          <button onClick={() => setPaused((p) => !p)} disabled={snap.status !== "playing"}>
+          <button onClick={() => setPaused((p) => !p)} disabled={snap.status !== "playing" || intro !== null}>
             {paused ? "Resume" : "Pause"}
           </button>
           <button onClick={() => setSpeed((v) => (v === 1 ? 2 : 1))} aria-pressed={speed === 2} className={speed === 2 ? "on" : ""} title="Fast forward (F)">
@@ -228,7 +257,7 @@ export default function App() {
       <SideCharacter who="muse" quote="Muse is enterprise scale" line={lines.muse} />
       </div>
       <canvas ref={ghostRef} className="ghost" width={80} height={88} />
-      <footer>Keys: 1 to 6 pick plants, Esc cancels, Space pauses, M mutes, N skips the song, F toggles 2x speed. Right-click or Recall removes a plant for half its dew back. · <a href="?editor" style={{ color: "#8fffe6" }}>🎛 Song editor</a></footer>
+      <footer>Keys: 1 to 6 pick plants, Esc cancels, Space starts and pauses, M mutes, N skips the song, F toggles 2x speed. Right-click or Recall removes a plant for half its dew back. · <a href="?editor" style={{ color: "#8fffe6" }}>🎛 Song editor</a></footer>
     </main>
   );
 }

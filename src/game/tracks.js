@@ -104,10 +104,18 @@ export const DEFAULT_TRACKS = [
   },
   {
     name: "Soot Lullaby", bpm: 96, vocals: false, act2: true,
-    motif: [{ id: "mongo-vs-muse", bar: 0, inst: "musicbox", minor: true }, { id: "mongo-vs-muse", bar: 8, inst: "calliope", minor: true }],
+    // Act II's Foundry theme only (no main leitmotif). It opens hushed: the theme alone on a
+    // music box over the half-time breakdown, like a wind-up toy in a soot-dark nursery. It
+    // comes back on the calliope over the full band in bars 9-10 (the hook rests under it),
+    // and the music box answers it an octave up in the last bars.
+    motif: [
+      { id: "foundry", bar: 0, inst: "musicbox", minor: true },
+      { id: "foundry", bar: 8, inst: "calliope", minor: true, solo: true },
+      { id: "foundry", bar: 12, inst: "musicbox", minor: true, oct: 2 },
+    ],
     roots: [52, 48, 45, 47], // Em C Am B: tense and smoky
     shapes: [[0, 3, 7, 12], [0, 4, 7, 11], [0, 3, 7, 10], [0, 4, 7, 10]],
-    sections: ["drop", "chop", "drop", "break"],
+    sections: ["break", "chop", "drop", "break"],
     breaks: ["k.....g.s.....g.", "k..k..g.s...k.g."],
     hook: [3, -1, 2, -1, 1, -1, 2, -1, 0, -1, -1, -1, 1, -1, -1, -1,
            3, -1, 2, -1, 1, -1, 0, -1, 1, -1, 2, -1, 1, -1, -1, -1],

@@ -2,6 +2,9 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.22.3
+- Soot Lullaby: the main leitmotif is gone; it uses only Act II's Foundry theme (music box alone over a hushed opening, calliope over the full band in bars 9-10 with the hook resting, music box an octave up at the end). It now opens with the half-time breakdown.
+
 ## 1.22.2
 - Song Studio: Download MP3 now renders the whole song (all 16 bars once, with your edits, whatever is looped) silently in the background, faster than real time, and saves it. Nothing plays and nothing to wait through. Spoken callouts can't be included.
 - Magenta mode: game speed is a 1x-5x dropdown (F still steps through it); other modes keep the 2x button.

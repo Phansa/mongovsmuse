@@ -24,7 +24,7 @@ export default function Hud({ snap, selected, onPick, highlight, onRootAccess, m
         </div>
       )}
       <div className="cards">
-      {Object.entries(PLANTS).filter(([key]) => !snap.plants || snap.plants.includes(key)).map(([key, def], i) => (
+      {Object.entries(PLANTS).filter(([key, d]) => !d.noCard && (!snap.plants || snap.plants.includes(key))).map(([key, def], i) => (
         <PlantCard
           key={key}
           type={key}

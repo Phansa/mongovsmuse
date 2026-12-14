@@ -2,6 +2,9 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.29.0
+- Level 9: hack a server rack. Tap a rack (no card selected) and spend ⚡100 to flash it with Mongo: it becomes a Grove Node that fires green docs down its lane, ignores the smog, and keeps whatever health the rack had left. Racks show a "⚡100 hack" tag once you can afford it. The level 9 demo and cutscene show it.
+
 ## 1.28.0
 - Level 9's server racks now matter: a Tusker can't walk through a rack, it has to stop and smash it (700 health, with a health bar and sparks) before walking on. A smashed rack leaves the tile clear for planting; a stampede flattens racks outright. The level 9 demo says so.
 - Level 10 now plays in grayscale from start to finish (board, cards, side characters), like its cutscenes.

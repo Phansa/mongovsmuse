@@ -91,6 +91,12 @@ export const PLANTS = {
     // Each enemy is pushed a little less every time it's hit (x0.6), so it can't hold a lane on its own.
     act2: true, smogProof: true, gust: 1, fireEvery: 7, push: 55, range: 5, cooldown: 14,
   },
+  node: {
+    name: "Grove Node", cost: 0, wattCost: 100, hp: 700, blurb: "A hacked server rack",
+    // no card: tap a server rack (level 9) to flash it with Mongo for `wattCost` Watts. It fires
+    // docs down its lane, smog can't slow it, and Tuskers will try to smash it like any plant.
+    act2: true, smogProof: true, noCard: true, fireEvery: 1.2, damage: 22, lanes: [0],
+  },
   kanopy: {
     name: "Kanopy Leaf", cost: 125, hp: 400, blurb: "Grows dew · clean air 3×3",
     // Mongo Labs' big idea (level 10): a Mongo Leaf under a living canopy. It grows dew like a

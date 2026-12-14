@@ -4,7 +4,7 @@ import {
 } from "./config.js";
 import { cellAt, cellCenter, canPlant, smogLevel } from "./engine.js";
 import {
-  roundRect, drawLeafPlant, drawBraceSprout, drawTwinBrace, drawReplicaRoot, drawIndexIvy, drawShardShrub, drawDropBloom, drawTTLThistle, drawThermalMoss, drawArcOrchid, drawScrubberFern, drawStormOrchid, drawCoolantLily, drawMigrationVine, drawFirewallGourd, drawFanPalm, drawKanopyLeaf, drawAllyMuse, drawMuse, drawDrop, drawDoc, drawRollback,
+  roundRect, drawLeafPlant, drawBraceSprout, drawTwinBrace, drawReplicaRoot, drawIndexIvy, drawShardShrub, drawDropBloom, drawTTLThistle, drawThermalMoss, drawArcOrchid, drawScrubberFern, drawStormOrchid, drawCoolantLily, drawMigrationVine, drawFirewallGourd, drawFanPalm, drawKanopyLeaf, drawGroveNode, drawAllyMuse, drawMuse, drawDrop, drawDoc, drawRollback,
 } from "./sprites.js";
 import { SHOT_COLORS, ROOT_ACCESS_DUR } from "./engine.js";
 
@@ -16,7 +16,7 @@ export function drawPlant(ctx, type, x, y, s, t, opts = {}) {
   const draw = {
     leaf: drawLeafPlant, brace: drawBraceSprout, twin: drawTwinBrace, root: drawReplicaRoot,
     ivy: drawIndexIvy, shard: drawShardShrub, drop: drawDropBloom, ttl: drawTTLThistle,
-    moss: drawThermalMoss, orchid: drawArcOrchid, fern: drawScrubberFern, storm: drawStormOrchid, lily: drawCoolantLily, vine: drawMigrationVine, gourd: drawFirewallGourd, palm: drawFanPalm, kanopy: drawKanopyLeaf,
+    moss: drawThermalMoss, orchid: drawArcOrchid, fern: drawScrubberFern, storm: drawStormOrchid, lily: drawCoolantLily, vine: drawMigrationVine, gourd: drawFirewallGourd, palm: drawFanPalm, kanopy: drawKanopyLeaf, node: drawGroveNode,
   }[type];
   draw(ctx, x, y, s, t, !!opts.hit, !!opts.firing, opts.plant);
 }
@@ -43,7 +43,7 @@ function drawBackground(ctx, st) {
     ctx.beginPath(); ctx.moveTo(BOARD_X, y + CELL_H - 1); ctx.lineTo(CANVAS_W, y + CELL_H - 1); ctx.stroke();
   }
   // Act II: the polluted river and the server racks (no planting on either)
-  for (const b of st.blocked || []) (b.kind === "water" ? drawWater : drawRack)(ctx, b, st.time);
+  for (const b of st.blocked || []) (b.kind === "water" ? drawWater : drawRack)(ctx, b, st.time, st.watts >= PLANTS.node.wattCost && !st.sandbox);
   // Act II: Heat Vents (grates that breathe out waste heat)
   for (const v of st.vents || []) drawVent(ctx, v, st.time, !!st.grid[v.r][v.c]);
   // the Grove: a mossy hedge with burrows on the left edge
@@ -129,7 +129,7 @@ function drawWater(ctx, b, t) {
 }
 
 // A server rack: a dark cabinet with blinking status lights. Walkers squeeze past it.
-function drawRack(ctx, b, t) {
+function drawRack(ctx, b, t, canHack) {
   const x = BOARD_X + b.c * CELL_W, y = BOARD_Y + b.r * CELL_H;
   ctx.save();
   ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.fillRect(x + 14, y + CELL_H - 14, CELL_W - 22, 8);
@@ -143,6 +143,12 @@ function drawRack(ctx, b, t) {
       ctx.fillStyle = on ? (k === 2 ? "#ff3a3a" : "#ffb347") : "#3a2a22";
       ctx.fillRect(x + CELL_W - 30 + k * 5, uy + 3, 3, 2);
     }
+  }
+  if (canHack) {
+    // enough Watts to hack it: a green "tap to hack" tag
+    ctx.fillStyle = `rgba(20,60,30,${0.75 + 0.2 * Math.sin(t * 4)})`; roundRect(ctx, x + 14, y + 2, CELL_W - 28, 16, 5); ctx.fill();
+    ctx.fillStyle = "#9dffb4"; ctx.font = "bold 11px Trebuchet MS"; ctx.textAlign = "center";
+    ctx.fillText("⚡100 hack", x + CELL_W / 2, y + 14);
   }
   if (b.maxHp && b.hp < b.maxHp) {
     // dented and sparking as it gets smashed, with a health bar

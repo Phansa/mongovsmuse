@@ -36,7 +36,7 @@ Tips: put walls (Replica Set Root) in front of your shooters, use Index Ivy to s
 - **Watts** are a second resource. Plant **Thermal Moss** on a Heat Vent, and it puffs out ⚡ sparks you tap to collect, just like dew. Watt plants ignore the smog.
 - **Tuskers** are machine elephants that replace the Muses. Watch out for **Stampedes** during surge waves: Rampagers charge down a lane, halve every plant's health and flatten Thermal Moss and Scrubber Fern outright.
 - **Smog Belchers** raise the smog level permanently the longer they live, so take them down fast.
-- **Lock Drones** (level 8) lock a plant until they're shot down; **Hot Spares** (level 9) reboot once when knocked out.
+- **Lock Drones** (level 8) lock a plant until they're shot down; **Hot Spares** (level 9) reboot once when knocked out. In level 9, Tuskers have to smash through Monolith's server racks, and you can tap a rack and spend ⚡100 to hack it into a Grove Node that shoots for you.
 - **The Oracle** (level 10) is a fortune-teller boss with telegraphed prophecies. When she arrives, the Muses join your side: they charge in from the left of the lanes and fight the Tuskers, and one pops up on the left now and then to say where they're headed.
 
 Act II plants: **Thermal Moss** (Watts on vents), **Arc Orchid** (single shot that ignores armour), **Storm Orchid** (chain lightning), **Scrubber Fern** (clean air, one at a time), **Coolant Lily** (floats on the river and slows enemies), **Migration Vine** (frees locked plants), **Firewall Gourd** (Watt-powered wall), **Fan Palm** (gusts push its row back) and **Kanopy Leaf** (grows dew and keeps the air around it clean for good).

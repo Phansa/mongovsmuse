@@ -135,11 +135,12 @@ export const DEMOS = {
     setup: ({ plant, muse }) => { plant("gourd", 2, 4); plant("brace", 2, 1); muse("tusker", 2, 5.6, { speedMul: 3, hp: 260 }); muse("calf", 2, 6.6, { speedMul: 3, hp: 150 }); },
   },
   racks: {
-    title: "The Server Farm", label: "The Server Farm · Smog 75%", dur: 7, smog: 0.75,
+    title: "The Server Farm", label: "The Server Farm · Smog 75%", dur: 8.5, smog: 0.75,
     vents: [{ r: 1, c: 2 }, { r: 3, c: 2 }],
     blocked: [{ r: 0, c: 6 }, { r: 1, c: 7 }, { r: 2, c: 6 }, { r: 3, c: 7 }, { r: 4, c: 6 }].map((b) => ({ ...b, kind: "rack" })),
-    text: "Smog 75%: dew plants are down to a quarter power, so Watts are your lifeline. Server racks block the far side: a Tusker has to stop and smash through one before it can walk on, which buys your plants time. Nothing grows on a rack until it's smashed.",
-    setup: ({ plant, muse }) => { plant("moss", 1, 2); plant("moss", 3, 2); plant("orchid", 2, 1); muse("tusker", 2, 8, { speedMul: 2.5, dpsMul: 4, hp: 900 }); },
+    text: "Smog 75%: Watts are your lifeline here. Monolith's server racks block the far side: Tuskers have to smash through them. Better: tap a rack and spend ⚡100 to hack it into a Grove Node, which fires docs down its lane and ignores the smog!",
+    setup: ({ plant, muse }) => { plant("moss", 1, 2); plant("moss", 3, 2); muse("tusker", 2, 8.4, { speedMul: 2, hp: 40 }); muse("tusker", 0, 7.6, { speedMul: 2.5, dpsMul: 5, hp: 900 }); },
+    at: [{ t: 2.5, fn: ({ hack }) => hack(2, 6) }],
   },
   spare: {
     title: "New enemy: Hot Spare", dur: 8, smog: 0.75,

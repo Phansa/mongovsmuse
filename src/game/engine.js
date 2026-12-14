@@ -139,7 +139,7 @@ export function musesLeft(st) {
 }
 
 const plantDef = (p) => PLANTS[p.type];
-export const SHOT_COLORS = { lily: "140,230,255", brace: "183,255,90", twin: "183,255,90", ivy: "94,242,255", shard: "255,200,90" };
+export const SHOT_COLORS = { node: "125,255,154", lily: "140,230,255", brace: "183,255,90", twin: "183,255,90", ivy: "94,242,255", shard: "255,200,90" };
 
 function spawnMuse(st, type, at = {}) {
   let lane = at.lane;
@@ -584,6 +584,7 @@ function nextDemo(st) {
     muse: (type, lane, col, o = {}) => Object.assign(spawnMuse(sim, type, { lane, x: BOARD_X + col * CELL_W }), o.hp ? { hp: o.hp, maxHp: o.hp } : {}, { speedMul: o.speedMul, dpsMul: o.dpsMul }),
     ally: (type, lane, col = -0.3) => Object.assign(spawnAlly(sim, type, lane), { x: BOARD_X + col * CELL_W }),
     portrait: (who, kind = who, lane = 2) => sayPortrait(sim, who, kind, lane),
+    hack: (r, c) => { sim.watts = Math.max(sim.watts, HACK_COST); hackRack(sim, r, c); },
   };
   def.setup(api);
   Object.assign(d, { id: d.list[d.i], sim, api, t: 0, fired: 0 });
@@ -617,6 +618,21 @@ function rampageTick(st, m, md, dt) {
   }
   for (const b of st.blocked) if (b.kind === "rack" && b.r === m.lane && Math.abs(cellCenter(b.r, b.c).x - m.x) < 30) smashRack(st, b);
   if (m.x < BOARD_X - 80) m.gone = true;
+}
+
+// Level 9: tap a server rack to hack it into a Grove Node (a turret that fires docs down its lane).
+export const HACK_COST = PLANTS.node.wattCost;
+export function hackRack(st, r, c) {
+  const b = st.blocked.find((x) => x.kind === "rack" && x.r === r && x.c === c);
+  if (!b || st.status !== "playing" || st.demo || st.grid[r][c] || st.watts < HACK_COST) return false;
+  st.watts -= HACK_COST;
+  st.blocked = st.blocked.filter((x) => x !== b);
+  const { x, y } = cellCenter(r, c);
+  st.grid[r][c] = { type: "node", r, c, x, y, hp: b.hp, maxHp: PLANTS.node.hp, timer: 0.4, period: 0, flash: 0.3, bob: 0 };
+  st.stats.planted++;
+  st.events.push("migrate");
+  st.pops.push({ kind: "text", x, y: y - 44, text: "hacked!", life: 1.3, color: "125,255,154" });
+  return true;
 }
 
 // A server rack goes down: the tile is clear (and plantable) from now on.

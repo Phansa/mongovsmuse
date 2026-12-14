@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { clientToBoard } from "../game/geometry.js";
 import { CANVAS_W, CANVAS_H } from "../game/config.js";
-import { update, cellAt, plant, recall, collectAt } from "../game/engine.js";
+import { update, cellAt, plant, recall, collectAt, hackRack } from "../game/engine.js";
 import { render } from "../game/render.js";
 import { play, setIntensity } from "../game/audio.js";
 import { useGameLoop } from "../hooks/useGameLoop.js";
@@ -35,6 +35,7 @@ export default function GameCanvas({ stateRef, canvasRef, pointerRef, selected, 
     const cell = cellAt(p.x, p.y);
     if (!cell) { setSelected(null); return; }
     if (selected === "recall") { recall(st, cell.r, cell.c); setSelected(null); }
+    else if (!selected && hackRack(st, cell.r, cell.c)) { /* level 9: a tapped server rack is hacked */ }
     else if (selected && plant(st, selected, cell.r, cell.c)) setSelected(null);
     onTick();
   };

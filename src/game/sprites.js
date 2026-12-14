@@ -1248,3 +1248,27 @@ export function drawAllyMuse(ctx, a) {
     ctx.fillStyle = "#7dff9a"; ctx.fillRect(a.x - 20, a.y - 52 * s, 40 * Math.max(0, a.hp / a.maxHp), 5);
   }
 }
+
+// Grove Node: a server rack the Grove hacked. The dark cabinet sprouts vines and leaves, its status
+// lights turn green, and a little Mongo face glows on its front panel.
+export function drawGroveNode(ctx, x, y, s, t, hit, firing, plant) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  const glow = 0.6 + 0.4 * Math.sin(t * 3);
+  ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.fillRect(-32, 30, 64, 8);
+  ctx.fillStyle = hit ? "#fff" : "#1c2420"; roundRect(ctx, -34, -40, 68, 72, 4); ctx.fill();
+  ctx.strokeStyle = `rgba(125,255,154,${0.5 + 0.4 * glow})`; ctx.lineWidth = 2; roundRect(ctx, -34, -40, 68, 72, 4); ctx.stroke();
+  for (let i = 0; i < 6; i++) {
+    const uy = -34 + i * 11;
+    ctx.fillStyle = "#26302b"; ctx.fillRect(-29, uy, 58, 8);
+    for (let k = 0; k < 3; k++) { ctx.fillStyle = Math.sin(t * (4 + k) + i * 1.7) > 0 ? "#7dff9a" : "#1f3a28"; ctx.fillRect(14 + k * 5, uy + 3, 3, 2); }
+  }
+  // vines climbing it
+  ctx.strokeStyle = "#3f8f3a"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(-30, 30); ctx.quadraticCurveTo(-40, 0, -26, -30); ctx.quadraticCurveTo(-10, -48, 10, -40); ctx.stroke();
+  for (const [lx, ly, a] of [[-34, 10, -2.4], [-30, -16, -2], [-14, -44, -1.2], [6, -44, -0.6]]) leaf(ctx, lx, ly, 14, 5, a, "#5cbf4a", "#2f7a2a");
+  // Mongo face on the front panel
+  ctx.fillStyle = "rgba(125,255,154,.18)"; ctx.beginPath(); ctx.arc(-6, -4, 18, 0, Math.PI * 2); ctx.fill();
+  ctx.translate(-6, -4);
+  drawMongoFace(ctx, 0.62, 1, Math.sin(t * 0.8 + 5) > 0.97, hit);
+  ctx.restore();
+}

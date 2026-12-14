@@ -152,6 +152,7 @@ export const CUTSCENES = {
     { who: "mongo", text: "It's SO hot in here. And I can barely see my own leaves." },
     { who: "architect", sting: "ominous", text: "Smog's at 75%. Our dew plants are down to a quarter power. In here, Watts are everything." },
     { who: "architect", text: "Good news: every rack vents heat, so there are Heat Vents everywhere. Bad news: nothing grows on the racks themselves." },
+    { who: "mongo", sting: "comic", text: "Then we don't grow on them. We HACK them. Tap a rack, spend 100 Watts, and it's a Grove Node firing docs for us!" },
     { who: "narrator", sting: "tense", text: "A Tusker stomps out between the racks, a little backup server strapped to its back, lights blinking.",
       set: { tusker1: { x: 860, show: true, form: "spare" } } },
     { who: "spare", sting: "shock", text: "PRRAWNK. HIGH AVAILABILITY. FIVE NINES." },

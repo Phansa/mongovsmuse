@@ -194,3 +194,17 @@ test("a Tusker has to smash through a server rack, and a stampede flattens one",
   run(s2, 6);
   assert.equal(s2.blocked.length, 0, "the stampede flattened it");
 });
+
+test("a server rack can be hacked for Watts into a Grove Node that shoots", () => {
+  const { st, m } = sandbox("tusker", 2, [], { blocked: [{ r: 2, c: 6, kind: "rack" }] });
+  st.watts = 50;
+  assert.equal(E.hackRack(st, 2, 6), false, "not enough Watts");
+  st.watts = 150;
+  assert.equal(E.hackRack(st, 2, 6), true);
+  assert.equal(st.watts, 50);
+  assert.equal(st.grid[2][6].type, "node");
+  assert.equal(st.blocked.length, 0);
+  m.x = 900; m.hp = m.maxHp = 5000;
+  run(st, 3);
+  assert.ok(m.hp < 5000, "the node shot the Tusker");
+});

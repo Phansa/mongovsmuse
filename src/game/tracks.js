@@ -19,7 +19,7 @@ export const DEFAULT_TRACKS = [
            2, -1, 1, 2, -1, 0, 1, -1, 3, 3, -1, 2, 1, -1, 0, -1],
   },
   {
-    name: "Web Scale", bpm: 180, vocals: false,
+    name: "Web Scale", bpm: 120, vocals: false,
     roots: [44, 49, 46, 51], // G#m C# A#m D#
     shapes: [[0, 3, 7, 12], [0, 4, 7, 11], [0, 3, 7, 10], [0, 4, 7, 12]],
     sections: ["breakcore", "drop", "breakcore", "chop"],

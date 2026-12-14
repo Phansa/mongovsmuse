@@ -174,7 +174,7 @@ export default function TrackEditor() {
             onChange={(e) => { const v = e.target.value; edit((t) => { t.name = v; }); }} />
         )}
         <button id="playbtn" className={`play${playing ? " on" : ""}`} onClick={playing ? stop : play}>{playing ? "■ Stop" : "▶ Play"}</button>
-        <label>BPM <input type="number" min="100" max="240" value={track.bpm}
+        <label>BPM <input type="number" min="60" max="260" value={track.bpm}
           onChange={(e) => edit((t) => { t.bpm = Math.max(60, Math.min(260, +e.target.value || 170)); })} /></label>
         <label><input type="checkbox" checked={track.vocals} onChange={(e) => edit((t) => { t.vocals = e.target.checked; })} /> Vocal chops</label>
         <button onClick={() => {

@@ -391,7 +391,7 @@ button.on { border-color: #8be05a; background: #24502f; }
 @keyframes bosswarn { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.06); } }
 
 /* Magenta mode: the gardener's orders sit right under the board */
-.magenta-panel { margin-top: 8px; width: 100%; box-sizing: border-box; padding: 8px 12px 10px; border-radius: 12px; background: rgba(60, 10, 60, .55); border: 2px solid #ff5fd2; text-align: left; }
+.magenta-panel { margin: 6px 0 8px; width: 100%; box-sizing: border-box; padding: 8px 12px 10px; border-radius: 12px; background: rgba(60, 10, 60, .55); border: 2px solid #ff5fd2; text-align: left; }
 .mg-head { font-weight: bold; color: #ff9fe8; margin-bottom: 6px; font-size: 14px; }
 .mg-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 6px 14px; }
 .mg-group { display: flex; align-items: center; gap: 4px; }
@@ -402,7 +402,7 @@ button.on { border-color: #8be05a; background: #24502f; }
 .mg-order input { flex: 1; min-width: 0; padding: 7px 10px; border-radius: 8px; border: 1px solid #ff9fe8; background: rgba(10, 4, 20, .8); color: #fff; font-size: 14px; }
 .mg-log { margin-top: 6px; font-size: 13px; line-height: 1.4; color: #f6dcff; min-height: 2.8em; max-height: 5.6em; overflow: hidden; }
 @media (max-width: 760px), (max-height: 520px) {
-  .magenta-panel { margin-top: 6px; padding: 6px 8px; }
+  .magenta-panel { margin: 4px 0 6px; padding: 6px 8px; }
   .mg-head { font-size: 12px; margin-bottom: 4px; }
   .mg-groups { grid-template-columns: 1fr; gap: 4px; }
   .mg-title { width: 64px; font-size: 11px; }

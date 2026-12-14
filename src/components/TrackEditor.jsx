@@ -43,6 +43,31 @@ function sharedTrack() {
   return m ? decode(m[1]) : null;
 }
 
+// Tempo control: type freely (applied on Enter or when you click away), nudge with − / +, or drag.
+function BpmField({ value, onChange }) {
+  const [draft, setDraft] = useState(String(value));
+  useEffect(() => { setDraft(String(value)); }, [value]);
+  const commit = (v) => {
+    const n = Math.round(Number(v));
+    if (!Number.isFinite(n) || n <= 0) { setDraft(String(value)); return; }
+    const c = Math.max(60, Math.min(260, n));
+    setDraft(String(c));
+    if (c !== value) onChange(c);
+  };
+  return (
+    <span className="bpm">
+      BPM
+      <button className="seg" onClick={() => commit(value - 5)} title="5 slower">−</button>
+      <input type="text" inputMode="numeric" value={draft}
+        onChange={(e) => setDraft(e.target.value.replace(/[^0-9]/g, "").slice(0, 3))}
+        onBlur={() => commit(draft)}
+        onKeyDown={(e) => { if (e.key === "Enter") { commit(draft); e.currentTarget.blur(); } if (e.key === "Escape") { setDraft(String(value)); e.currentTarget.blur(); } }} />
+      <button className="seg" onClick={() => commit(value + 5)} title="5 faster">+</button>
+      <input type="range" min="60" max="260" value={value} onChange={(e) => onChange(+e.target.value)} />
+    </span>
+  );
+}
+
 function clone(t) { return JSON.parse(JSON.stringify(t)); }
 
 export default function TrackEditor() {
@@ -174,8 +199,7 @@ export default function TrackEditor() {
             onChange={(e) => { const v = e.target.value; edit((t) => { t.name = v; }); }} />
         )}
         <button id="playbtn" className={`play${playing ? " on" : ""}`} onClick={playing ? stop : play}>{playing ? "■ Stop" : "▶ Play"}</button>
-        <label>BPM <input type="number" min="60" max="260" value={track.bpm}
-          onChange={(e) => edit((t) => { t.bpm = Math.max(60, Math.min(260, +e.target.value || 170)); })} /></label>
+        <BpmField value={track.bpm} onChange={(v) => edit((t) => { t.bpm = v; })} />
         <label><input type="checkbox" checked={track.vocals} onChange={(e) => edit((t) => { t.vocals = e.target.checked; })} /> Vocal chops</label>
         <button onClick={() => {
           if (custom && savedName && savedName !== track.name) resetTrack(savedName);

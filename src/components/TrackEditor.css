@@ -92,3 +92,7 @@
 .barpicker .lbl { font-weight: bold; text-transform: capitalize; color: #ffe75e; }
 .barpicker button small { opacity: .7; margin-left: 4px; }
 .editor button.seg.ctx { border-color: #ffe75e; color: #ffe75e; }
+
+.bpm { display: inline-flex; align-items: center; gap: 4px; }
+.bpm input[type=text] { width: 46px; text-align: center; background: #1b1545; color: #fff; border: 1px solid #6d4bff; border-radius: 6px; padding: 4px; font: inherit; }
+.bpm input[type=range] { width: 90px; accent-color: #c77dff; }

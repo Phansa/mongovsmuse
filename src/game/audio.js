@@ -953,6 +953,8 @@ const SFX = {
   },
   bossWarn(t) { for (let i = 0; i < 3; i++) tone(sfxBus, midi(i % 2 ? 66 : 70), t + i * 0.16, 0.14, { type: "square", vol: 0.12 }); },
   bossCast(t) { tone(sfxBus, midi(50), t, 0.5, { type: "sawtooth", vol: 0.2, slideTo: midi(38) }); noise(sfxBus, t, 0.3, { vol: 0.25, freq: 400, q: 1 }); },
+  lock(t) { tone(sfxBus, midi(55), t, 0.08, { type: "square", vol: 0.16 }); noise(sfxBus, t + 0.06, 0.08, { vol: 0.3, freq: 2400, q: 2 }); tone(sfxBus, midi(48), t + 0.1, 0.18, { type: "square", vol: 0.14 }); },
+  migrate(t) { noise(sfxBus, t, 0.18, { vol: 0.3, freq: 700, q: 0.8, sweepTo: 3000 }); tone(sfxBus, midi(67), t + 0.08, 0.2, { type: "triangle", vol: 0.2, slideTo: midi(79) }); },
   calm(t) { tone(sfxBus, midi(76), t, 0.4, { type: "triangle", vol: 0.2, slideTo: midi(81) }); },
   won(t) {
     [62, 66, 69, 74, 78, 81].forEach((n, i) => tone(sfxBus, midi(n), t + i * 0.11, 0.3, { type: "square", vol: 0.15 }));

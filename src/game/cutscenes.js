@@ -6,7 +6,7 @@
 
 export const NAMES = {
   mongo: "Mongo Leaf", architect: "The Architect", overseer: "Muse Overseer",
-  scout: "Muse Scout", narrator: "", auditor: "Licence Auditor", tusker: "Tusker", belcher: "Smog Belcher",
+  scout: "Muse Scout", narrator: "", auditor: "Licence Auditor", tusker: "Tusker", belcher: "Smog Belcher", drone: "Lock Drone",
 };
 
 // Act II cutscenes are drained of colour as the smog spreads (cutscenes only, not gameplay):
@@ -124,5 +124,20 @@ export const CUTSCENES = {
     { who: "architect", text: "Mongo Labs has been growing something in the back greenhouse. A fern that scrubs the air clean." },
     { who: "narrator", text: "New plants! Scrubber Fern clears the smog in the 3×3 around it for 60 seconds, then wilts. You can only grow one at a time, and a stampede flattens it instantly. Coolant Lily floats on the stream, the only thing that grows there, and slows Tuskers as they wade." },
     { who: "mongo", text: "Clean air, full power, web scale. Let's go!" },
+  ],
+  lockin: [
+    { who: "narrator", text: "Past the river, the Grove's edge is quiet. Too quiet. A glossy brochure flutters down out of the smog.",
+      smog: 0.6, set: { mongo: { x: 230, show: true }, architect: { x: 430, show: true, form: "gardener" } } },
+    { who: "mongo", text: "\"Monolith Premium: one easy lifetime contract. Cancel anytime*.\" What's the little star for?" },
+    { who: "architect", text: "Read the fine print. \"*Cancellation available in the year 2999, in person, by fax.\"" },
+    { who: "narrator", text: "Something buzzes in over the hedges: a drone with a heavy padlock swinging under it.",
+      set: { tusker2: { x: 780, show: true, form: "drone" } } },
+    { who: "drone", text: "BZZT. Congratulations! Your plant has been selected for an exclusive partnership." },
+    { who: "architect", text: "Lock Drones. They fly right over the front line and clamp onto the first plant they reach. A locked plant does nothing at all: no dew, no shots." },
+    { who: "drone", text: "Switching providers incurs an early exit fee. The fee is your Grove." },
+    { who: "mongo", text: "Then we shoot it off! Anything behind a locked plant can still hit the drone." },
+    { who: "architect", text: "And when nothing's behind it, we migrate. Mongo Labs grew a vine that pulls a drone off any plant right next to it." },
+    { who: "narrator", text: "New plant! Migration Vine rips a Lock Drone off a locked plant in the 3×3 around it and smashes it. It needs a few seconds to grow back between grabs, slower in smog, and it can't free itself, so keep the drones off it!" },
+    { who: "mongo", text: "No contracts, no lock-in. We're web scale, and we're free to move!" },
   ],
 };

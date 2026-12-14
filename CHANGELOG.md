@@ -2,6 +2,12 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.16.0
+- Act II level 8, "Vendor Lock-In": Monolith's sales drones come to sign the Grove to a lifetime contract. Smog 50%, three Heat Vents, new cutscene (greyer again) and two hands-off demos.
+- New enemy, Lock Drone: flies over everything and clamps a padlock on the first plant it reaches. A locked plant does nothing (no dew, no shots, no Watts) until the drone is shot down by a plant behind it.
+- New plant, Migration Vine (100 dew): rips a Lock Drone off a locked plant in the 3×3 around it and smashes it. It regrows between grabs (slower in smog) and can't free itself.
+- Campaign map: the "coming soon" Act II levels are numbered correctly.
+
 ## 1.15.0
 - Iron Bloom (Last Light, Part II): the slow foundry groove is gone. After the opening (about 0:12) a factory whistle snaps it into fast foundry breakcore that speeds up (160 to 196 bpm) as the smog spreads. Drums and bass are cut up fresh every bar, so it no longer loops the same two bars, and the old calliope hook is gone.
 - New Act II theme "Foundry" (in the Song Studio's motif library): a piston-like hammered root, a climb through the tritone and a grinding fall. Iron Bloom plays it on gear bells, calliope and organ, a different voice on each pass in the game.

@@ -430,6 +430,24 @@ function rampageTick(st, m, md, dt) {
   if (m.x < BOARD_X - 80) m.gone = true;
 }
 
+// Lock Drones: is this plant's drone still alive and on the board?
+const lockAlive = (st, p) => p.lockedBy.hp > 0 && !p.lockedBy.dead && st.muses.includes(p.lockedBy);
+// A Lock Drone flies over everything until it reaches a plant nobody has locked yet, then clamps on.
+// Returns true while it's holding a plant. If the plant is eaten, trampled or recalled, it flies on.
+function droneLock(st, m) {
+  let p = m.locking;
+  if (p && st.grid[p.r][p.c] !== p) { m.locking = null; p = null; }
+  if (!p) {
+    p = st.grid[m.lane].find((q) => q && !q.lockedBy && q.x <= m.x + 2 && m.x - q.x < 12);
+    if (!p) return false;
+    m.locking = p; p.lockedBy = m;
+    st.events.push("lock");
+    st.pops.push({ kind: "text", x: p.x, y: p.y - 44, text: "locked in!", life: 1.3, color: "255,190,80" });
+  }
+  m.x = p.x + 4; m.attacking = true;
+  return true;
+}
+
 function spawnDrop(st, x, y, restY) {
   st.drops.push({ x, y, restY, life: DEW.life, collecting: false, phase: Math.random() * 6 });
 }
@@ -512,7 +530,9 @@ export function update(st, dt) {
         continue;
       }
     }
-    if (p.hijacked > 0 || (p.type === "leaf" && st.time < (st.dewFrozenUntil || 0))) continue; // frozen or taken over: does nothing
+    // a Lock Drone clamped on this plant: it's locked in and does nothing until the drone is gone
+    if (p.lockedBy && !lockAlive(st, p)) p.lockedBy = null;
+    if (p.lockedBy || p.hijacked > 0 || (p.type === "leaf" && st.time < (st.dewFrozenUntil || 0))) continue; // frozen or taken over: does nothing
     // smog chokes the Mongo Leafs: at 25% smog they grow dew 25% slower
     // smog saps every plant's power (dew and firing speed); a Scrubber Fern next to it keeps the air clean
     const smogK = PLANTS[p.type].smogProof || PLANTS[p.type].bomb ? 1 : 1 - (cleanAir(st, r, c) ? 0 : smogNow);
@@ -545,6 +565,25 @@ export function update(st, dt) {
         for (const m of hit) { m.hp -= d.damage; m.flash = 0.12; }
         st.pops.push({ kind: "zap", pts: [{ x: p.x, y: p.y - 30 }, ...hit.map((m) => ({ x: m.x, y: m.y - 10 }))], life: 0.3, seed: Math.random() * 100 });
         st.events.push("zap");
+      }
+      p.firing = Math.max(0, (p.firing || 0) - dt);
+    } else if (PLANTS[p.type].migrate) {
+      // Migration Vine: rips one Lock Drone off a locked plant in the 3x3 around it (never itself)
+      if (p.timer <= 0) {
+        let freed = null;
+        for (let dr = -1; dr <= 1 && !freed; dr++) for (let dc = -1; dc <= 1 && !freed; dc++) {
+          const q = (dr || dc) ? st.grid[r + dr]?.[c + dc] : null;
+          if (q?.lockedBy && lockAlive(st, q)) freed = q;
+        }
+        if (freed) {
+          const d = PLANTS[p.type], m = freed.lockedBy;
+          p.timer = d.fireEvery; p.firing = 0.35;
+          m.hp -= d.damage; m.flash = 0.2;
+          if (m.hp > 0) { freed.lockedBy = null; m.locking = null; m.x += CELL_W * 0.6; } // a tough one is flung off
+          st.pops.push({ kind: "lash", x1: p.x, y1: p.y - 20, x2: m.x, y2: m.y - 30, life: 0.45 });
+          st.pops.push({ kind: "text", x: freed.x, y: freed.y - 40, text: "migrated!", life: 1.2, color: "160,255,170" });
+          st.events.push("migrate");
+        }
       }
       p.firing = Math.max(0, (p.firing || 0) - dt);
     } else if (PLANTS[p.type].bomb) {
@@ -613,7 +652,9 @@ export function update(st, dt) {
     const k = m.slowed > 0 ? SLOW_FACTOR : 1;
     const c = Math.floor((m.x - 30 - BOARD_X) / CELL_W);
     const target = c >= 0 && c < COLS ? st.grid[m.lane][c] : null;
-    if (target && m.x - target.x < 46 && !m.ghost) {
+    if (md.lock && !m.ghost && droneLock(st, m)) {
+      // clamped onto a plant: hovers there, holding it locked in
+    } else if (target && m.x - target.x < 46 && !m.ghost && !md.lock) {
       m.attacking = true;
       target.hp -= md.dps * (m.dpsMul || 1) * k * dt;
       target.flash = 0.05;

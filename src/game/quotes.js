@@ -18,6 +18,7 @@ export const MONGO_EVENTS = {
   failover: ["Failover complete. Still standing!", "Replica promoted to primary!"],
   calm: ["Surge survived. Web scale!", "Uptime: 100%. Still web scale."],
   won: ["MongoDB is web scale!"],
+  migrate: ["Migrated! No exit fee.", "We're free to move. Always were.", "Your lock, our vine."],
 };
 export const MUSE_LINES = [
   "Muse is enterprise scale.",
@@ -59,6 +60,7 @@ export const TUSKER_LINES = [
 export const TUSKER_EVENTS = {
   warning: ["Scheduled maintenance window opening.", "Nightly batch job starting. Stand clear."],
   lost: ["Transaction committed. Grove archived.", "Your Grove has been migrated to cold storage."],
+  lock: ["Exclusive lock acquired.", "That plant is under contract now.", "Early exit fee: one Grove."],
 };
 // Lines Mongo says when Root Access is used, per act
 export const ROOT_LINES = {

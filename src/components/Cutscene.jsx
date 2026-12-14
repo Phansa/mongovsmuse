@@ -175,7 +175,7 @@ export default function Cutscene({ id, onDone }) {
         for (const [name, a] of Object.entries(actors.current)) {
           if (!a.show) continue;
           a.x += (a.tx - a.x) * 0.06;
-          const talking = speaker === name || (name === "architect" && (speaker === "architect" || speaker === "overseer")) || (name === "scout1" && speaker === "scout") || (name === "tusker1" && (speaker === "tusker" || speaker === "belcher"));
+          const talking = speaker === name || (name === "architect" && (speaker === "architect" || speaker === "overseer")) || (name === "scout1" && speaker === "scout") || (name === "tusker1" && (speaker === "tusker" || speaker === "belcher")) || (name === "tusker2" && speaker === "drone");
           // only move the mouth while the line is still typing out
           const typing = talking && shownRef.current < (b?.text.length || 0);
           const talk = typing ? mouthOpen(t) : 0;

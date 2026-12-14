@@ -112,9 +112,26 @@ export const CAMPAIGN = [
       checkpoint: { t: 104, warn: 5, length: 15 },
     }),
   },
+  {
+    id: "lockin", act: 2, title: "Vendor Lock-In", blurb: "Monolith's sales drones come to sign the Grove to a lifetime contract.",
+    // no river here, so no Coolant Lily; Migration Vine is the answer to Lock Drones
+    plants: ["leaf", "brace", "moss", "orchid", "storm", "fern", "vine"], startDew: 450,
+    intro: "lockin", unlocks: ["vine"], demos: ["drone", "vine"],
+    smog: 0.5, vents: [{ r: 1, c: 4 }, { r: 3, c: 4 }, { r: 2, c: 7 }],
+    build: () => ({
+      spawns: waves((add) => {
+        add(28, "tusker"); add(42, "drone"); add(54, "calf", 2, 2); add(64, "drone", 2, 6);
+        add(78, "auditor"); add(84, "tusker", 2, 3); add(92, "drone");
+        add(106, "drone", 3, 1.5); add(108, "tusker", 3, 1.5); add(114, "calf", 3, 0.8); // checkpoint surge
+        add(138, "belcher"); add(144, "drone", 2, 4); add(152, "bull");
+        add(166, "auditor"); add(170, "drone", 3, 2); add(178, "tusker", 3, 1.5); add(184, "calf", 4, 0.8);
+      }),
+      checkpoint: { t: 106, warn: 5, length: 15 },
+    }),
+  },
 ];
 // Act II levels still to come (shown locked on the map).
-export const ACT2_SOON = ["Vendor Lock-In", "The Server Farm", "The Oracle"];
+export const ACT2_SOON = ["The Server Farm", "The Oracle"];
 export const ACT2_START = CAMPAIGN.findIndex((l) => l.act === 2);
 
 // Endless mode: every plant, waves forever. The engine adds waves as it goes.

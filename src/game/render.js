@@ -4,7 +4,7 @@ import {
 } from "./config.js";
 import { cellAt, cellCenter, canPlant, smogLevel } from "./engine.js";
 import {
-  roundRect, drawLeafPlant, drawBraceSprout, drawTwinBrace, drawReplicaRoot, drawIndexIvy, drawShardShrub, drawDropBloom, drawTTLThistle, drawThermalMoss, drawArcOrchid, drawScrubberFern, drawStormOrchid, drawCoolantLily, drawMuse, drawDrop, drawDoc, drawRollback,
+  roundRect, drawLeafPlant, drawBraceSprout, drawTwinBrace, drawReplicaRoot, drawIndexIvy, drawShardShrub, drawDropBloom, drawTTLThistle, drawThermalMoss, drawArcOrchid, drawScrubberFern, drawStormOrchid, drawCoolantLily, drawMigrationVine, drawMuse, drawDrop, drawDoc, drawRollback,
 } from "./sprites.js";
 import { SHOT_COLORS, ROOT_ACCESS_DUR } from "./engine.js";
 
@@ -16,7 +16,7 @@ export function drawPlant(ctx, type, x, y, s, t, opts = {}) {
   const draw = {
     leaf: drawLeafPlant, brace: drawBraceSprout, twin: drawTwinBrace, root: drawReplicaRoot,
     ivy: drawIndexIvy, shard: drawShardShrub, drop: drawDropBloom, ttl: drawTTLThistle,
-    moss: drawThermalMoss, orchid: drawArcOrchid, fern: drawScrubberFern, storm: drawStormOrchid, lily: drawCoolantLily,
+    moss: drawThermalMoss, orchid: drawArcOrchid, fern: drawScrubberFern, storm: drawStormOrchid, lily: drawCoolantLily, vine: drawMigrationVine,
   }[type];
   draw(ctx, x, y, s, t, !!opts.hit, !!opts.firing, opts.plant);
 }
@@ -361,6 +361,17 @@ function renderScene(ctx, st, ui) {
         ctx.fillText(frozen ? "❄" : "💼", p.x + 22, p.y - 22);
         ctx.restore();
       }
+      if (p.lockedBy) {
+        // locked in by a Lock Drone: an amber cage of chains over the plant
+        ctx.save();
+        ctx.fillStyle = `rgba(255,170,50,${0.16 + 0.06 * Math.sin(st.time * 6)})`;
+        ctx.strokeStyle = "rgba(255,200,110,.85)"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(p.x - 32, p.y - 38, 64, 72, 12); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = "rgba(200,205,215,.8)"; ctx.lineWidth = 3; ctx.setLineDash([6, 4]);
+        ctx.beginPath(); ctx.moveTo(p.x - 30, p.y - 30); ctx.lineTo(p.x + 30, p.y + 28); ctx.moveTo(p.x + 30, p.y - 30); ctx.lineTo(p.x - 30, p.y + 28); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
       if (PLANTS[p.type].lifetime) {
         // a ring that empties as the plant's lifetime runs out (turns orange near the end)
         const left = Math.max(0, 1 - (p.age || 0) / PLANTS[p.type].lifetime);
@@ -421,6 +432,17 @@ function renderScene(ctx, st, ui) {
   }
   for (const p of st.pops) {
     if (p.kind === "zap") { drawZap(ctx, p); continue; }
+    if (p.kind === "lash") {
+      // Migration Vine whipping a Lock Drone off a plant
+      const k = p.life / 0.45, mx = (p.x1 + p.x2) / 2, my = Math.min(p.y1, p.y2) - 40;
+      ctx.save(); ctx.lineCap = "round";
+      for (const [w, col] of [[8, `rgba(40,140,60,${k})`], [3.5, `rgba(170,255,150,${k})`]]) {
+        ctx.strokeStyle = col; ctx.lineWidth = w;
+        ctx.beginPath(); ctx.moveTo(p.x1, p.y1); ctx.quadraticCurveTo(mx, my, p.x2, p.y2); ctx.stroke();
+      }
+      ctx.restore();
+      continue;
+    }
     if (p.kind === "splat") {
       const k = 1 - p.life / 0.3;
       ctx.fillStyle = `rgba(${p.color || "183,255,90"},${1 - k})`;

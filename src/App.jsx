@@ -510,7 +510,7 @@ export default function App() {
                 {mapAct === 2 && ACT2_SOON.map((title, k) => (
                   <button key={title} disabled className="level locked soon">
                     <span className="lvl-num">🔒</span>
-                    <span className="lvl-title">{ACT2_START + 2 + k}. {title}</span>
+                    <span className="lvl-title">{CAMPAIGN.length + 1 + k}. {title}</span>
                     <span className="lvl-blurb">Coming soon</span>
                   </button>
                 ))}

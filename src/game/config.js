@@ -71,6 +71,12 @@ export const PLANTS = {
     name: "Scrubber Fern", cost: 50, hp: 300, blurb: "Clean air 3×3 · one at a time",
     act2: true, fragile: true, clean: 1, lifetime: 60, cooldown: 60, // wilts after 60 seconds; the cooldown matches, so only one at a time
   },
+  vine: {
+    name: "Migration Vine", cost: 100, hp: 300, blurb: "Frees locked plants nearby",
+    // every `fireEvery` seconds (smog slows it) it yanks one Lock Drone off a plant in the 3x3 around it
+    // and smashes it for `damage`. It can't free itself, so a drone that locks the vine shuts it down.
+    act2: true, migrate: 1, fireEvery: 6, damage: 200, cooldown: 12,
+  },
 };
 // Plants for Quick Battle, Atlas Infinite and Magenta (Act II plants need vents).
 export const BASE_PLANTS = Object.keys(PLANTS).filter((k) => !PLANTS[k].act2);
@@ -93,6 +99,10 @@ export const MUSES = {
   // Rampager: a Tusker that charges straight down one lane during stampede waves. It can't be hit,
   // blocked or stopped; it knocks half the max health off every plant it tramples, then leaves.
   rampage: { hp: 1, speed: 260, dps: 0, color: "#2a5bb8", dark: "#4f555f", neon: "#ff6a3d", size: 1.2, tusker: true, untargetable: true, trample: 0.5, warn: 2.2 },
+  // Lock Drone: a flying padlock drone. It flies over walls and water, and clamps onto the first plant
+  // it reaches: that plant is locked in and does nothing until the drone is shot down or a
+  // Migration Vine next to it rips the drone off. Plants behind it in the row can shoot it.
+  drone: { hp: 150, speed: 30, dps: 0, color: "#2f63c4", dark: "#4f555f", neon: "#ffb52e", size: 0.9, flies: true, lock: true },
   // Licence Auditor: slow, armoured clipboard bot; { } docs only do half damage to it
   auditor: { hp: 520, speed: 9, dps: 50, color: "#8d93a3", dark: "#5c6272", neon: "#ff6b3d", size: 1.15, armor: 0.5 },
   overseer: { hp: 2800, speed: 4.5, dps: 120, color: "#9b86c9", dark: "#5e4a8a", neon: "#ffe75e", size: 1.75, boss: true, summonEvery: 14 },

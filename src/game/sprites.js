@@ -327,6 +327,7 @@ function fuzz(ctx, cx, cy, rx, ry, spikes, depth) {
 
 export function drawMuse(ctx, m) {
   if (m.type === "auditor") return drawAuditorWithBar(ctx, m);
+  if (MUSES[m.type].lock) return drawLockDrone(ctx, m);
   if (MUSES[m.type].tusker) return drawTusker(ctx, m);
   const def = MUSES[m.type];
   const s = def.size;
@@ -934,5 +935,95 @@ export function drawWattSpark(ctx, o) {
   ctx.fillStyle = "#fff6c8"; ctx.strokeStyle = "#7a3a00"; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.moveTo(3, -13); ctx.lineTo(-7, 2); ctx.lineTo(-1, 2); ctx.lineTo(-4, 13); ctx.lineTo(7, -3); ctx.lineTo(1, -3); ctx.closePath();
   ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+
+// Lock Drone: Monolith's flying padlock. A squat gunmetal drone on two rotors, one amber eye,
+// with a heavy padlock hanging under it on a short chain. Over a plant the shackle snaps shut.
+export function drawLockDrone(ctx, m) {
+  const def = MUSES[m.type];
+  const locked = !!m.locking;
+  const bob = Math.sin(m.phase * 4) * (locked ? 1.5 : 4);
+  const plate = m.flash > 0 ? "#ffffff" : m.slowed > 0 ? "#a9d8e6" : def.color;
+  const amber = def.neon;
+  const glow = 0.6 + 0.4 * Math.sin(m.phase * 5);
+  ctx.save(); ctx.translate(m.x, m.y); ctx.scale(def.size, def.size);
+  // shadow on the ground
+  ctx.fillStyle = "rgba(0,0,0,.28)"; ctx.beginPath(); ctx.ellipse(0, 34, 18, 5, 0, 0, Math.PI * 2); ctx.fill();
+  const by = (locked ? -62 : -38) + bob; // the drone body floats above the lane, higher over a locked plant
+  // chain down to the padlock
+  const ly = locked ? 6 : 4 + bob * 0.5;
+  ctx.strokeStyle = "#9aa0aa"; ctx.lineWidth = 2;
+  for (let k = 0; k < 4; k++) { const yy = by + 10 + k * ((ly - by - 18) / 4); ctx.beginPath(); ctx.ellipse(0, yy + 3, 2, 3.2, 0, 0, Math.PI * 2); ctx.stroke(); }
+  // padlock: shackle then body
+  ctx.strokeStyle = locked ? "#ffd27a" : "#c9ccd4"; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(0, ly - 4, 8, Math.PI, 0); ctx.lineTo(8, locked ? ly + 2 : ly - 8); ctx.moveTo(-8, ly - 4); ctx.lineTo(-8, ly + 2); ctx.stroke();
+  ctx.fillStyle = m.flash > 0 ? "#fff" : locked ? "#f0a72a" : "#d89a2a"; ctx.strokeStyle = "#5a3a08"; ctx.lineWidth = 2;
+  roundRect(ctx, -12, ly, 24, 20, 4); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#3a2604"; ctx.beginPath(); ctx.arc(0, ly + 8, 3, 0, Math.PI * 2); ctx.fill(); ctx.fillRect(-1.2, ly + 9, 2.4, 6);
+  if (locked) { ctx.fillStyle = `rgba(255,190,80,${0.35 * glow})`; ctx.beginPath(); ctx.arc(0, ly + 10, 20, 0, Math.PI * 2); ctx.fill(); }
+  // rotor arms and spinning blades
+  ctx.strokeStyle = def.dark; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(-24, by - 6); ctx.lineTo(24, by - 6); ctx.stroke();
+  const spin = m.phase * 40;
+  for (const sx of [-24, 24]) {
+    ctx.fillStyle = "#2a2c33"; ctx.fillRect(sx - 2, by - 12, 4, 7);
+    ctx.fillStyle = "rgba(200,210,225,.55)";
+    ctx.beginPath(); ctx.ellipse(sx, by - 13, 15 * Math.abs(Math.cos(spin + sx)), 2.2, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  // body: a squat armoured box
+  ctx.fillStyle = plate; ctx.strokeStyle = def.dark; ctx.lineWidth = 2.5;
+  roundRect(ctx, -18, by - 8, 36, 20, 7); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = `rgba(255,180,60,${0.4 + 0.4 * glow})`; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(-14, by + 6); ctx.lineTo(14, by + 6); ctx.stroke();
+  // one amber eye, looking left
+  ctx.fillStyle = amber; ctx.shadowColor = amber; ctx.shadowBlur = 8 * glow;
+  ctx.beginPath(); ctx.ellipse(-8, by + 1, 4.5, 3.4, 0, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+  ctx.fillStyle = "#2a1a00"; ctx.beginPath(); ctx.arc(-9.5, by + 1, 1.5, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  if (m.hp < m.maxHp && !m.noBar) {
+    ctx.fillStyle = "rgba(0,0,0,.5)"; const hy = m.y - (m.locking ? 86 : 66) * MUSES[m.type].size;
+    ctx.fillRect(m.x - 18, hy, 36, 5);
+    ctx.fillStyle = "#ffb52e"; ctx.fillRect(m.x - 18, hy, 36 * Math.max(0, m.hp / m.maxHp), 5);
+  }
+}
+
+// Migration Vine: a coil of bright green vine with grabbing tendrils that reach out to the tiles around it,
+// and a little arrow-shaped leaf on top ("we're moving out"). Tendrils whip out when it frees a plant.
+export function drawMigrationVine(ctx, x, y, s, t, hit, firing, plant) {
+  const lash = plant ? Math.min(1, (plant.firing || 0) / 0.35) : firing ? 1 : 0;
+  const ready = plant ? plant.timer <= 0 : true;
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  stemAndPot(ctx, t);
+  ctx.translate(0, -8);
+  // tendrils curling out in four directions
+  ctx.strokeStyle = hit ? "#fff" : "#3fbf5a"; ctx.lineCap = "round";
+  for (let i = 0; i < 4; i++) {
+    const a = -Math.PI / 2 + (i - 1.5) * 0.9 + Math.sin(t * 2 + i) * 0.08;
+    const len = 30 + lash * 18;
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(0, 0);
+    const ex = Math.cos(a) * len, ey = Math.sin(a) * len;
+    ctx.quadraticCurveTo(Math.cos(a + 0.6) * len * 0.6, Math.sin(a + 0.6) * len * 0.6, ex, ey);
+    ctx.stroke();
+    // curl at the tip
+    ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(ex + Math.cos(a) * 4, ey + Math.sin(a) * 4, 4, a, a + Math.PI * 1.5); ctx.stroke();
+  }
+  ctx.lineCap = "butt";
+  // leaves along the coil
+  for (let i = 0; i < 5; i++) {
+    const a = i * 1.26 + t * 0.4;
+    leaf(ctx, Math.cos(a) * 20, Math.sin(a) * 16, 13, 6, a, hit ? "#fff" : "#5be07a", "#2a8a44");
+  }
+  // ready glow
+  if (ready) {
+    const g = ctx.createRadialGradient(0, 0, 8, 0, 0, 34);
+    g.addColorStop(0, "rgba(140,255,160,.25)"); g.addColorStop(1, "rgba(140,255,160,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 34, 0, Math.PI * 2); ctx.fill();
+  }
+  drawMongoFace(ctx, 0.85, -1, Math.sin(t * 0.9 + 3) > 0.97, hit);
+  // a leaf shaped like an arrow: off we go
+  ctx.fillStyle = hit ? "#fff" : "#b6ff7a"; ctx.strokeStyle = "#2a6a30"; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(14, -30); ctx.lineTo(30, -38); ctx.lineTo(26, -30); ctx.lineTo(30, -22); ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.restore();
 }

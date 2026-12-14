@@ -112,6 +112,23 @@ export const DEMOS = {
     text: "New enemy: the Smog Belcher! Every second it's alive, the smog rises for good (up to +25% a level). Knock it out fast.",
     setup: ({ plant, muse }) => { plant("twin", 2, 1); plant("twin", 2, 2); muse("belcher", 2, 6.5, { speedMul: 2, hp: 300 }); },
   },
+  drone: {
+    title: "New enemy: Lock Drone", dur: 7.5, smog: 0.5,
+    text: "New enemy: the Lock Drone! It flies over everything and clamps onto the first plant it reaches. A locked plant does nothing at all until the drone is shot down by a plant behind it.",
+    setup: ({ plant, muse }) => {
+      plant("brace", 1, 1); plant("brace", 1, 3);
+      plant("brace", 3, 3);
+      muse("drone", 1, 5, { speedMul: 3, hp: 80 }); muse("drone", 3, 5, { speedMul: 3 });
+    },
+  },
+  vine: {
+    title: "Migration Vine", card: "vine", dur: 7, label: "New plant: Migration Vine",
+    text: "Migration Vine pulls a Lock Drone off any locked plant right next to it (the 3×3 around it) and smashes it. It regrows between grabs, slower in smog, and it can't free itself, so keep it out of the drones' way.",
+    setup: ({ plant, muse }) => {
+      plant("vine", 2, 1); plant("leaf", 1, 2); plant("brace", 2, 2); plant("brace", 3, 2);
+      muse("drone", 2, 4.5, { speedMul: 4 });
+    },
+  },
   auditor: {
     title: "New enemy: Licence Auditor", dur: 7,
     text: "New enemy: the Licence Auditor! Its armour halves damage from { } docs, but Arc Orchid lightning goes straight through.",

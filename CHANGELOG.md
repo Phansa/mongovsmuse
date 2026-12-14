@@ -2,6 +2,9 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.32.1
+- Root Note Showdown's second part changes groove every 4 bars, each opened by a record scratch: a music box starts the rematch, then the breakcore rush, a trap-style bounce (triplet hats, sliding 808, kalimba), a four-on-the-floor stomp (organ stabs, music box) and a full-speed anthem for the duet (supersaws, choir, bells). The Muse and Mongo sing with new instruments in part two (flute, organ, bell, brass).
+
 ## 1.32.0
 - Every Act II level now drains to gray as the smog thickens: the board, cards and side characters are as gray as the live smog % (25% on level 6, 50% on levels 7 and 8, 75% on level 9, full black and white on level 10), and a Smog Belcher pumping out smog grays the level further while it lives. Act II cutscenes now use the same gray as their level's smog.
 - The Oracle's face is now a carved, painted clockwork mask in the style of an old chess-playing automaton: glass eyes in brass rims under heavy lids, stern painted brows, a curled moustache and pointed beard, and a hinged jaw. She wears a wrapped turban with a gold crescent moon pinned to the front, and her hovering hands are clockwork too, with brass pins at every knuckle.

@@ -1221,6 +1221,10 @@ function sunriseStep(T, i, t, STEP) {
 //   rush   breakcore: stuttered snares, dotted supersaw stabs
 //   trade  the two swap every half bar: off-beat then on-beat stabs, crash-free and tight
 //   final  the riff's groove with open hats and the biggest fills
+//   bounce a trap-style half-time bounce: triplet hat rolls, a sliding 808, a kalimba answering
+//   stomp  four on the floor: claps, off-beat bass and open hats, organ stabs
+//   anthem full-time duet: pumping supersaws on every beat, an "ah" choir and climbing bells
+// A new groove starts with a record scratch.
 // The last bar of every 4 rolls into the next. Drums and bass are re-cut every bar.
 const BATTLE_ROLES = ["count", "intro", "riff", "riff", "muse", "muse", "mongo", "hey", "muse", "muse", "mongo", "mongo", "duet", "duet", "final", "final"];
 const BATTLE_KICKS = ["k.....k...k.....", "k.....k.k.......", "k..k..k...k.....", "k.....k...k..k..", "k.k...k...k...k.", "k.....kk..k....."];
@@ -1251,6 +1255,74 @@ function sub808(freq, t, dur, vol = 1) {
 }
 function stab(root, tri, t, dur, vol = 0.03) { // a short plucky square chord
   for (const iv of tri) tone(P.chords, midi(root + 24 + iv), t, dur, { type: "square", vol, cutoff: 2600 });
+}
+// a synth record scratch: a quick band of noise dragged up then back
+function scratch(t, STEP) {
+  noise(P.fx, t, STEP * 1.2, { vol: 0.2, freq: 700, q: 3, sweepTo: 2600 });
+  noise(P.fx, t + STEP * 1.2, STEP * 1.3, { vol: 0.16, freq: 2400, q: 3, sweepTo: 500 });
+}
+// an 808 that slides from one note to another
+function slide808(from, to, t, dur) {
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = "sine"; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + Math.min(dur * 0.6, 0.18));
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.3, t + 0.006);
+  g.gain.setValueAtTime(0.3, t + dur * 0.75); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(P.bass); o.start(t); o.stop(t + dur + 0.02);
+}
+const BOUNCE_KICKS = ["k......k..k.....", "k.......k.k.....", "k..k......k..k..", "k......k.k......"];
+// the newer grooves (bounce, stomp, anthem): drums, bass and chords in one go
+function battleGroove(role, i, s, lb, root, tri, t, STEP, R, blockEnd, roll) {
+  const fill = blockEnd && s >= 12;
+  if (role === "bounce") {
+    // half time with a trap swing: kick pattern per bar, the clap on beat 3, triplet hat rolls
+    const k = BOUNCE_KICKS[Math.floor(R(51) * BOUNCE_KICKS.length)];
+    if (fill) roll(12, 0.16);
+    else {
+      if (k[s] === "k") punchKick(t);
+      if (s === 8) { clap(t, 0.6); snare(t, 0.3, 0.95); }
+      if (s === 15 && R(52) < 0.5) snare(t, 0.12, 1.4);
+    }
+    const trip = s % 4 === 0 && R(53 + s) < (s >= 8 ? 0.55 : 0.3);
+    if (trip) for (let k2 = 0; k2 < 3; k2++) hat(t + (STEP * 4 / 3 / 2) * k2, 0.07 - k2 * 0.01); // triplet 32nds
+    else if (s % 2 === 0) hat(t, s % 4 === 2 ? 0.1 : 0.07);
+    // the 808: long root, slides up to the octave and back
+    if (s === 0) sub808(midi(root - 12), t, STEP * 6.5);
+    if (s === 7) slide808(midi(root), midi(root - 12), t, STEP * 3);
+    if (s === 10 && !fill) sub808(midi(root - 12 + 7), t, STEP * 2);
+    if (s === 12 && !blockEnd) slide808(midi(root - 12 + 7), midi(root - 12 + 12), t, STEP * 3.5);
+    // a warm pad, and a kalimba answering on the offbeats
+    if (s === 0) for (const iv of tri) tone(P.chords, midi(root + 12 + iv), t, STEP * 16, { type: "sawtooth", vol: 0.012, attack: STEP * 3, cutoff: 1400 });
+    if ((s === 3 || s === 6 || s === 11 || s === 14) && R(54 + s) < 0.7) kalimba(midi(root + 24 + tri[(s + lb) % 3] + (s > 8 ? 12 : 0)), t, 0.05);
+    return;
+  }
+  if (role === "stomp") {
+    // four on the floor, a clap on 2 and 4, off-beat open hats and bass
+    if (fill) roll(12, 0.2);
+    else {
+      if (s % 4 === 0) punchKick(t, s === 0 ? 1 : 0.85);
+      if (s === 4 || s === 12) clap(t, 0.6);
+      if (s % 4 === 2) noise(P.hats, t, 0.12, { vol: 0.05, freq: 8000, q: 1 });
+    }
+    hat(t, s % 2 ? 0.05 : 0.08);
+    if (s % 4 === 2 && !(blockEnd && s >= 14)) sub808(midi(root - 12 + (s === 14 ? 7 : 0)), t, STEP * 1.6, 0.9);
+    // organ stabs on the offbeats, and a music box ticking up through the chord
+    if (s % 4 === 2) for (const iv of tri) motifNote("organ", midi(root + 12 + iv), t, STEP * 1.2);
+    if (s % 2 === 0 && s >= 8) motifNote("musicbox", midi(root + 12 + tri[(s - 8) / 2 % 3] + 12 * Math.floor((s - 8) / 6)), t, STEP);
+    return;
+  }
+  // anthem: everyone in, full time
+  if (s === 0) noise(P.fx, t, 0.6, { vol: 0.16, freq: 7000, q: 0.4 });
+  if (fill) roll(12, 0.2);
+  else {
+    if (s === 0 || s === 6 || s === 8 || (s === 11 && R(55) < 0.5)) punchKick(t);
+    if (s === 4 || s === 12) { clap(t, 0.6); snare(t, 0.35, 1); }
+  }
+  hat(t, s % 4 === 2 ? 0.11 : s % 2 ? 0.05 : 0.08);
+  if (s % 4 === 0) supersaw(root, tri, t, STEP * 3.4, 0.02);
+  if (s === 0) for (const iv of tri) vox(midi(root + 12 + iv), t, STEP * 16, "ah", 0.035, 0, STEP * 3);
+  if (s % 2 === 0) motifNote("bell", midi(root + 12 + tri[(s / 2) % 3] + 12 * Math.floor(s / 6)), t, STEP * 1.5);
+  const line = BATTLE_BASS[Math.floor(R(41) * BATTLE_BASS.length)], v = line[s];
+  if (v !== null && !(blockEnd && s >= 14)) { let len = 1; while (s + len < 16 && len < 4 && line[s + len] === null) len++; sub808(midi(root - 12 + v), t, STEP * len * 0.92); }
 }
 function battleStep(T, i, t, STEP) {
   const N = songBars(T);
@@ -1287,8 +1359,11 @@ function battleStep(T, i, t, STEP) {
     return;
   }
 
-  // ---- drums ----
   const roll = (from, n0 = 0.18) => { const n = s >= from + 2 ? 4 : 2; for (let k = 0; k < n; k++) snare(t + (STEP / n) * k, n0 + (s - from) * 0.06, 1 + (s - from) * 0.07); };
+  // a new groove starts with a record scratch
+  if (s === 0 && prev !== role && ["rush", "bounce", "stomp", "anthem"].includes(role)) scratch(t, STEP);
+  if (role === "bounce" || role === "stomp" || role === "anthem") return battleGroove(role, i, s, lb, root, tri, t, STEP, R, blockEnd, roll);
+  // ---- drums ----
   if (role === "duet") {
     // half time: a big backbeat, and room for the voices
     if (s === 0 || (s === 10 && R(31) < 0.6)) punchKick(t);

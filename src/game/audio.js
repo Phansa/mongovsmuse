@@ -31,7 +31,7 @@ let intensity = 0; // 0 calm, 1 Muses on the board
 const SURGE_BPM = 200;
 let surge = false; // overdrive mode during the checkpoint surge
 let tempoScale = 1; // 2 when the game runs at 2x
-const stepLen = () => 60 / (surge ? SURGE_BPM : (editorTrack || PLAYLIST[current]).bpm) / 4 / tempoScale;
+const stepLen = () => 60 / (surge && !special ? SURGE_BPM : curTrack().bpm) / 4 / tempoScale;
 export function setTempoScale(v) { tempoScale = v; }
 const BAR = 16;
 
@@ -41,7 +41,11 @@ import { loadTracks } from "./tracks.js";
 
 const TRACKS = loadTracks();
 // The in-game playlist leaves out editor-only tracks.
-const PLAYLIST = TRACKS.filter((t) => !t.editorOnly);
+const PLAYLIST = TRACKS.filter((t) => !t.editorOnly && !t.victory);
+const VICTORY = TRACKS.find((t) => t.victory);
+let special = null; // the victory theme, when it has taken over from the playlist
+let specialBars = 0; // stop after this many bars (0 = loop forever)
+const curTrack = () => editorTrack || special || PLAYLIST[current];
 let editorTrack = null; // when set, the song editor is playing this track on loop
 let editorLoop = null; // [fromStep, toStep) when the editor loops one section
 const BARS_PER_TRACK = 64; // each song plays 4 times through its 16 bars before the playlist moves on
@@ -100,10 +104,19 @@ export function playheadStep() {
 }
 export function trackList() { return TRACKS; }
 
-export function trackName() { return PLAYLIST[current].name; }
+export function trackName() { return curTrack().name; }
+// Switch to the victory theme: a short burst on win screens, or looping for the finale.
+export function playVictory({ loop = false } = {}) {
+  if (!VICTORY) return;
+  musicHold = false;
+  stopMusic();
+  special = VICTORY; specialBars = loop ? 0 : 16; surge = false; step = 0;
+  if (ac) { applyMix(curTrack()); startMusic(); }
+}
 export function isShuffle() { return shuffle; }
 export function setShuffle(v) { shuffle = v; localStorage.setItem("mvm-shuffle", v ? "1" : "0"); }
 export function nextTrack() {
+  special = null;
   if (shuffle) {
     let n;
     do { n = Math.floor(Math.random() * PLAYLIST.length); } while (n === current);
@@ -135,7 +148,7 @@ function newTrackBus() {
   for (const part of PARTS) { P[part] = ac.createGain(); P[part].connect(trackBus); }
   // pads go through their own gain so the kick can pump them
   padBus = ac.createGain(); padBus.connect(P.chords);
-  applyMix(editorTrack || PLAYLIST[current]);
+  applyMix(curTrack());
 }
 // Apply a song's per-part volumes (0 = off, 1 = normal, up to 2).
 function applyMix(T) {
@@ -176,7 +189,7 @@ function ensureAudio() {
 
 // While held (during cutscenes) the music stays off, whatever else asks for it.
 let musicHold = false;
-export function setMusicHold(v) { musicHold = v; if (v) stopMusic(); }
+export function setMusicHold(v) { musicHold = v; if (v) { stopMusic(); special = null; } }
 
 export function unlock() {
   ensureAudio();
@@ -365,7 +378,7 @@ function calloutStep(T, i, t) {
 
 let s0Mix; // last mix object applied
 function scheduleStep(i, t) {
-  const T = editorTrack || PLAYLIST[current];
+  const T = curTrack();
   const STEP = stepLen();
   if (s0Mix !== T.mix) { s0Mix = T.mix; applyMix(T); }
   calloutStep(T, i, t);
@@ -494,7 +507,8 @@ function startMusic() {
       }
       scheduleStep(step, nextTime);
       step++;
-      if (step >= BARS_PER_TRACK * BAR && !surge && !editorTrack) nextTrack();
+      if (special && specialBars && step >= specialBars * BAR) { stopMusic(); return; }
+      if (step >= BARS_PER_TRACK * BAR && !surge && !editorTrack && !special) nextTrack();
       nextTime += stepLen();
     }
   }, 40);
@@ -544,6 +558,8 @@ const SFX = {
     tone(sfxBus, 70, t, 1.2, { type: "sawtooth", vol: 0.35, slideTo: 35, cutoff: 600 });
     noise(sfxBus, t, 1, { vol: 0.4, freq: 300, q: 0.5 });
   },
+  bossWarn(t) { for (let i = 0; i < 3; i++) tone(sfxBus, midi(i % 2 ? 66 : 70), t + i * 0.16, 0.14, { type: "square", vol: 0.12 }); },
+  bossCast(t) { tone(sfxBus, midi(50), t, 0.5, { type: "sawtooth", vol: 0.2, slideTo: midi(38) }); noise(sfxBus, t, 0.3, { vol: 0.25, freq: 400, q: 1 }); },
   calm(t) { tone(sfxBus, midi(76), t, 0.4, { type: "triangle", vol: 0.2, slideTo: midi(81) }); },
   won(t) {
     [62, 66, 69, 74, 78, 81].forEach((n, i) => tone(sfxBus, midi(n), t + i * 0.11, 0.3, { type: "square", vol: 0.15 }));
@@ -570,6 +586,7 @@ export function play(events) {
 }
 
 export function restartMusic() {
+  special = null;
   stopMusic();
   surge = false;
   step = 0;
@@ -578,5 +595,5 @@ export function restartMusic() {
 
 // Debug helper for the console: window.__mvmAudio()
 if (typeof window !== "undefined") {
-  window.__mvmAudio = () => ({ state: ac?.state, master: master?.gain.value, musicOn, muted, track: (editorTrack || PLAYLIST[current]).name, step });
+  window.__mvmAudio = () => ({ state: ac?.state, master: master?.gain.value, musicOn, muted, track: curTrack().name, step });
 }

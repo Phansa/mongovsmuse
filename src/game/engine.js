@@ -138,6 +138,60 @@ function detonate(st, p) {
     text: def.bomb === "row" ? "TTL expired!" : "db.dropDatabase()" });
 }
 
+// ---- Overseer boss abilities: telegraphed for a moment, then cast, on a cooldown ----
+export const BOSS_ABILITIES = {
+  freeze: { name: "Budget Freeze", line: "Budget freeze! No more dew for you.", info: "Mongo Leafs make no dew for a few seconds" },
+  reorg: { name: "Reorg", line: "Reorg! Everyone switch teams... I mean lanes.", info: "Muses shuffle into new lanes" },
+  takeover: { name: "Hostile Takeover", line: "Hostile takeover! Your best shooters work for ME now.", info: "Two shooters stop firing for a few seconds" },
+  allhands: { name: "All-Hands", line: "Mandatory all-hands! Everybody in!", info: "A crowd of Muses rushes in" },
+};
+const BOSS_WARN = 2.2, BOSS_SHOW = 4.5;
+function bossAbilities(st, m, dt) {
+  if (!m.abil) m.abil = { next: 9, last: null };
+  const a = m.abil;
+  if (a.casting) {
+    a.casting.left -= dt;
+    if (a.casting.left <= 0) { castAbility(st, m, a.casting.id); a.casting = null; a.next = m.golden ? 13 : 16; }
+    return;
+  }
+  a.next -= dt;
+  if (a.next > 0) return;
+  const ids = Object.keys(BOSS_ABILITIES).filter((k) => k !== a.last);
+  const id = ids[Math.floor(Math.random() * ids.length)];
+  a.last = id;
+  a.casting = { id, left: BOSS_WARN };
+  st.bossCast = { id, until: st.time + BOSS_WARN + BOSS_SHOW, castAt: st.time + BOSS_WARN };
+  st.events.push("bossWarn");
+  st.pops.push({ kind: "text", x: m.x, y: m.y - 110, text: "⚠ " + BOSS_ABILITIES[id].name + "!", life: BOSS_WARN, big: true, color: "255,231,94" });
+}
+function castAbility(st, m, id) {
+  st.events.push("bossCast");
+  if (id === "freeze") {
+    st.dewFrozenUntil = st.time + 7;
+    for (const p of st.grid.flat()) if (p?.type === "leaf") st.pops.push({ kind: "text", x: p.x, y: p.y - 30, text: "❄ frozen", life: 1.6, color: "150,220,255" });
+  } else if (id === "reorg") {
+    for (const o of st.muses) {
+      if (o === m || MUSES[o.type].boss) continue;
+      const opts = [o.lane - 1, o.lane + 1].filter((l) => l >= 0 && l < ROWS);
+      st.pops.push({ kind: "poof", x: o.x, y: o.y, life: 0.4 });
+      o.lane = opts[Math.floor(Math.random() * opts.length)];
+      o.y = cellCenter(o.lane, 0).y;
+      st.pops.push({ kind: "poof", x: o.x, y: o.y, life: 0.4 });
+    }
+  } else if (id === "takeover") {
+    const shooters = st.grid.flat().filter((p) => p && PLANTS[p.type].lanes).sort((a, b) => b.c - a.c || PLANTS[b.type].cost - PLANTS[a.type].cost);
+    for (const p of shooters.slice(0, 2)) {
+      p.hijacked = 6;
+      st.pops.push({ kind: "text", x: p.x, y: p.y - 34, text: "acquired!", life: 1.6, color: "199,125,255" });
+    }
+  } else if (id === "allhands") {
+    for (let i = 0; i < 4; i++) {
+      let lane; do { lane = Math.floor(Math.random() * ROWS); } while (lane === m.lane);
+      spawnMuse(st, i % 2 ? "scout" : "muse", { lane, x: CANVAS_W + 30 + i * 40 });
+    }
+  }
+}
+
 // ---- Endless mode ----
 export const ENDLESS_WAVE_LEN = 28;
 export const endlessWaveStart = (n) => 18 + (n - 1) * ENDLESS_WAVE_LEN;
@@ -322,7 +376,7 @@ export function update(st, dt) {
     st.nextSpawn++;
   }
   st.skyTimer -= dt;
-  if (st.skyTimer <= 0 && !st.sandbox) {
+  if (st.skyTimer <= 0 && !st.sandbox && st.time >= (st.dewFrozenUntil || 0)) {
     st.skyTimer = DEW.skyEvery;
     const x = BOARD_X + 40 + Math.random() * (BOARD_W - 80);
     spawnDrop(st, x, -20, BOARD_Y + 40 + Math.random() * (BOARD_H - 80));
@@ -336,6 +390,8 @@ export function update(st, dt) {
     p.bob += dt;
     p.chewed = Math.max(0, (p.chewed || 0) - dt);
     // a plant being chewed on works at half speed
+    p.hijacked = Math.max(0, (p.hijacked || 0) - dt);
+    if (p.hijacked > 0 || (p.type === "leaf" && st.time < (st.dewFrozenUntil || 0))) continue; // frozen or taken over: does nothing
     p.timer -= p.chewed > 0 && !PLANTS[p.type].bomb ? dt * CHEWED_RATE : dt;
     if (p.type === "leaf" && p.timer <= 0) {
       p.timer = PLANTS.leaf.dropEvery;
@@ -384,6 +440,7 @@ export function update(st, dt) {
     m.flash = Math.max(0, m.flash - dt);
     m.phase += dt;
     const md = MUSES[m.type];
+    if (md.boss) bossAbilities(st, m, dt);
     if (md.summonEvery) {
       // the boss keeps "onboarding" new recruits into other lanes
       m.summon -= dt;

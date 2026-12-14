@@ -60,7 +60,7 @@ export const MUSES = {
 };
 
 // A one-shot blast that hits a boss takes this much off instead of wiping it.
-export const BOMB_BOSS_DAMAGE = 900;
+export const BOMB_BOSS_DAMAGE = 280; // about 10% of the Overseer
 
 export const SHOT_SPEED = 330;
 export const SLOW_FACTOR = 0.5;

@@ -383,3 +383,22 @@ button.on { border-color: #8be05a; background: #24502f; }
 
 /* new plant / Muse demo */
 .demo-count { font-size: 12px; opacity: .7; white-space: nowrap; }
+
+/* Overseer abilities */
+.banner.boss { background: rgba(70, 20, 110, .9); color: #ffe75e; border: 2px solid #c77dff; }
+.banner.boss small { display: block; font-size: 13px; color: #f0e0ff; font-weight: normal; }
+.banner.boss.warn { animation: bosswarn .4s ease-in-out infinite alternate; }
+@keyframes bosswarn { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.06); } }
+
+/* Magenta mode */
+.magenta-panel { margin: 8px auto 0; max-width: 960px; padding: 10px 12px; border-radius: 12px; background: rgba(60, 10, 60, .55); border: 2px solid #ff5fd2; text-align: left; }
+.mg-head { font-weight: bold; color: #ff9fe8; margin-bottom: 6px; }
+.mg-groups { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.mg-group { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.mg-title { font-size: 12px; opacity: .8; margin-right: 2px; }
+.mg-group button { font-size: 12px; padding: 4px 9px; }
+.mg-group button.on { background: #ff5fd2; color: #200018; border-color: #ff9fe8; }
+.mg-order { display: flex; gap: 6px; margin-top: 8px; }
+.mg-order input { flex: 1; min-width: 0; padding: 7px 10px; border-radius: 8px; border: 1px solid #ff9fe8; background: rgba(10, 4, 20, .8); color: #fff; font-size: 14px; }
+.mg-log { margin-top: 6px; font-size: 13px; line-height: 1.4; color: #f6dcff; min-height: 2.8em; }
+@media (max-width: 760px) { .magenta-panel { margin: 6px 4px 0; } .mg-order input { font-size: 16px; } }

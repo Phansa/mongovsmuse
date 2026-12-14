@@ -1,0 +1,137 @@
+// Magenta mode: a rule-based AI gardener that plants and collects dew by itself,
+// following the player's standing orders. Orders are plain data (see orders.js),
+// so anything that can produce an orders object (buttons, typed text, or later an
+// agent) can steer it.
+import { ROWS, COLS, PLANTS, MUSES, BOARD_X, CELL_W } from "./config.js";
+import { plant, cooldownLeft } from "./engine.js";
+
+export const DEFAULT_ORDERS = {
+  economy: "balanced", // greedy | balanced | lean
+  focus: "weakest", // weakest | even
+  style: "balanced", // turtle | balanced | glass
+  bombs: "save", // save | free
+  priority: [], // rows (0-4) to protect first
+};
+
+const LEAF_TARGET = { greedy: 10, balanced: 6, lean: 3 };
+const THINK_EVERY = 0.45;
+
+const can = (st, t) => st.plants.includes(t) && cooldownLeft(st, t) <= 0 && st.dew >= PLANTS[t].cost;
+const colOf = (x) => Math.floor((x - BOARD_X) / CELL_W);
+
+// How much firepower covers a lane (Shard Shrub also covers its neighbours).
+function laneDefense(st) {
+  const d = Array(ROWS).fill(0);
+  for (const p of st.grid.flat()) {
+    if (!p || p.hijacked > 0) continue;
+    const def = PLANTS[p.type];
+    if (!def.lanes) continue;
+    const dps = (def.damage * (def.volley || 1)) / def.fireEvery;
+    for (const o of def.lanes) if (p.r + o >= 0 && p.r + o < ROWS) d[p.r + o] += dps;
+  }
+  return d;
+}
+// How dangerous each lane is right now: Muse health, weighted by how close they are.
+function laneThreat(st) {
+  const t = Array(ROWS).fill(0);
+  for (const m of st.muses) {
+    if (m.ghost) continue;
+    const near = 1 + Math.max(0, COLS - colOf(m.x)) / 3;
+    t[m.lane] += (m.hp / 20) * near * (MUSES[m.type].boss ? 2 : 1);
+  }
+  return t;
+}
+
+// Returns a short note of what it just did (for the log), or null.
+export function gardenerTick(st, orders, dt) {
+  if (st.status !== "playing") return null;
+  // the gardener sweeps up every dew drop
+  for (const d of st.drops) d.collecting = true;
+  st.gardenerThink = (st.gardenerThink || 0) - dt;
+  if (st.gardenerThink > 0) return null;
+  st.gardenerThink = THINK_EVERY;
+
+  const o = { ...DEFAULT_ORDERS, ...orders };
+  const def = laneDefense(st), threat = laneThreat(st);
+  const prio = (r) => (o.priority.includes(r) ? 1 : 0);
+  const free = (r, c) => c >= 0 && c < COLS && !st.grid[r][c];
+  const put = (t, r, c) => free(r, c) && plant(st, t, r, c);
+  const surge = st.checkpoint.phase === "surge" || st.checkpoint.phase === "warning";
+  const boss = st.muses.find((m) => MUSES[m.type].boss);
+
+  // 1) Bombs
+  const bombTime = o.bombs === "free" || surge || boss;
+  if (can(st, "drop")) {
+    // the densest 3x3 cluster of Muses
+    let best = null;
+    for (const m of st.muses) {
+      const c = colOf(m.x);
+      if (c < 1 || c >= COLS) continue;
+      const n = st.muses.filter((x) => Math.abs(x.lane - m.lane) <= 1 && Math.abs(x.x - m.x) < CELL_W * 1.3).length
+        + (MUSES[m.type].boss ? 4 : 0);
+      if (!best || n > best.n) best = { n, r: m.lane, c: Math.max(0, c - 1) };
+    }
+    if (best && best.n >= (bombTime ? 3 : 5)) {
+      for (let c = best.c; c >= 0; c--) if (put("drop", best.r, c)) return `Drop Bloom on row ${best.r + 1}`;
+    }
+  }
+  if (can(st, "ttl")) {
+    const counts = Array(ROWS).fill(0);
+    for (const m of st.muses) if (colOf(m.x) < COLS) counts[m.lane] += MUSES[m.type].boss ? 4 : 1;
+    const r = counts.indexOf(Math.max(...counts));
+    if (counts[r] >= (bombTime ? 3 : 5)) {
+      for (let c = 2; c >= 0; c--) if (put("ttl", r, c)) return `TTL Thistle on row ${r + 1}`;
+    }
+  }
+  // last line: a Muse about to break a row whose Rollback is spent
+  for (const m of st.muses) {
+    if (colOf(m.x) <= 2 && st.rollbacks[m.lane].state === "spent") {
+      for (const t of ["drop", "ttl"]) if (can(st, t)) for (let c = Math.max(0, colOf(m.x) - 1); c >= 0; c--) if (put(t, m.lane, c)) return `Emergency ${PLANTS[t].name}!`;
+    }
+  }
+
+  // 2) Economy: grow Mongo Leafs, fewer while lanes are under attack
+  const leafs = st.grid.flat().filter((p) => p?.type === "leaf").length;
+  const danger = threat.some((t, r) => t > def[r] * 2 + 5);
+  const target = LEAF_TARGET[o.economy];
+  if (leafs < target && can(st, "leaf") && (!danger || leafs < 2)) {
+    const cols = o.economy === "greedy" ? [0, 1] : [0];
+    const rows = [...Array(ROWS).keys()].sort((a, b) => prio(a) - prio(b)); // priority rows keep room for shooters
+    for (const c of cols) for (const r of rows) if (put("leaf", r, c)) return "Planted a Mongo Leaf";
+  }
+
+  // 3) Pick the lane to reinforce
+  const order = [...Array(ROWS).keys()].sort((a, b) => {
+    if (o.focus === "even") return prio(b) - prio(a) || def[a] - def[b] || threat[b] - threat[a];
+    const need = (r) => threat[r] - def[r] + prio(r) * 15 + (def[r] === 0 ? 3 : 0);
+    return need(b) - need(a);
+  });
+
+  // 4) Walls
+  if (o.style !== "glass" && can(st, "root")) {
+    for (const r of order) {
+      const close = st.muses.some((m) => m.lane === r && colOf(m.x) <= 7);
+      const hasWall = st.grid[r].some((p) => p?.type === "root");
+      if (hasWall || def[r] === 0) continue;
+      if (close || (o.style === "turtle" && def[r] >= 25 && leafs >= target / 2)) {
+        const c = o.style === "turtle" ? 6 : 5;
+        if (put("root", r, c)) return `Wall on row ${r + 1}`;
+      }
+    }
+  }
+
+  // 5) Shooters
+  const r = order[0];
+  if (o.economy === "greedy" && leafs < target && threat[r] <= def[r]) return null; // saving up
+  const firstCol = o.economy === "greedy" ? 2 : 1;
+  const needNeighbours = (rr) => [rr - 1, rr + 1].filter((x) => x >= 0 && x < ROWS && threat[x] > def[x]).length;
+  let pickT = null;
+  if (can(st, "shard") && needNeighbours(r) >= 1 && o.style !== "turtle") pickT = "shard";
+  else if (can(st, "ivy") && o.style === "turtle" && def[r] > 0 && !st.grid[r].some((p) => p?.type === "ivy")) pickT = "ivy";
+  else if (can(st, "twin")) pickT = "twin";
+  else if (can(st, "ivy") && !st.grid[r].some((p) => p?.type === "ivy") && threat[r] > 20) pickT = "ivy";
+  else if (can(st, "brace") && (st.dew < 200 || cooldownLeft(st, "twin") > 0)) pickT = "brace";
+  if (!pickT) return null;
+  for (let c = firstCol; c < (o.style === "turtle" ? 6 : 8); c++) if (put(pickT, r, c)) return `${PLANTS[pickT].name} on row ${r + 1}`;
+  return null;
+}

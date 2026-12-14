@@ -67,7 +67,7 @@ function drawBackground(ctx, st) {
     }
   }
   // "THE GROVE · Level 1: Day One" (or the mode) along the bottom-left
-  const where = st.endless ? `Atlas Infinite · Wave ${st.wave}` : st.label || "Quick Battle";
+  const where = st.endless ? `${st.label || "Atlas Infinite"} · Wave ${st.wave}` : st.label || "Quick Battle";
   ctx.fillStyle = "#b6ff7a"; ctx.font = "bold 15px Trebuchet MS"; ctx.textAlign = "left";
   ctx.shadowColor = "#00ed64"; ctx.shadowBlur = 6;
   ctx.fillText(`THE GROVE · ${where}`, 14, BOARD_Y + BOARD_H + 21);
@@ -122,6 +122,17 @@ export function render(ctx, st, ui) {
         drawPlant(ctx, p.type, p.x + shudder, p.y + 2, 1, p.bob, {
           hit: p.flash > 0.02, firing: p.firing > 0.06, plant: p,
         });
+      }
+      // boss abilities: a frozen Mongo Leaf, or a plant "acquired" by the Overseer
+      const frozen = p.type === "leaf" && st.time < (st.dewFrozenUntil || 0);
+      if (frozen || p.hijacked > 0) {
+        ctx.save();
+        ctx.fillStyle = frozen ? "rgba(150,220,255,.38)" : `rgba(170,90,255,${0.3 + 0.1 * Math.sin(st.time * 8)})`;
+        ctx.strokeStyle = frozen ? "rgba(220,245,255,.9)" : "rgba(220,170,255,.9)"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(p.x - 32, p.y - 38, 64, 72, 12); ctx.fill(); ctx.stroke();
+        ctx.font = "18px sans-serif"; ctx.textAlign = "center";
+        ctx.fillText(frozen ? "❄" : "💼", p.x + 22, p.y - 22);
+        ctx.restore();
       }
       if (p.chewed > 0) {
         // sweat drop + "slowed" mark so you can see it's struggling

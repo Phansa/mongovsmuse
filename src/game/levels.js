@@ -89,6 +89,9 @@ export function endlessLevel() {
 export const endlessBest = () => parseInt(localStorage.getItem("mvm-endless-best") || "0", 10) || 0;
 export function saveEndlessBest(wave) { if (wave > endlessBest()) localStorage.setItem("mvm-endless-best", String(wave)); }
 
+export const magentaBest = () => parseInt(localStorage.getItem("mvm-magenta-best") || "0", 10) || 0;
+export function saveMagentaBest(wave) { if (wave > magentaBest()) localStorage.setItem("mvm-magenta-best", String(wave)); }
+
 // Best leaf rating per campaign level.
 export function levelStars() { try { return JSON.parse(localStorage.getItem("mvm-stars") || "{}"); } catch { return {}; } }
 export function saveStars(id, n) { const s = levelStars(); if (n > (s[id] || 0)) { s[id] = n; localStorage.setItem("mvm-stars", JSON.stringify(s)); } }

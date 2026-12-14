@@ -1,0 +1,60 @@
+import { useState } from "react";
+import { interpretOrders, LABELS } from "../game/orders.js";
+
+const GROUPS = [
+  { key: "economy", title: "Economy", opts: [["lean", "Lean"], ["balanced", "Balanced"], ["greedy", "Greedy"]] },
+  { key: "focus", title: "Focus", opts: [["weakest", "Weakest lane"], ["even", "Spread evenly"]] },
+  { key: "style", title: "Style", opts: [["turtle", "Turtle"], ["balanced", "Balanced"], ["glass", "Glass cannon"]] },
+  { key: "bombs", title: "Bombs", opts: [["save", "Save for surges"], ["free", "Use freely"]] },
+];
+
+// Magenta mode: the player gives the AI gardener standing orders.
+export default function MagentaPanel({ orders, setOrders, log, addLog }) {
+  const [text, setText] = useState("");
+  const change = (key, v) => {
+    setOrders({ ...orders, [key]: v });
+    addLog(`Orders: ${LABELS[key][v]}.`);
+  };
+  const toggleRow = (r) => {
+    const priority = orders.priority.includes(r) ? orders.priority.filter((x) => x !== r) : [...orders.priority, r].sort();
+    setOrders({ ...orders, priority });
+    addLog(priority.length ? `Orders: protect row${priority.length > 1 ? "s" : ""} ${priority.map((x) => x + 1).join(", ")} first.` : "Orders: no priority rows.");
+  };
+  const send = async (e) => {
+    e.preventDefault();
+    if (!text.trim()) return;
+    addLog(`You: ${text.trim()}`);
+    // interpretOrders may become async (an agent); await keeps that drop-in
+    const { orders: next, notes } = await interpretOrders(text, orders);
+    setOrders(next);
+    addLog(notes.length ? `Gardener: On it. ${notes.map((n) => n[0].toUpperCase() + n.slice(1)).join("; ")}.` : "Gardener: Sorry, I didn't catch that. Try \"wall off row 3\" or \"go greedy\".");
+    setText("");
+  };
+  return (
+    <div className="magenta-panel">
+      <div className="mg-head">🤖 Magenta: you give the orders, the AI gardener plants</div>
+      <div className="mg-groups">
+        {GROUPS.map((g) => (
+          <div className="mg-group" key={g.key}>
+            <span className="mg-title">{g.title}</span>
+            {g.opts.map(([v, label]) => (
+              <button key={v} className={orders[g.key] === v ? "on" : ""} onClick={() => change(g.key, v)}>{label}</button>
+            ))}
+          </div>
+        ))}
+        <div className="mg-group">
+          <span className="mg-title">Priority rows</span>
+          {[0, 1, 2, 3, 4].map((r) => (
+            <button key={r} className={orders.priority.includes(r) ? "on" : ""} onClick={() => toggleRow(r)}>{r + 1}</button>
+          ))}
+        </div>
+      </div>
+      <form className="mg-order" onSubmit={send}>
+        <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.stopPropagation()}
+          placeholder='Type an order, e.g. "wall off row 3, save bombs for the boss"' aria-label="Order for the gardener" />
+        <button type="submit">Send</button>
+      </form>
+      <div className="mg-log">{log.slice(-4).map((l, i) => <div key={log.length - 4 + i}>{l}</div>)}</div>
+    </div>
+  );
+}

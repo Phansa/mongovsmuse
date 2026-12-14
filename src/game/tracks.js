@@ -41,6 +41,20 @@ export const DEFAULT_TRACKS = [
            3, 2, -1, 3, -1, 2, 1, 0, -1, 0, 1, -1, 2, -1, 3, 3],
   },
   {
+    // Victory theme: bright major-key anthem, plays on win screens and over the finale.
+    name: "Web Scale Victory", bpm: 150, vocals: true,
+    victory: true, // not in the normal playlist; the game switches to it when you win
+    roots: [48, 43, 45, 41], // C G Am F, lifted at the end to keep it triumphant
+    shapes: [[0, 4, 7, 12], [0, 4, 7, 14], [0, 3, 7, 10], [0, 4, 7, 11]],
+    sections: ["drop", "chop", "drop", "drop"],
+    breaks: ["k...s..kk.k.s...", "k.k.s..k.kk.s.ss"],
+    hook: [3, -1, 3, 2, 3, -1, -1, 1, 2, -1, 2, 1, 0, -1, 1, -1,
+           3, -1, 3, 2, 3, -1, -1, 3, 2, 3, -1, 2, 3, -1, 3, -1],
+    bass: [0, null, 0, null, 7, null, 0, null, 12, null, 7, null, 5, null, 7, null,
+           0, null, 0, 12, null, 7, null, 0, 5, null, 7, null, 12, 7, 5, 4],
+    mix: { kick: 1, snare: 1, hats: 0.9, bass: 0.6, chords: 1.15, lead: 1.2, vocals: 0.8, fx: 0.9 },
+  },
+  {
     // A stripped-back test track: just the bass line and the breaks.
     name: "Bass & Breaks", bpm: 176, vocals: false,
     editorOnly: true, // lives in the Song Studio only, not the in-game playlist

@@ -7,13 +7,13 @@ import { play, setIntensity } from "../game/audio.js";
 import { useGameLoop } from "../hooks/useGameLoop.js";
 
 // Owns the canvas: steps the engine, draws, and turns clicks into game actions.
-export default function GameCanvas({ stateRef, canvasRef, pointerRef, selected, setSelected, paused, speed = 1, onTick, onEvents }) {
+export default function GameCanvas({ stateRef, canvasRef, pointerRef, selected, setSelected, paused, speed = 1, onTick, onEvents, beforeStep, handsOff }) {
   const sinceSnap = useRef(0);
 
   useGameLoop((dt) => {
     const st = stateRef.current;
     // At 2x the simulation runs two normal-sized steps per frame, so collisions stay accurate.
-    if (!paused) for (let i = 0; i < speed; i++) update(st, dt);
+    if (!paused) for (let i = 0; i < speed; i++) { if (!st.demo) beforeStep?.(dt); update(st, dt); }
     if (st.events.length) { play(st.events); onEvents?.(st.events); st.events.length = 0; }
     setIntensity(st.muses.length > 0 ? 1 : 0);
     const ctx = canvasRef.current?.getContext("2d");
@@ -28,7 +28,7 @@ export default function GameCanvas({ stateRef, canvasRef, pointerRef, selected, 
   const toBoard = (e) => clientToBoard(canvasRef.current, { x: e.clientX, y: e.clientY });
 
   const onPointerDown = (e) => {
-    if (e.button === 2 || paused) return;
+    if (e.button === 2 || paused || handsOff) return;
     const st = stateRef.current;
     const p = toBoard(e);
     if (collectAt(st, p.x, p.y)) return;
@@ -41,6 +41,7 @@ export default function GameCanvas({ stateRef, canvasRef, pointerRef, selected, 
 
   const onContextMenu = (e) => {
     e.preventDefault();
+    if (handsOff) return;
     const p = toBoard(e);
     const cell = cellAt(p.x, p.y);
     if (cell) { recall(stateRef.current, cell.r, cell.c); onTick(); }

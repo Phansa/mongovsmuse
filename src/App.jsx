@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { createState, musesLeft, update, cellAt, plant, recall, cooldownLeft, endlessWaveStart, ENDLESS_WAVE_LEN, startTutorial, endTutorial, startDemos, endDemos } from "./game/engine.js";
+import { BOSS_ABILITIES, createState, musesLeft, update, cellAt, plant, recall, cooldownLeft, endlessWaveStart, ENDLESS_WAVE_LEN, startTutorial, endTutorial, startDemos, endDemos } from "./game/engine.js";
 import { TUTORIAL, markTutorialSeen } from "./game/tutorial.js";
 import { DEMOS } from "./game/demos.js";
 import { clientToBoard } from "./game/geometry.js";
@@ -10,10 +10,12 @@ import Hud from "./components/Hud.jsx";
 import Overlay from "./components/Overlay.jsx";
 import Cutscene from "./components/Cutscene.jsx";
 import Finale from "./components/Finale.jsx";
-import { CAMPAIGN, campaignLevel, campaignProgress, unlockLevel, endlessLevel, endlessBest, saveEndlessBest, levelStars, saveStars, starsFor } from "./game/levels.js";
+import { CAMPAIGN, campaignLevel, campaignProgress, unlockLevel, endlessLevel, endlessBest, saveEndlessBest, levelStars, saveStars, starsFor, magentaBest, saveMagentaBest } from "./game/levels.js";
+import MagentaPanel from "./components/MagentaPanel.jsx";
+import { DEFAULT_ORDERS, gardenerTick } from "./game/gardener.js";
 import SideCharacter from "./components/SideCharacter.jsx";
 import { MONGO_LINES, MONGO_EVENTS, MUSE_LINES, MUSE_EVENTS, pick } from "./game/quotes.js";
-import { getVolumes, setMusicVolume, setMusicHold, setSfxVolume, unlock, isMuted, setMuted, restartMusic, trackName, nextTrack, isShuffle, setShuffle } from "./game/audio.js";
+import { getVolumes, setMusicVolume, setMusicHold, setSfxVolume, unlock, isMuted, setMuted, restartMusic, trackName, nextTrack, playVictory, isShuffle, setShuffle } from "./game/audio.js";
 import "./App.css";
 
 function snapshot(st) {
@@ -29,8 +31,9 @@ function snapshot(st) {
     phase: st.checkpoint.phase,
     surgeIn: Math.max(0, Math.ceil(st.checkpoint.t - st.time)),
     track: trackName(),
-    plants: st.plants,
+    plants: st.plants, label: st.label,
     tutorial: st.tutorial && st.tutorial.step !== "over" ? st.tutorial.step : null,
+    bossCast: st.bossCast && st.time < st.bossCast.until ? { id: st.bossCast.id, warn: st.time < st.bossCast.castAt } : null,
     demo: st.demo ? { id: st.demo.id, n: st.demo.i + 1, of: st.demo.list.length } : null,
     cooldowns: Object.fromEntries(Object.entries(PLANTS).map(([k, d]) => {
       const left = cooldownLeft(st, k);
@@ -59,7 +62,7 @@ export default function App() {
   const startTimer = useRef(null);
   const touch = useRef(typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches).current;
   const [mode, setMode] = useState("classic"); // classic | campaign
-  const [choice, setChoice] = useState(0); // title screen: 0 campaign, 1 quick battle, 2 Atlas Infinite
+  const [choice, setChoice] = useState(0); // title screen: 0 campaign, 1 quick battle, 2 Atlas Infinite, 3 Magenta
   const [levelIdx, setLevelIdx] = useState(0);
   const [mapPick, setMapPick] = useState(0);
   const [progress, setProgress] = useState(campaignProgress);
@@ -101,6 +104,7 @@ export default function App() {
       else if (e === "poof") say("mongo", MONGO_LINES, { minGap: 7 });
       else if (e === "plant" && Math.random() < 0.35) say("mongo", MONGO_LINES, { minGap: 10 });
     }
+    if (events.includes("bossWarn")) { const bc = stateRef.current.bossCast; if (bc) say("muse", [BOSS_ABILITIES[bc.id].line], { hold: 4 }); }
     if (events.includes("won")) say("muse", ["Escalating this to leadership..."], { hold: 6 });
   }, [say]);
   // during the surge (and the final push) the Muse keeps rotating through taunts
@@ -131,6 +135,7 @@ export default function App() {
 
   const onPick = (e, key) => {
     if (e.button === 2) return;
+    if (stateRef.current.gardener) { e.preventDefault(); return; } // Magenta: the gardener plants
     if (PLANTS[key] && cooldownLeft(stateRef.current, key) > 0) { e.preventDefault(); return; }
     e.preventDefault();
     unlock();
@@ -212,8 +217,9 @@ export default function App() {
   };
   const endScene = () => {
     const then = scene?.then;
-    // music stays off if the level is already over (win/lose screens are quiet)
-    setMusicHold(stateRef.current.status !== "playing");
+    // after a win the victory theme plays; a lost level stays quiet
+    const status = stateRef.current.status;
+    if (status === "won") playVictory(); else setMusicHold(status !== "playing");
     setScene(null);
     setIntro(null);
     then?.();
@@ -227,6 +233,26 @@ export default function App() {
   const startClassic = () => { unlock(); setMode("classic"); loadLevel(); flashStart(); };
   const startEndless = () => { unlock(); setMode("endless"); setBestBefore(endlessBest()); loadLevel(endlessLevel()); flashStart(); };
   const [bestBefore, setBestBefore] = useState(endlessBest);
+  // ---- Magenta: an AI gardener follows the player's orders ----
+  const [orders, setOrdersState] = useState(DEFAULT_ORDERS);
+  const ordersRef = useRef(DEFAULT_ORDERS);
+  const setOrders = (o) => { ordersRef.current = o; setOrdersState(o); };
+  const [mgLog, setMgLog] = useState([]);
+  const addLog = useCallback((l) => setMgLog((x) => [...x.slice(-20), l]), []);
+  const lastNote = useRef(null);
+  const gardenerStep = useCallback((dt) => {
+    const st = stateRef.current;
+    if (!st.gardener) return;
+    const note = gardenerTick(st, ordersRef.current, dt);
+    if (note && note !== lastNote.current) { lastNote.current = note; addLog(`Gardener: ${note}.`); }
+  }, [addLog]);
+  const startMagenta = () => {
+    unlock(); setMode("magenta"); setBestBefore(magentaBest());
+    loadLevel({ ...endlessLevel(), label: "Magenta" });
+    stateRef.current.gardener = true;
+    setMgLog(["Gardener: Ready! Pick a strategy or type an order. I'll handle the planting and the dew."]);
+    flashStart();
+  };
   const openMap = () => {
     unlock();
     const p = campaignProgress();
@@ -250,8 +276,8 @@ export default function App() {
     if (skipIntro) go();
     else playScene(CAMPAIGN[i].intro, go);
   };
-  const begin = () => [openMap, startClassic, startEndless][choice]();
-  const restart = () => (mode === "campaign" ? startLevel(levelIdx, { skipIntro: true }) : mode === "endless" ? startEndless() : toTitle());
+  const begin = () => [openMap, startClassic, startEndless, startMagenta][choice]();
+  const restart = () => (mode === "campaign" ? startLevel(levelIdx, { skipIntro: true }) : mode === "endless" ? startEndless() : mode === "magenta" ? startMagenta() : toTitle());
   const stars = snap.status === "won" ? starsFor(snap.stats) : null;
 
   // Campaign: a win unlocks the next level and may play a cutscene.
@@ -265,13 +291,19 @@ export default function App() {
     const out = CAMPAIGN[levelIdx].outro;
     const last = levelIdx === CAMPAIGN.length - 1;
     // after the final level: ending cutscene, then the victory dance and credits
-    if (out) setTimeout(() => playScene(out, last ? () => { setMusicHold(false); restartMusic(); setIntro("finale"); } : () => {}), 1200);
+    if (out) setTimeout(() => playScene(out, last ? () => { playVictory({ loop: true }); setIntro("finale"); } : () => {}), 1200);
   }, [snap.status, mode, levelIdx]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // win and lose screens are quiet: no background music until the next game starts
+  // lose screens are quiet; a win switches to a short burst of the victory theme
   useEffect(() => {
-    if (snap.status !== "playing") setMusicHold(true);
-  }, [snap.status]);
+    if (snap.status === "lost") setMusicHold(true);
+    if (snap.status !== "won") return;
+    setMusicHold(true);
+    const lastLevel = mode === "campaign" && levelIdx === CAMPAIGN.length - 1;
+    if (lastLevel) return; // the ending cutscene stays quiet; the finale plays the full theme
+    const id = setTimeout(() => { if (introRef.current !== "scene") playVictory(); }, 1400);
+    return () => clearTimeout(id);
+  }, [snap.status]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // once the new-plant demos finish (or are skipped), the level really starts
   const hadDemo = useRef(false);
@@ -291,6 +323,7 @@ export default function App() {
   // Atlas Infinite: remember the best wave reached.
   useEffect(() => {
     if (mode === "endless" && snap.status === "lost") saveEndlessBest(snap.wave);
+    if (mode === "magenta" && snap.status === "lost") saveMagentaBest(snap.wave);
   }, [snap.status, mode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Keys on the title and map screens (kept in a ref so the listener sees fresh state).
@@ -299,7 +332,7 @@ export default function App() {
     const k = e.key;
     if (introRef.current === "begin") {
       if (k === " " || k === "Enter") { e.preventDefault(); begin(); }
-      else if (k === "ArrowLeft" || k === "ArrowRight" || k === "ArrowUp" || k === "ArrowDown") { e.preventDefault(); setChoice((c) => (c + (k === "ArrowLeft" || k === "ArrowUp" ? 2 : 1)) % 3); }
+      else if (k === "ArrowLeft" || k === "ArrowRight" || k === "ArrowUp" || k === "ArrowDown") { e.preventDefault(); setChoice((c) => (c + (k === "ArrowLeft" || k === "ArrowUp" ? 3 : 1)) % 4); }
       return true;
     }
     if (introRef.current === "map") {
@@ -326,6 +359,7 @@ export default function App() {
       else if (screenKeys.current(e)) return;
       else if (/^[1-9]$/.test(e.key)) {
         // same order as the cards on screen
+        if (stateRef.current.gardener) return;
         const key = Object.keys(PLANTS).filter((k) => stateRef.current.plants.includes(k))[e.key - 1];
         if (key) setSelected(key);
       }
@@ -363,8 +397,15 @@ export default function App() {
             speed={speed}
             onTick={onTick}
             onEvents={onEvents}
+            beforeStep={gardenerStep}
+            handsOff={mode === "magenta"}
           />
-          {snap.status === "playing" && (snap.phase === "warning" || snap.phase === "surge") && (
+          {snap.status === "playing" && snap.bossCast && (
+            <div className={`banner boss${snap.bossCast.warn ? " warn" : ""}`}>
+              {snap.bossCast.warn ? "⚠ " : "💥 "}{BOSS_ABILITIES[snap.bossCast.id].name}! <small>{BOSS_ABILITIES[snap.bossCast.id].info}</small>
+            </div>
+          )}
+          {snap.status === "playing" && !snap.bossCast && (snap.phase === "warning" || snap.phase === "surge") && (
             <div className={`banner ${snap.phase}`}>
               {snap.phase === "warning" ? `Checkpoint! A huge wave of Muses arrives in ${snap.surgeIn}…` : "MUSE SURGE!"}
             </div>
@@ -381,6 +422,9 @@ export default function App() {
                 </button>
                 <button className={choice === 2 ? "on" : ""} onClick={startEndless} onPointerEnter={() => setChoice(2)}>
                   ♾️ Atlas Infinite<small>Endless waves{endlessBest() ? ` · best: wave ${endlessBest()}` : ""}</small>
+                </button>
+                <button className={choice === 3 ? "on" : ""} onClick={startMagenta} onPointerEnter={() => setChoice(3)}>
+                  🤖 Magenta<small>Command an AI gardener{magentaBest() ? ` · best: wave ${magentaBest()}` : ""}</small>
                 </button>
               </div>
               <div className="intro-hint">{touch ? "Tap a mode to start" : "Space to start"}</div>
@@ -440,6 +484,11 @@ export default function App() {
               actions={snap.status === "won"
                 ? (levelIdx + 1 < CAMPAIGN.length ? [{ label: "Next level ▶", onClick: () => startLevel(levelIdx + 1) }] : [])
                 : [{ label: "Try again", onClick: () => startLevel(levelIdx, { skipIntro: true }) }, { label: "🗺 Level map", onClick: openMap }]} />
+          ) : mode === "magenta" ? (
+            <Overlay status={snap.status} paused={paused} onResume={() => setPaused(false)} stats={snap.stats} time={snap.time}
+              title={snap.status === "lost" ? `Magenta: wave ${snap.wave}` : null}
+              subtitle={snap.status === "lost" ? (snap.wave > bestBefore ? "🏆 New best!" : `Best: wave ${Math.max(bestBefore, snap.wave)}`) : null}
+              actions={[{ label: "Try again", onClick: startMagenta }, { label: "🏠 Home", onClick: toTitle }]} />
           ) : mode === "endless" ? (
             <Overlay status={snap.status} paused={paused} onResume={() => setPaused(false)} stats={snap.stats} time={snap.time}
               title={snap.status === "lost" ? `Atlas Infinite: wave ${snap.wave}` : null}
@@ -472,6 +521,7 @@ export default function App() {
           <button onClick={skipTrack} title="Next track (N)">⏭ Next track</button>
           <button onClick={toggleShuffle} aria-pressed={shuffle} className={shuffle ? "on" : ""}>🔀 Shuffle {shuffle ? "on" : "off"}</button>
         </div>
+        {mode === "magenta" && <MagentaPanel orders={orders} setOrders={setOrders} log={mgLog} addLog={addLog} />}
       </div>
       <SideCharacter who="muse" quote="Muse is enterprise scale" line={lines.muse} />
       </div>

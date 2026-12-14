@@ -29,7 +29,7 @@ export default function Hud({ snap, selected, onPick, highlight }) {
       </div>
       <div className="wave">
         <div className="wave-labels">
-          <span>{snap.endless ? `Atlas Infinite · Wave ${snap.wave}` : "Muse incursion"}</span>
+          <span>{snap.endless ? `${snap.label || "Atlas Infinite"} · Wave ${snap.wave}` : "Muse incursion"}</span>
           <span>{snap.endless ? `${snap.stats.musesDropped} Muses dropped` : `${snap.left} Muses left`}</span>
         </div>
         <div className="wave-bar">
@@ -39,7 +39,7 @@ export default function Hud({ snap, selected, onPick, highlight }) {
             <span className="flag final" style={{ left: "100%" }} title="Final push">⚑</span>
           </>}
         </div>
-        {snap.countdown > 0 && <div className="hint">Muses arrive in {snap.countdown}s. Plant Mongo Leafs first!</div>}
+        {snap.countdown > 0 && <div className="hint">Muses arrive in {snap.countdown}s. {snap.label === "Magenta" ? "The gardener is planting." : "Plant Mongo Leafs first!"}</div>}
       </div>
     </div>
   );

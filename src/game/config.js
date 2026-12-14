@@ -67,6 +67,10 @@ export const MUSES = {
   // a big merged Muse: when it drops it splits into 3 weak splinters (its lane and both neighbours)
   merger: { hp: 380, speed: 13, dps: 55, color: "#e8c9a6", dark: "#b08f6a", neon: "#ffd35e", size: 1.3, splitsInto: "splinter" },
   splinter: { hp: 55, speed: 20, dps: 22, color: "#f0dcc2", dark: "#c4a582", neon: "#ffd35e", size: 0.7 },
+  // Act II walkers: Tuskers, Monolith's machine-elephants (red and gunmetal)
+  tusker: { hp: 220, speed: 16, dps: 45, color: "#6b6f78", dark: "#3a3d45", neon: "#ff2a2a", size: 1, tusker: true },
+  calf: { hp: 140, speed: 27, dps: 35, color: "#7b7f88", dark: "#44474f", neon: "#ff4a3a", size: 0.78, tusker: true },
+  bull: { hp: 600, speed: 11, dps: 75, color: "#5a5d66", dark: "#2c2e35", neon: "#ff1a1a", size: 1.32, tusker: true },
   // Licence Auditor: slow, armoured clipboard bot; { } docs only do half damage to it
   auditor: { hp: 520, speed: 9, dps: 50, color: "#8d93a3", dark: "#5c6272", neon: "#ff6b3d", size: 1.15, armor: 0.5 },
   overseer: { hp: 2800, speed: 4.5, dps: 120, color: "#9b86c9", dark: "#5e4a8a", neon: "#ffe75e", size: 1.75, boss: true, summonEvery: 14 },

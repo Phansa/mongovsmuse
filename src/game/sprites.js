@@ -327,6 +327,7 @@ function fuzz(ctx, cx, cy, rx, ry, spikes, depth) {
 
 export function drawMuse(ctx, m) {
   if (m.type === "auditor") return drawAuditorWithBar(ctx, m);
+  if (MUSES[m.type].tusker) return drawTusker(ctx, m);
   const def = MUSES[m.type];
   const s = def.size;
   const walk = m.attacking ? 0 : Math.sin(m.phase * 6);
@@ -735,5 +736,70 @@ function drawAuditorWithBar(ctx, m) {
   if (m.hp < m.maxHp && !m.noBar) {
     ctx.fillStyle = "rgba(0,0,0,.5)"; ctx.fillRect(m.x - 22, m.y - 62, 44, 4);
     ctx.fillStyle = "#ff6b3d"; ctx.fillRect(m.x - 22, m.y - 62, 44 * Math.max(0, m.hp / m.maxHp), 4);
+  }
+}
+
+// Tusker: Monolith's machine-elephant. Gunmetal plating, red glowing eye and seams,
+// steel tusks, and a segmented trunk that whips forward when it attacks. Faces left.
+// Variants by type: tusker (standard), calf (small and quick), bull (heavy, horned brow).
+export function drawTusker(ctx, m) {
+  const def = MUSES[m.type];
+  const walk = m.attacking ? 0 : Math.sin(m.phase * 5);
+  const plate = m.flash > 0 ? "#ffffff" : m.slowed > 0 ? "#a9d8e6" : def.color;
+  const dark = def.dark, red = def.neon;
+  const glow = 0.6 + 0.4 * Math.sin(m.phase * 4);
+  ctx.save(); ctx.translate(m.x, m.y + 6); ctx.scale(def.size, def.size);
+  ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(4, 30, 30, 6, 0, 0, Math.PI * 2); ctx.fill();
+  // legs: four pillars with red-lit joints
+  const legs = [[-14, walk], [-4, -walk], [12, -walk], [22, walk]];
+  for (const [lx, ph] of legs) {
+    ctx.fillStyle = dark; roundRect(ctx, lx - 5, 8 - Math.max(0, ph) * 3, 10, 22, 3); ctx.fill();
+    ctx.fillStyle = `rgba(255,40,40,${0.5 * glow})`; ctx.fillRect(lx - 4, 16 - Math.max(0, ph) * 3, 8, 2);
+    ctx.fillStyle = "#2a2c33"; roundRect(ctx, lx - 6, 26 - Math.max(0, ph) * 3, 12, 5, 2); ctx.fill();
+  }
+  // body: armoured barrel
+  ctx.fillStyle = plate; ctx.strokeStyle = dark; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.ellipse(8, -2, 27, 19, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  // plate seams glowing red
+  ctx.strokeStyle = `rgba(255,50,50,${0.55 * glow + 0.2})`; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(-6, -16); ctx.lineTo(-2, 14); ctx.moveTo(12, -20); ctx.lineTo(14, 16); ctx.moveTo(26, -12); ctx.lineTo(28, 10); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-10, 2); ctx.lineTo(30, 2); ctx.stroke();
+  // circuit dots
+  ctx.fillStyle = red; for (const [cx, cy] of [[4, -10], [20, -6], [8, 8]]) { ctx.beginPath(); ctx.arc(cx, cy, 1.6, 0, Math.PI * 2); ctx.fill(); }
+  // tail cable
+  ctx.strokeStyle = dark; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(34, -4); ctx.quadraticCurveTo(42, 0 + walk * 2, 40, 10); ctx.stroke();
+  // ear: big riveted plate
+  ctx.fillStyle = dark; ctx.strokeStyle = "#1e2026"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(-10, -22); ctx.quadraticCurveTo(10, -26, 8, -4); ctx.quadraticCurveTo(4, 10, -8, 8); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = `rgba(255,50,50,${0.4 * glow})`; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(-4, -18); ctx.quadraticCurveTo(6, -18, 4, -4); ctx.stroke();
+  // head
+  ctx.fillStyle = plate; ctx.strokeStyle = dark; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.ellipse(-20, -10, 15, 14, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  if (m.type === "bull") { // heavy brow plate with horns
+    ctx.fillStyle = dark; ctx.beginPath(); ctx.moveTo(-34, -18); ctx.lineTo(-8, -24); ctx.lineTo(-10, -16); ctx.lineTo(-32, -12); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#c9ccd4"; ctx.beginPath(); ctx.moveTo(-16, -23); ctx.lineTo(-12, -34); ctx.lineTo(-10, -22); ctx.fill();
+  }
+  // glowing red eye
+  ctx.fillStyle = red; ctx.shadowColor = red; ctx.shadowBlur = 8 * glow;
+  ctx.beginPath(); ctx.ellipse(-25, -13, 3.6, 2.6, -0.2, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+  // trunk: segmented, swinging forward when attacking
+  const swing = m.attacking ? Math.sin(m.phase * 12) * 0.5 : Math.sin(m.phase * 2) * 0.12;
+  ctx.save(); ctx.translate(-32, -6); ctx.rotate(swing);
+  for (let k = 0; k < 6; k++) {
+    const sx = -k * 3.2, sy = k * 5.2, w = 7 - k * 0.6;
+    ctx.fillStyle = k % 2 ? dark : plate; ctx.beginPath(); ctx.ellipse(sx, sy, w, 3.4, 0.5, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.fillStyle = `rgba(255,50,50,${glow})`; ctx.beginPath(); ctx.arc(-18, 30, 2.4, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  // tusks: steel, curved forward
+  ctx.strokeStyle = "#dfe3ea"; ctx.lineWidth = m.type === "calf" ? 2.5 : 4; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(-28, 0); ctx.quadraticCurveTo(-42, 6, -44, -4); ctx.stroke();
+  ctx.lineCap = "butt";
+  ctx.restore();
+  if (m.hp < m.maxHp && !m.noBar) {
+    const s = def.size;
+    ctx.fillStyle = "rgba(0,0,0,.5)"; ctx.fillRect(m.x - 20, m.y - 40 * s, 40, 5);
+    ctx.fillStyle = "#ff4646"; ctx.fillRect(m.x - 20, m.y - 40 * s, 40 * Math.max(0, m.hp / m.maxHp), 5);
   }
 }

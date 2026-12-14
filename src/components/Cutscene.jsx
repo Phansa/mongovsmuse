@@ -136,14 +136,17 @@ export default function Cutscene({ id, onDone }) {
         for (const [name, a] of Object.entries(actors.current)) {
           if (!a.show) continue;
           a.x += (a.tx - a.x) * 0.06;
-          const talking = speaker === name || (name === "architect" && (speaker === "architect" || speaker === "overseer")) || (name === "scout1" && speaker === "scout");
+          const talking = speaker === name || (name === "architect" && (speaker === "architect" || speaker === "overseer")) || (name === "scout1" && speaker === "scout") || (name === "tusker1" && speaker === "tusker");
           // only move the mouth while the line is still typing out
           const typing = talking && shownRef.current < (b?.text.length || 0);
           const talk = typing ? mouthOpen(t) : 0;
           const hop = typing ? Math.abs(Math.sin(t * 6)) * 2 : 0;
           ctx.save();
           if (name === "mongo") drawLeafPlant(ctx, a.x, GROUND - 60 - hop, 1.9, t, false, talk);
-          else if (name === "auditor") {
+          else if (name.startsWith("tusker")) {
+            ctx.translate(a.x, GROUND - 46 - hop); ctx.scale(1.7, 1.7);
+            drawMuse(ctx, { type: "tusker", x: 0, y: 0, hp: 1, maxHp: 1, flash: 0, phase: t, attacking: typing, slowed: 0, noBar: true });
+          } else if (name === "auditor") {
             ctx.translate(a.x, GROUND - 56 - hop); ctx.scale(1.5, 1.5);
             drawMuse(ctx, { type: "auditor", x: 0, y: 0, hp: 1, maxHp: 1, flash: 0, phase: t, attacking: typing, slowed: 0, noBar: true });
           } else if (name.startsWith("scout")) {

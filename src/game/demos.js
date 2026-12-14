@@ -68,7 +68,12 @@ export const DEMOS = {
   orchid: {
     title: "Arc Orchid", card: "orchid", dur: 6,
     text: "Arc Orchid is paid for with Watts, not dew. Its lightning jumps between up to 3 Muses, even across rows.",
-    setup: ({ plant, muse }) => { plant("orchid", 2, 1); muse("muse", 2, 6, { speedMul: 2, hp: 100 }); muse("muse", 1, 6.8, { speedMul: 2, hp: 100 }); muse("muse", 3, 7.2, { speedMul: 2, hp: 100 }); },
+    setup: ({ plant, muse }) => { plant("orchid", 2, 1); muse("tusker", 2, 6, { speedMul: 2, hp: 100 }); muse("tusker", 1, 6.8, { speedMul: 2, hp: 100 }); muse("tusker", 3, 7.2, { speedMul: 2, hp: 100 }); },
+  },
+  tusker: {
+    title: "New enemy: Tuskers", dur: 7,
+    text: "Monolith doesn't send Muses. It sends Tuskers: machine-elephants from the data center. Calves are quick, Bulls are heavy, and that trunk hits hard.",
+    setup: ({ muse }) => { muse("calf", 1, 8.4, { speedMul: 2.5 }); muse("tusker", 2, 8.4, { speedMul: 2.5 }); muse("bull", 3, 8.4, { speedMul: 2.5 }); },
   },
   auditor: {
     title: "New Muse: Licence Auditor", dur: 7,

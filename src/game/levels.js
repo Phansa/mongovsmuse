@@ -81,15 +81,15 @@ export const CAMPAIGN = [
   {
     id: "smoke", act: 2, title: "Smoke on the Horizon", blurb: "A new menace: smog drifts in from a data center upriver.",
     plants: ["leaf", "brace", "twin", "ivy", "root", "shard", "drop", "ttl", "moss", "orchid"], startDew: 225,
-    intro: "smog", unlocks: ["moss", "orchid"], demos: ["smog", "moss", "orchid", "auditor"],
+    intro: "smog", unlocks: ["moss", "orchid"], demos: ["tusker", "smog", "moss", "orchid", "auditor"],
     smog: 0.25, vents: [{ r: 0, c: 5 }, { r: 2, c: 6 }, { r: 4, c: 5 }],
     build: () => ({
       spawns: waves((add) => {
-        add(22, "muse"); add(36, "auditor"); add(50, "muse", 2, 3); add(62, "scout", 2, 2);
-        add(78, "auditor"); add(84, "muse", 2, 3);
-        add(100, "merger"); add(104, "scout", 4, 0.7); add(108, "auditor", 2, 2.5); add(112, "muse", 4, 1); // checkpoint surge
-        add(135, "auditor"); add(140, "mega"); add(150, "merger", 2, 4);
-        add(168, "auditor", 2, 3); add(172, "scout", 4, 0.8); add(176, "muse", 4, 1.2);
+        add(22, "tusker"); add(36, "auditor"); add(50, "tusker", 2, 3); add(62, "calf", 2, 2);
+        add(78, "auditor"); add(84, "tusker", 2, 3);
+        add(100, "bull"); add(104, "calf", 4, 0.7); add(108, "auditor", 2, 2.5); add(112, "tusker", 4, 1); // checkpoint surge
+        add(135, "auditor"); add(140, "bull"); add(150, "bull", 2, 4);
+        add(168, "auditor", 2, 3); add(172, "calf", 4, 0.8); add(176, "tusker", 4, 1.2);
       }),
       checkpoint: { t: 100, warn: 5, length: 15 },
     }),

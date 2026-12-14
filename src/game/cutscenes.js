@@ -5,7 +5,7 @@
 
 export const NAMES = {
   mongo: "Mongo Leaf", architect: "The Architect", overseer: "Muse Overseer",
-  scout: "Muse Scout", narrator: "", auditor: "Licence Auditor",
+  scout: "Muse Scout", narrator: "", auditor: "Licence Auditor", tusker: "Tusker",
 };
 
 // Act II cutscenes are drained of colour as the smog spreads (cutscenes only, not gameplay):
@@ -87,9 +87,13 @@ export const CUTSCENES = {
     { who: "architect", text: "That smell... I know it. That's legacy infrastructure.", smog: 0.35 },
     { who: "narrator", text: "Upriver hums Monolith: an ancient relational empire and its endless data center. Its smokestacks pour waste heat and smog into the sky, day and night.", smog: 0.6 },
     { who: "architect", text: "Monolith never deletes anything. It just builds another server hall and vents the heat downstream." },
+    { who: "narrator", text: "Out of the haze stomps something that is not a Muse: a Tusker, one of Monolith's machine-elephants. Gunmetal plates. Red eyes.",
+      set: { tusker1: { x: 870, show: true } } },
+    { who: "mongo", text: "That's... an elephant. A very large, very angry, very legacy elephant." },
+    { who: "tusker", text: "PRRRAAAWWNNK. ROW. LOCKED." },
     { who: "mongo", text: "Our Leafs are coughing! Smog is at 25%. They're growing dew slower." },
     { who: "auditor", text: "Greetings. This Grove is running unlicensed photosynthesis. Please stand by for an audit.",
-      set: { auditor: { x: 780, show: true } } },
+      set: { auditor: { x: 720, show: true } } },
     { who: "architect", text: "Licence Auditors. Slow, armoured, and they never, ever leave." },
     { who: "architect", text: "But all that waste heat comes out of Heat Vents. Mongo Labs grew something for exactly this." },
     { who: "narrator", text: "New plants! Thermal Moss grows only on Heat Vents and turns waste heat into Watts ⚡. Arc Orchid spends Watts on chain lightning that ignores armour." },

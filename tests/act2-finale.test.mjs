@@ -155,3 +155,27 @@ test("level 10 can be won by a fair player", () => {
   }
   assert.ok(wins >= 3, `won ${wins} of 5`);
 });
+
+test("level 10's gold flag: a huge herd marches in, the golden Architect wipes it out and stays to fight", () => {
+  const i = L.CAMPAIGN.findIndex((l) => l.id === "oracle");
+  const st = E.createState(L.campaignLevel(i));
+  const ev = st.goldenEvent;
+  // no plants here, so keep anything from reaching the Grove (this test is about the event)
+  const hold = () => { st.muses = st.muses.filter((m) => m.x > 200 || m.horde); for (const m of st.muses) if (m.type === "oracle") m.x = Math.max(m.x, 600); };
+  const run2 = (secs) => run(st, secs, hold);
+  run2(ev.t - 1);
+  assert.equal(ev.phase, "pending");
+  run2(1.5);
+  assert.equal(ev.phase, "herd");
+  assert.ok(st.muses.filter((m) => m.horde).length >= E.HERD_SIZE - 2, "the herd is on the board");
+  run2(E.GOLDEN_AT);
+  assert.ok(ev.architect && ev.architect.golden, "the Architect is golden");
+  assert.equal(st.portrait?.who, "overseer", "and says so on the left");
+  const boss = st.muses.find((m) => m.type === "oracle");
+  const bossHp = boss?.hp;
+  run2(E.BLAST_AT - E.GOLDEN_AT + 0.2);
+  assert.equal(st.muses.filter((m) => m.horde).length, 0, "the whole herd is gone");
+  assert.ok(st.muses.every((m) => m.type === "oracle" || m.type === "rampage"), "only the Oracle is left standing");
+  if (boss && st.muses.includes(boss)) assert.ok(boss.hp <= bossHp - E.GOLDEN_BOSS_DAMAGE + 1, "the Oracle took the blast");
+  assert.ok(st.allies.includes(ev.architect), "the Architect stays to fight");
+});

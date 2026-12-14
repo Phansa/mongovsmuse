@@ -54,6 +54,7 @@ export function createState(level = level1()) {
     finalWave: level.finalWave || null, // { t, warn, length }: an announced last wave after the checkpoint
     rootAccessOn: !!level.rootAccess, // only Magenta mode gets the Root Access power-up
     // level 10: Muses on our side, marching in from the left while the boss is out
+    goldenEvent: level.goldenEvent ? { ...level.goldenEvent, phase: "pending" } : null,
     allies: [], allyCfg: level.allies || null, allyTimer: 0, portrait: null, portraitAt: -99, portraitN: 0,
   };
 }
@@ -310,11 +311,13 @@ function castAbility(st, m, id) {
 // whatever enemy they meet. Now and then one of them pops up as a portrait on the left to say so.
 export const ALLY_LINES = {
   first: ["Muses, with me! Today we fight FOR the Grove!"],
+  architect: ["Nobody tramples MY Grove. ENTERPRISE... SCALE!"],
+  architect2: ["That was for the smog. Now, Oracle... let's talk about your budget."],
   scout: ["Recruits, left flank! Go go go!", "Fast-tracking help to lane {lane}!", "Onboarding... the Tuskers, out of here!"],
   muse: ["Enterprise scale, on YOUR side for once!", "Synergy! Real synergy this time!", "Your Grove, our fight. Lane {lane}!", "Circle back? No. Charge!"],
   mega: ["Big Muse, big help. Lane {lane}!", "Per my last stomp... MOVE, Tusker!", "Escalating this... to the Oracle's face!"],
 };
-export const ALLY_NAMES = { scout: "Muse Scout", muse: "Muse", mega: "Mega Muse" };
+export const ALLY_NAMES = { scout: "Muse Scout", muse: "Muse", mega: "Mega Muse", overseer: "The Architect" };
 export function spawnAlly(st, type, lane) {
   const a = ALLIES[type];
   const ally = { ally: true, type, lane, x: BOARD_X - 30, y: cellCenter(lane, 0).y, hp: a.hp, maxHp: a.hp, flash: 0, phase: Math.random() * 6, attacking: false, slowed: 0 };
@@ -375,12 +378,58 @@ function alliesTick(st, dt) {
       a.attacking = false;
       a.x += d.speed * dt;
     }
-    // a Rampager tramples straight through allies too
-    for (const m of st.muses) if (MUSES[m.type].untargetable && m.lane === a.lane && !(m.warn > 0) && Math.abs(m.x - a.x) < 30) a.hp = 0;
+    // a Rampager tramples straight through allies too (not the golden Architect)
+    if (!a.golden) for (const m of st.muses) if (MUSES[m.type].untargetable && m.lane === a.lane && !(m.warn > 0) && Math.abs(m.x - a.x) < 30) a.hp = 0;
     if (a.hp <= 0) { a.dead = true; st.pops.push({ kind: "poof", x: a.x, y: a.y, life: 0.5, color: "125,255,154" }); }
     else if (a.x > CANVAS_W + 40) a.dead = true;
   }
   st.allies = st.allies.filter((a) => !a.dead);
+}
+
+// ---- Level 10's scripted event: a massive herd, and the Architect goes golden ----
+export const HERD_SIZE = 16;
+export const GOLDEN_AT = 4.5, BLAST_AT = 6.8, EVENT_END = 9; // seconds after the herd appears
+export const GOLDEN_BOSS_DAMAGE = 500;
+function goldenEventTick(st) {
+  const ev = st.goldenEvent;
+  if (ev.phase === "pending") {
+    if (st.time < ev.t) return;
+    // the herd: Tuskers in every lane, marching in fast
+    ev.phase = "herd"; ev.at = st.time;
+    const kinds = ["tusker", "calf", "bull", "tusker", "spare", "calf", "tusker", "bull"];
+    for (let i = 0; i < HERD_SIZE; i++) {
+      const m = spawnMuse(st, kinds[i % kinds.length], { lane: i % ROWS, x: CANVAS_W - 30 + Math.floor(i / ROWS) * 70 + (i % 2) * 20 });
+      m.speedMul = 1.8; m.horde = true;
+    }
+    st.events.push("bossWarn", "surge");
+    return;
+  }
+  const t = st.time - ev.at;
+  if (ev.phase === "herd" && t >= GOLDEN_AT) {
+    // the Architect steps out of the Grove and powers up into his golden Overseer form
+    ev.phase = "golden";
+    const boss = st.muses.find((m) => MUSES[m.type].boss);
+    const lane = boss ? boss.lane : 2;
+    const a = spawnAlly(st, "overseer", lane);
+    a.golden = true; a.x = BOARD_X + 30; a.powerUp = 0;
+    ev.architect = a;
+    sayPortrait(st, "overseer", "architect", lane);
+    st.portrait.until = st.time + 4.6;
+    st.events.push("rootAccess");
+  } else if (ev.phase === "golden" && t >= BLAST_AT) {
+    // ENTERPRISE SCALE: every enemy on the board but the boss is wiped out; the boss takes a hit
+    ev.phase = "blast";
+    for (const m of st.muses) {
+      if (m.ghost) continue;
+      if (MUSES[m.type].boss) { m.hp -= GOLDEN_BOSS_DAMAGE; m.flash = 0.4; }
+      else if (!MUSES[m.type].untargetable) { m.hp = 0; m.wiped = true; }
+    }
+    st.pops.push({ kind: "goldflash", life: 1 });
+    st.events.push("boom", "timeResume");
+  } else if (ev.phase === "blast" && t >= EVENT_END) {
+    ev.phase = "done";
+    if (ev.architect && st.allies.includes(ev.architect)) sayPortrait(st, "overseer", "architect2", ev.architect.lane);
+  }
 }
 
 // ---- Endless mode ----
@@ -645,6 +694,7 @@ export function update(st, dt) {
     spawnMuse(st, st.schedule[st.nextSpawn].type);
     st.nextSpawn++;
   }
+  if (st.goldenEvent && !st.sandbox) goldenEventTick(st);
   const smogNow = smogLevel(st);
   st.smogNow = smogNow;
   st.skyTimer -= dt * (1 - smogNow);

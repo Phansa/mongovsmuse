@@ -544,3 +544,9 @@ button.on { border-color: #8be05a; background: #24502f; }
 .dev-toggle.on { opacity: 1; border-color: #ffb347; color: #ffd08a; }
 .dev-note { font-size: 13px; color: #ffd08a; background: rgba(0, 0, 0, .45); padding: 4px 12px; border-radius: 999px; }
 @media (max-width: 760px), (max-height: 520px) { .dev-toggle { margin-top: 6px; font-size: 11px; padding: 6px 10px; } .dev-note { font-size: 11px; } }
+.ally-portrait.golden .ally-frame { border-color: #ffe75e; box-shadow: 0 0 26px #ffd84dcc; background: radial-gradient(circle at 50% 40%, #6a5216, #1a1204); }
+.ally-portrait.golden .ally-name { background: #ffe75e; }
+.ally-portrait.golden .ally-bubble { border-color: #ffe75e; background: #fffbe6; color: #4a3500; }
+.ally-portrait.golden .ally-bubble::before { border-right-color: #ffe75e; }
+.flag.event { color: #ffd84d; text-shadow: 0 0 8px #ffd84d; }
+.banner.golden { border-color: #ffe75e; color: #fff6c8; background: rgba(90, 60, 0, .88); box-shadow: 0 0 28px #ffd84daa; }

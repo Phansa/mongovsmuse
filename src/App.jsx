@@ -44,6 +44,8 @@ function snapshot(st) {
     tutorial: st.tutorial && st.tutorial.step !== "over" ? st.tutorial.step : null,
     bossCast: st.bossCast && st.time < st.bossCast.until ? { id: st.bossCast.id, warn: st.time < st.bossCast.castAt } : null,
     demo: st.demo ? { id: st.demo.id, n: st.demo.i + 1, of: st.demo.list.length } : null,
+    eventAt: st.goldenEvent ? st.goldenEvent.t / lastT : null, // level 10's gold flag
+    event: st.goldenEvent && ["herd", "golden", "blast"].includes(st.goldenEvent.phase) ? st.goldenEvent.phase : null,
     portrait: (st.demo?.sim || st).portrait || null, // level 10: an allied Muse speaking on the left
     cooldowns: Object.fromEntries(Object.entries(PLANTS).map(([k, d]) => {
       const left = cooldownLeft(st, k);
@@ -462,12 +464,17 @@ export default function App() {
             beforeStep={gardenerStep}
             handsOff={mode === "magenta"}
           />
-          {snap.status === "playing" && !snap.timeStop && snap.bossCast && (
+          {snap.status === "playing" && snap.event && (
+            <div className={`banner ${snap.event === "herd" ? "surge" : "golden"}`}>
+              {snap.event === "herd" ? "⚠ A MASSIVE HERD IS COMING!" : snap.event === "golden" ? "✨ The Architect is powering up…" : "✨ ENTERPRISE SCALE!"}
+            </div>
+          )}
+          {snap.status === "playing" && !snap.timeStop && !snap.event && snap.bossCast && (
             <div className={`banner boss${snap.bossCast.warn ? " warn" : ""}`}>
               {snap.bossCast.warn ? "⚠ " : "💥 "}{BOSS_ABILITIES[snap.bossCast.id].name}! <small>{BOSS_ABILITIES[snap.bossCast.id].info}</small>
             </div>
           )}
-          {snap.status === "playing" && !snap.timeStop && !snap.bossCast && (snap.phase === "warning" || snap.phase === "surge") && (
+          {snap.status === "playing" && !snap.timeStop && !snap.event && !snap.bossCast && (snap.phase === "warning" || snap.phase === "surge") && (
             <div className={`banner ${snap.phase}`}>
               {snap.phase === "warning" ? (snap.final ? `Final wave! The biggest push yet arrives in ${snap.surgeIn}…` : `Checkpoint! A huge wave of ${foeName(snap.act2)} arrives in ${snap.surgeIn}…`) : snap.final ? "FINAL WAVE!" : snap.act2 ? "TUSKER STAMPEDE!" : "MUSE SURGE!"}
             </div>

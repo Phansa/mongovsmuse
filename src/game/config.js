@@ -129,7 +129,7 @@ export const MUSES = {
   // Licence Auditor: slow, armoured clipboard bot; { } docs only do half damage to it
   auditor: { hp: 520, speed: 9, dps: 50, color: "#8d93a3", dark: "#5c6272", neon: "#ff6b3d", size: 1.15, armor: 0.5 },
   // The Oracle: Monolith's fortune-telling AI, the Act II boss. Telegraphed prophecies (engine.js).
-  oracle: { hp: 5200, speed: 4.2, dps: 120, color: "#2a4f9e", dark: "#3d4350", neon: "#c9a2ff", size: 1.8, boss: true, oracle: true },
+  oracle: { hp: 6200, speed: 4.2, dps: 120, color: "#2a4f9e", dark: "#3d4350", neon: "#c9a2ff", size: 1.8, boss: true, oracle: true },
   overseer: { hp: 2800, speed: 4.5, dps: 120, color: "#9b86c9", dark: "#5e4a8a", neon: "#ffe75e", size: 1.75, boss: true, summonEvery: 14 },
 };
 
@@ -139,6 +139,9 @@ export const ALLIES = {
   muse: { hp: 260, speed: 26, dps: 50 },
   scout: { hp: 170, speed: 40, dps: 40 },
   mega: { hp: 620, speed: 17, dps: 85 },
+  // the Architect in his golden Muse Overseer form (level 10's scripted event): big, tough, and he
+  // heads straight for the Oracle
+  overseer: { hp: 2600, speed: 16, dps: 90 },
 };
 
 // A one-shot blast that hits a boss takes this much off instead of wiping it.

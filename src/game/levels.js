@@ -156,6 +156,8 @@ export const CAMPAIGN = [
     intro: "oracle", outro: "oracleEnd", unlocks: ["kanopy"], demos: ["kanopy", "allies"], winTitle: "The sky is clear!",
     smog: 1, vents: [{ r: 0, c: 3 }, { r: 1, c: 5 }, { r: 2, c: 3 }, { r: 3, c: 5 }, { r: 4, c: 3 }],
     allies: { every: 9, portraitGap: 12 },
+    // at the gold flag, a huge herd marches in and the Architect goes golden to wipe it out
+    goldenEvent: { t: 142 },
     build: () => ({
       spawns: waves((add) => {
         add(22, "tusker"); add(34, "calf", 2, 2); add(46, "spare"); add(56, "tusker", 2, 3); add(64, "auditor");
@@ -199,7 +201,7 @@ export const starsFor = (stats) => 1 + (stats.rollbacks === 0 ? 1 : 0) + (stats.
 export function campaignLevel(i) {
   const def = CAMPAIGN[i];
   return { ...def.build(), plants: def.plants, startDew: def.startDew, goldenBoss: !!def.goldenBoss, label: `Level ${i + 1}: ${def.title}`,
-    smog: def.smog || 0, vents: def.vents || [], blocked: def.blocked || [], act2: def.act === 2, allies: def.allies || null };
+    smog: def.smog || 0, vents: def.vents || [], blocked: def.blocked || [], act2: def.act === 2, allies: def.allies || null, goldenEvent: def.goldenEvent || null };
 }
 
 // Developer mode: every campaign level is open for testing. It is its own flag, so the

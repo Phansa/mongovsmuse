@@ -16,9 +16,10 @@ export default function AllyPortrait({ portrait }) {
         const t = ms / 1000;
         ctx.clearRect(0, 0, c.width, c.height);
         ctx.save();
-        ctx.translate(c.width / 2, c.height / 2 + 30);
-        ctx.scale(-2.1, 2.1); // face right, toward the lanes
-        drawMuse(ctx, { type: portrait.who, x: 0, y: 0, hp: 1, maxHp: 1, flash: 0, phase: t, attacking: false, slowed: 0, noBar: true,
+        const arch = portrait.who === "overseer"; // the Architect, golden
+        ctx.translate(c.width / 2, c.height / 2 + (arch ? 44 : 30));
+        ctx.scale(arch ? -1.35 : -2.1, arch ? 1.35 : 2.1); // face right, toward the lanes
+        drawMuse(ctx, { type: portrait.who, golden: arch, x: 0, y: 0, hp: 1, maxHp: 1, flash: 0, phase: t, attacking: false, slowed: 0, noBar: true,
           talk: t - start < talkFor ? mouthOpen(t) : 0 });
         ctx.restore();
       }
@@ -29,7 +30,7 @@ export default function AllyPortrait({ portrait }) {
   }, [portrait?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!portrait) return null;
   return (
-    <div className="ally-portrait" key={portrait.id} aria-live="polite">
+    <div className={`ally-portrait${portrait.who === "overseer" ? " golden" : ""}`} key={portrait.id} aria-live="polite">
       <div className="ally-frame">
         <canvas ref={ref} width={120} height={120} />
         <span className="ally-name">{portrait.name}</span>

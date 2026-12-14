@@ -214,6 +214,8 @@ export function render(ctx, st, ui) {
   const ts = st.timeStop;
   if (!ts) {
     renderScene(ctx, st, ui);
+    const gf = st.pops.find((p) => p.kind === "goldflash");
+    if (gf) { ctx.fillStyle = `rgba(255,236,150,${gf.life * 0.85})`; ctx.fillRect(0, 0, CANVAS_W, CANVAS_H); }
     const fl = st.pops.find((p) => p.kind === "flash");
     if (fl) { ctx.fillStyle = `rgba(255,255,255,${fl.life * 1.6})`; ctx.fillRect(0, 0, CANVAS_W, CANVAS_H); }
     return;
@@ -437,6 +439,18 @@ function renderScene(ctx, st, ui) {
   drawSmog(ctx, st);
   // level 10: Muses fighting on our side, drawn over the smog so they stand out
   for (let r = 0; r < ROWS; r++) for (const a of st.allies || []) if (a.lane === r) drawAllyMuse(ctx, a);
+  const ev = st.goldenEvent;
+  if (ev?.phase === "golden" && ev.architect) {
+    // the Architect powering up: gold energy rising from the ground into him
+    const a = ev.architect, k = Math.min(1, (st.time - ev.at - 4.5) / 2.3);
+    ctx.save();
+    for (let j = 0; j < 16; j++) {
+      const ph = ((st.time * 1.5) + j / 16) % 1;
+      ctx.fillStyle = `rgba(255,${200 + j * 3},80,${(1 - ph) * k})`;
+      ctx.fillRect(a.x - 60 + j * 8 + Math.sin(j * 3 + st.time * 5) * 5, a.y + 40 - ph * 140, 3, 14);
+    }
+    ctx.restore();
+  }
   // tutorial pointer: a bouncing arrow over whatever to look at
   const tp = st.tutorial?.point;
   if (tp) {

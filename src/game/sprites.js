@@ -1146,51 +1146,86 @@ export function drawKanopyLeaf(ctx, x, y, s, t, hit) {
   ctx.restore();
 }
 
-// The Oracle: Monolith's fortune-telling machine. A tall cobalt-and-brass booth on iron legs,
-// a hooded automaton head with one great violet eye, and a crystal ball held out in front
-// that swirls with smoke. Faces left. Original design.
+// The Oracle: Monolith's fortune-telling AI. A tall robed seer in deep cobalt with gold trim,
+// floating on a pool of smog instead of feet. A great gold halo ring turns slowly behind a hooded
+// mask with one violet eye, and two long-fingered hands cradle a gold-caged orb in front.
+// Faces left. An original design (style cues only: robed seer, halo, caged orb, smoke).
 export function drawOracle(ctx, m) {
   const def = MUSES.oracle;
-  const walk = m.attacking ? 0 : Math.sin(m.phase * 2.5);
-  const plate = m.flash > 0 ? "#ffffff" : m.slowed > 0 ? "#a9d8e6" : def.color;
-  const pulse = 0.6 + 0.4 * Math.sin(m.phase * 3);
-  ctx.save(); ctx.translate(m.x, m.y + 6); ctx.scale(def.size * 0.8, def.size * 0.8);
-  ctx.fillStyle = "rgba(0,0,0,.4)"; ctx.beginPath(); ctx.ellipse(4, 32, 34, 7, 0, 0, Math.PI * 2); ctx.fill();
-  // iron legs
-  for (const [lx, ph] of [[-14, walk], [20, -walk]]) {
-    ctx.fillStyle = def.dark; roundRect(ctx, lx - 6, 12 - Math.max(0, ph) * 3, 12, 20, 3); ctx.fill();
-    ctx.fillStyle = "#24262c"; roundRect(ctx, lx - 8, 28 - Math.max(0, ph) * 3, 16, 5, 2); ctx.fill();
-  }
-  // the booth: a cabinet with brass trim and a velvet curtain window
-  ctx.fillStyle = plate; ctx.strokeStyle = "#c9a24a"; ctx.lineWidth = 2.5;
-  roundRect(ctx, -20, -30, 46, 46, 5); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = "#3a1d5a"; roundRect(ctx, -12, -22, 30, 22, 3); ctx.fill();
-  ctx.fillStyle = "#5c2d86"; for (let i = 0; i < 4; i++) ctx.fillRect(-11 + i * 7.5, -22, 3, 22);
-  ctx.fillStyle = "#c9a24a"; ctx.font = "bold 7px Trebuchet MS"; ctx.textAlign = "center"; ctx.fillText("FORTUNES", 3, 11);
-  // hooded head with one great eye
-  ctx.fillStyle = "#2b2140"; ctx.strokeStyle = "#c9a24a"; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(-14, -30); ctx.quadraticCurveTo(-16, -62, 3, -66); ctx.quadraticCurveTo(22, -62, 20, -30); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = "#c9a24a"; ctx.beginPath(); ctx.arc(3, -66, 3, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = plate; ctx.beginPath(); ctx.ellipse(1, -44, 10, 11, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = "#1a1030"; ctx.beginPath(); ctx.ellipse(-1, -44, 7, 5.5, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = def.neon; ctx.shadowColor = def.neon; ctx.shadowBlur = 12 * pulse;
-  ctx.beginPath(); ctx.arc(-2 + Math.sin(m.phase * 0.7) * 2, -44, 3.2, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
-  // arms reaching round the crystal ball
-  ctx.strokeStyle = def.dark; ctx.lineWidth = 4; ctx.lineCap = "round";
-  ctx.beginPath(); ctx.moveTo(-18, -16); ctx.quadraticCurveTo(-30, -14, -32, -4); ctx.moveTo(-18, 2); ctx.quadraticCurveTo(-28, 6, -36, 2); ctx.stroke(); ctx.lineCap = "butt";
-  // crystal ball on a brass stand, swirling (it flares when the Oracle attacks or casts)
+  const t = m.phase;
+  const hover = Math.sin(t * 1.6) * 3;
+  const robe = m.flash > 0 ? "#ffffff" : m.slowed > 0 ? "#a9d8e6" : def.color;
+  const gold = "#d9b24c", goldDark = "#8a6a1c";
+  const pulse = 0.6 + 0.4 * Math.sin(t * 3);
   const flare = m.attacking ? 1 : 0;
-  ctx.fillStyle = "#c9a24a"; ctx.beginPath(); ctx.moveTo(-42, 8); ctx.lineTo(-28, 8); ctx.lineTo(-31, 2); ctx.lineTo(-39, 2); ctx.closePath(); ctx.fill();
-  const bg = ctx.createRadialGradient(-37, -8, 2, -35, -6, 13);
-  bg.addColorStop(0, "#f3e6ff"); bg.addColorStop(0.5, `rgba(180,130,255,${0.7 + 0.3 * pulse})`); bg.addColorStop(1, "rgba(60,30,120,.9)");
-  ctx.fillStyle = bg; ctx.shadowColor = def.neon; ctx.shadowBlur = 10 + 10 * pulse + 14 * flare;
-  ctx.beginPath(); ctx.arc(-35, -6, 11, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
-  ctx.strokeStyle = "rgba(255,255,255,.6)"; ctx.lineWidth = 1.2;
-  ctx.beginPath(); ctx.arc(-35, -6, 6, m.phase * 2, m.phase * 2 + 2.4); ctx.stroke();
-  ctx.beginPath(); ctx.arc(-35, -6, 3, -m.phase * 3, -m.phase * 3 + 2); ctx.stroke();
+  ctx.save(); ctx.translate(m.x, m.y + 4); ctx.scale(def.size * 0.72, def.size * 0.72);
+  // smog pooling where feet would be
+  for (let k = 0; k < 7; k++) {
+    const ph = (t * 0.4 + k / 7) % 1;
+    ctx.fillStyle = `rgba(150,145,160,${0.35 * (1 - ph)})`;
+    ctx.beginPath(); ctx.ellipse(-26 + k * 9 + Math.sin(t + k) * 4, 30 - ph * 14, 12 + ph * 10, 6 + ph * 4, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.translate(0, hover);
+  // the halo: a big gold ring with little orbiting stars, turning slowly
+  ctx.save(); ctx.translate(6, -74);
+  ctx.strokeStyle = gold; ctx.lineWidth = 4; ctx.shadowColor = "#ffe9a0"; ctx.shadowBlur = 8 * pulse;
+  ctx.beginPath(); ctx.arc(0, 0, 30, 0, Math.PI * 2); ctx.stroke();
+  ctx.lineWidth = 1.5; ctx.strokeStyle = "rgba(217,178,76,.6)"; ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.stroke();
+  ctx.shadowBlur = 0;
+  for (let i = 0; i < 4; i++) {
+    const ang = t * 0.5 + (i * Math.PI) / 2;
+    ctx.fillStyle = i % 2 ? def.neon : "#9ff0ff";
+    ctx.beginPath(); ctx.arc(Math.cos(ang) * 30, Math.sin(ang) * 30, 3, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+  // the robe: long, flaring out at the hem, frayed into smoke
+  const g = ctx.createLinearGradient(0, -60, 0, 30);
+  g.addColorStop(0, robe); g.addColorStop(1, m.flash > 0 ? "#ffffff" : "#16244a");
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(-6, -58); ctx.quadraticCurveTo(-20, -20, -34, 26);
+  for (let i = 0; i <= 6; i++) ctx.lineTo(-34 + i * 12, 26 + (i % 2 ? 6 : 0) + Math.sin(t * 3 + i) * 2);
+  ctx.lineTo(38, 26); ctx.quadraticCurveTo(28, -20, 18, -58); ctx.closePath(); ctx.fill();
+  // gold trim: a centre panel down the robe and a hem band
+  ctx.strokeStyle = gold; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(0, -40); ctx.lineTo(-4, 24); ctx.moveTo(12, -40); ctx.lineTo(16, 24); ctx.stroke();
+  ctx.fillStyle = "rgba(60,120,140,.55)"; ctx.beginPath(); ctx.moveTo(0, -40); ctx.lineTo(12, -40); ctx.lineTo(16, 24); ctx.lineTo(-4, 24); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = goldDark; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-32, 18); ctx.lineTo(36, 18); ctx.stroke();
+  // shoulders: gold-edged mantle with teal panels
+  ctx.fillStyle = "#2f7f86"; ctx.strokeStyle = gold; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(-20, -40); ctx.quadraticCurveTo(-26, -56, -8, -58); ctx.lineTo(20, -58); ctx.quadraticCurveTo(34, -54, 30, -38); ctx.quadraticCurveTo(6, -30, -20, -40); ctx.closePath(); ctx.fill(); ctx.stroke();
+  // hood with a masked face and one great eye
+  ctx.fillStyle = "#1c2a55"; ctx.strokeStyle = gold; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(-10, -56); ctx.quadraticCurveTo(-14, -90, 6, -94); ctx.quadraticCurveTo(24, -90, 22, -56); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = m.flash > 0 ? "#fff" : "#5f7fc4"; ctx.beginPath(); ctx.ellipse(3, -72, 9, 12, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = gold; ctx.beginPath(); ctx.moveTo(-6, -84); ctx.lineTo(12, -84); ctx.lineTo(3, -78); ctx.closePath(); ctx.fill(); // a gold brow piece
+  ctx.fillStyle = "#c2185b"; ctx.beginPath(); ctx.arc(3, -86, 2.6, 0, Math.PI * 2); ctx.fill(); // its jewel
+  ctx.fillStyle = "#0e1430"; ctx.beginPath(); ctx.ellipse(1, -72, 5.5, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = def.neon; ctx.shadowColor = def.neon; ctx.shadowBlur = 10 * pulse;
+  ctx.beginPath(); ctx.arc(-1 + Math.sin(t * 0.7) * 1.5, -72, 2.6, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+  // long sleeves reaching forward, hands round the orb
+  ctx.fillStyle = robe;
+  ctx.beginPath(); ctx.moveTo(-14, -44); ctx.quadraticCurveTo(-36, -40, -42, -24); ctx.lineTo(-32, -18); ctx.quadraticCurveTo(-24, -32, -8, -30); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = gold; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.strokeStyle = "#7f9ad8"; ctx.lineWidth = 2.5; ctx.lineCap = "round";
+  for (const [fx, fy, ex, ey] of [[-40, -28, -48, -34], [-36, -20, -50, -10], [-34, -22, -46, -2]]) { ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(ex, ey); ctx.stroke(); }
+  ctx.lineCap = "butt";
+  // the orb: glowing core inside a gold filigree cage, swirling; it flares when she attacks or casts
+  ctx.save(); ctx.translate(-52, -20);
+  const og = ctx.createRadialGradient(-2, -3, 2, 0, 0, 14);
+  og.addColorStop(0, "#f6ecff"); og.addColorStop(0.5, `rgba(190,140,255,${0.7 + 0.3 * pulse})`); og.addColorStop(1, "rgba(70,40,140,.9)");
+  ctx.fillStyle = og; ctx.shadowColor = def.neon; ctx.shadowBlur = 10 + 10 * pulse + 16 * flare;
+  ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+  ctx.strokeStyle = gold; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2); ctx.stroke();
+  ctx.lineWidth = 1.4;
+  for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.ellipse(0, 0, 13, 4 + i * 3, t * 0.8 + i, 0, Math.PI * 2); ctx.stroke(); }
+  ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.arc(0, 0, 6, t * 2, t * 2 + 2.4); ctx.stroke();
+  ctx.restore();
   ctx.restore();
   if (!m.noBar) {
-    const w = 110, y = m.y - 74 * def.size * 0.8 - 12;
+    const w = 110, y = m.y + hover - 112 * def.size * 0.72;
     ctx.fillStyle = "rgba(0,0,0,.6)"; ctx.fillRect(m.x - w / 2, y, w, 8);
     ctx.fillStyle = def.neon; ctx.fillRect(m.x - w / 2, y, w * Math.max(0, m.hp / m.maxHp), 8);
     ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1; ctx.strokeRect(m.x - w / 2, y, w, 8);

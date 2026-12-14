@@ -2,6 +2,11 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.27.0
+- Level 10's final fight gets a scripted event at a new gold ★ flag, three quarters of the way through: a massive herd of Tuskers stampedes onto the board, the Architect steps out of the Grove, powers back up into his golden Muse Overseer form and wipes out every enemy but the Oracle (who takes a big hit). He then stays on the board and fights the Oracle head-on, with his own portrait lines on the left.
+- The Oracle is redrawn as a robed seer: cobalt robe with gold trim floating on smog, a turning gold halo, a hooded mask with one violet eye, and a gold-caged orb (an original design, inspired by the owner's reference). Her HP goes up to 6200 since the Architect now helps.
+- Level 10 cutscenes reworked around unlikely allies: the Oracle needles the Architect about the time he sold out the Grove, Mongo stands by him, and the ending ties it off.
+
 ## 1.26.0
 - Developer mode: a toggle under the title screen's mode buttons opens every campaign level (Act II included) for testing. Your real saved progress and stars are left alone while it is on, and come back as they were when you turn it off.
 

@@ -58,6 +58,7 @@ export default function Hud({ snap, selected, onPick, highlight, onRootAccess, m
           <div className="fill" style={{ width: `${Math.max(3, snap.progress * 100)}%` }} />
           {snap.checkpointAt !== null && <>
             <span className={`flag${snap.progress >= snap.checkpointAt ? " passed" : ""}`} style={{ left: `${snap.checkpointAt * 100}%` }} title="Checkpoint surge">⚑</span>
+            {snap.eventAt !== null && snap.eventAt !== undefined && <span className={`flag event${snap.progress >= snap.eventAt ? " passed" : ""}`} style={{ left: `${snap.eventAt * 100}%` }} title="Something big happens here">★</span>}
             <span className={`flag final${snap.finalAt !== null && snap.progress >= snap.finalAt ? " passed" : ""}`} style={{ left: `${(snap.finalAt ?? 1) * 100}%` }} title={snap.finalAt !== null ? "Final wave" : "Final push"}>⚑</span>
           </>}
         </div>

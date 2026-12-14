@@ -4,7 +4,7 @@ import {
 } from "./config.js";
 import { cellAt, cellCenter, canPlant } from "./engine.js";
 import {
-  roundRect, drawLeafPlant, drawBraceSprout, drawTwinBrace, drawReplicaRoot, drawIndexIvy, drawShardShrub, drawMuse, drawDrop, drawDoc, drawRollback,
+  roundRect, drawLeafPlant, drawBraceSprout, drawTwinBrace, drawReplicaRoot, drawIndexIvy, drawShardShrub, drawDropBloom, drawTTLThistle, drawMuse, drawDrop, drawDoc, drawRollback,
 } from "./sprites.js";
 import { SHOT_COLORS } from "./engine.js";
 
@@ -15,7 +15,7 @@ const stars = Array.from({ length: 60 }, () => ({
 export function drawPlant(ctx, type, x, y, s, t, opts = {}) {
   const draw = {
     leaf: drawLeafPlant, brace: drawBraceSprout, twin: drawTwinBrace, root: drawReplicaRoot,
-    ivy: drawIndexIvy, shard: drawShardShrub,
+    ivy: drawIndexIvy, shard: drawShardShrub, drop: drawDropBloom, ttl: drawTTLThistle,
   }[type];
   draw(ctx, x, y, s, t, !!opts.hit, !!opts.firing, opts.plant);
 }
@@ -140,8 +140,23 @@ export function render(ctx, st, ui) {
       ctx.strokeStyle = `rgba(199,125,255,${1 - k})`; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(p.x, p.y, 10 + k * 40, 0, Math.PI * 2); ctx.stroke();
       ctx.lineWidth = 1;
+    } else if (p.kind === "blast") {
+      const k = 1 - p.life / 0.7;
+      if (p.bomb === "row") {
+        const h = CELL_H * (1 - k * 0.6);
+        ctx.fillStyle = `rgba(199,125,255,${0.7 * (1 - k)})`;
+        ctx.fillRect(BOARD_X, p.y - h / 2, BOARD_W, h);
+        ctx.fillStyle = `rgba(255,255,255,${0.8 * (1 - k)})`;
+        ctx.fillRect(BOARD_X + k * BOARD_W, p.y - 4, 40, 8);
+      } else {
+        ctx.fillStyle = `rgba(255,80,80,${0.55 * (1 - k)})`;
+        roundRect(ctx, p.x - CELL_W * 1.5, p.y - CELL_H * 1.5, CELL_W * 3, CELL_H * 3, 16); ctx.fill();
+        ctx.strokeStyle = `rgba(255,220,120,${1 - k})`; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.arc(p.x, p.y, 20 + k * 120, 0, Math.PI * 2); ctx.stroke();
+        ctx.lineWidth = 1;
+      }
     } else if (p.kind === "text") {
-      ctx.fillStyle = `rgba(143,255,230,${p.life})`; ctx.font = "bold 16px Trebuchet MS"; ctx.textAlign = "center";
+      ctx.fillStyle = `rgba(${p.color || "143,255,230"},${Math.min(1, p.life)})`; ctx.font = `bold ${p.big ? 24 : 16}px Trebuchet MS`; ctx.textAlign = "center";
       ctx.fillText(p.text, p.x, p.y);
     }
   }

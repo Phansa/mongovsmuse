@@ -1,7 +1,7 @@
 // Pure game simulation: no React, no canvas. update() mutates the state object.
 import {
   ROWS, COLS, BOARD_X, BOARD_Y, CELL_W, CELL_H, BOARD_W, BOARD_H, CANVAS_W,
-  START_DEW, PLANTS, MUSES, DEW, SHOT_SPEED, SLOW_FACTOR, ROLLBACK_SPEED,
+  START_DEW, PLANTS, MUSES, BOMB_BOSS_DAMAGE, DEW, SHOT_SPEED, SLOW_FACTOR, ROLLBACK_SPEED,
 } from "./config.js";
 import { level1 } from "./level1.js";
 
@@ -59,7 +59,7 @@ export function plant(st, type, r, c) {
   st.events.push("plant");
   st.grid[r][c] = {
     type, r, c, x, y, hp: def.hp, maxHp: def.hp,
-    timer: type === "leaf" ? def.firstDrop : 0.6,
+    timer: type === "leaf" ? def.firstDrop : def.fuse || 0.6,
     period: type === "leaf" ? def.firstDrop : 0, // full charge time, for the glow-up
     flash: 0, bob: Math.random() * 6,
   };
@@ -109,6 +109,25 @@ function spawnMuse(st, type, at = {}) {
   });
 }
 
+// One-shot plants: Drop Bloom wipes a 3x3 area, TTL Thistle expires its whole row.
+function detonate(st, p) {
+  const def = PLANTS[p.type];
+  st.grid[p.r][p.c] = null;
+  for (const m of st.muses) {
+    const inArea = def.bomb === "row"
+      ? m.lane === p.r && m.x > BOARD_X - 40
+      : Math.abs(m.lane - p.r) <= 1 && Math.abs(m.x - p.x) < CELL_W * 1.5;
+    if (!inArea) continue;
+    if (MUSES[m.type].boss) { m.hp -= BOMB_BOSS_DAMAGE; m.flash = 0.3; }
+    else m.hp = 0;
+  }
+  st.events.push("boom");
+  st.pops.push({ kind: "blast", bomb: def.bomb, x: p.x, y: p.y, life: 0.7 });
+  st.pops.push({ kind: "text", x: def.bomb === "row" ? CANVAS_W / 2 : p.x, y: def.bomb === "row" ? p.y + 6 : p.y - 40, life: 1.4,
+    big: true, color: def.bomb === "row" ? "230,200,255" : "255,220,120",
+    text: def.bomb === "row" ? "TTL expired!" : "db.dropDatabase()" });
+}
+
 function spawnDrop(st, x, y, restY) {
   st.drops.push({ x, y, restY, life: DEW.life, collecting: false, phase: Math.random() * 6 });
 }
@@ -146,6 +165,8 @@ export function update(st, dt) {
       p.timer = PLANTS.leaf.dropEvery;
       p.period = PLANTS.leaf.dropEvery;
       spawnDrop(st, p.x + 10, p.y - 20, p.y + 10);
+    } else if (PLANTS[p.type].bomb) {
+      if (p.timer <= 0) detonate(st, p);
     } else if (plantDef(p).lanes) {
       const d = plantDef(p);
       const lanes = d.lanes.map((o) => r + o).filter((l) => l >= 0 && l < ROWS);

@@ -43,20 +43,20 @@ export const CUTSCENES = {
     { who: "overseer", text: "I've prepared an offer you can't refuse. Also, a very large wave.",
       set: { mongo: { x: 250, show: true }, architect: { x: 740, show: true, form: "overseer" }, scout1: { x: 620, show: true }, scout2: { x: 860, show: true } } },
     { who: "mongo", text: "Replica Set Root, you're with me. If one of us falls, another takes over." },
-    { who: "narrator", text: "New plant! Replica Set Root is a wall that fails over to a fresh copy once." },
+    { who: "narrator", text: "New plants! Replica Set Root is a wall that fails over to a fresh copy once. Drop Bloom charges for a second, then wipes every Muse in a 3×3 area." },
   ],
   merger: [
     { who: "overseer", text: "Synergy! Our Muses now merge... and when you hit them, they split across lanes.",
       set: { mongo: { x: 250, show: true }, architect: { x: 740, show: true, form: "overseer" }, scout1: { x: 620, show: true }, scout2: { x: 860, show: true } } },
     { who: "mongo", text: "Then we shard too. Shard Shrub, cover three lanes!" },
-    { who: "narrator", text: "New plant! Shard Shrub fires into its own lane and both lanes next to it." },
+    { who: "narrator", text: "New plants! Shard Shrub fires into its own lane and both lanes next to it. TTL Thistle counts down, then expires every Muse in its row." },
   ],
   boss: [
     { who: "overseer", text: "I built this Grove. Now it scales with ME.",
       set: { mongo: { x: 250, show: true }, architect: { x: 700, show: true, form: "overseer" } } },
     { who: "mongo", text: "We're web scale. We were always web scale." },
     { who: "overseer", text: "Then let's see you handle Enterprise Scale. I'll be onboarding recruits the whole time." },
-    { who: "narrator", text: "Boss fight! The Overseer is huge and tough. A Rollback only knocks a chunk off and shoves him back." },
+    { who: "narrator", text: "Boss fight! The Overseer is huge and tough. A Rollback, Drop Bloom or TTL Thistle only knocks a chunk off him." },
   ],
   ending: [
     { who: "overseer", text: "Impossible... the Grove... out-scaled me?",

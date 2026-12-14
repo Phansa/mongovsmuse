@@ -37,6 +37,15 @@ export const PLANTS = {
     name: "Shard Shrub", cost: 200, hp: 300, blurb: "Hits 3 lanes",
     fireEvery: 1.6, damage: 20, lanes: [-1, 0, 1], cooldown: 15,
   },
+  // one-shot plants: charge for `fuse` seconds, then go off and are used up
+  drop: {
+    name: "Drop Bloom", cost: 150, hp: 300, blurb: "Wipes a 3×3 area",
+    fuse: 1, bomb: "area", cooldown: 35,
+  },
+  ttl: {
+    name: "TTL Thistle", cost: 125, hp: 300, blurb: "Expires its whole row",
+    fuse: 1.5, bomb: "row", cooldown: 35,
+  },
 };
 
 export const MUSES = {
@@ -45,8 +54,11 @@ export const MUSES = {
   // campaign Muses
   scout: { hp: 150, speed: 28, dps: 40, color: "#cfd8ef", dark: "#8f9ec0", neon: "#7dff9a", size: 0.9 },
   merger: { hp: 330, speed: 14, dps: 55, color: "#e8c9a6", dark: "#b08f6a", neon: "#ffd35e", size: 1.12, splitsInto: "scout" },
-  overseer: { hp: 4200, speed: 4.5, dps: 150, color: "#9b86c9", dark: "#5e4a8a", neon: "#ffe75e", size: 1.75, boss: true, summonEvery: 9 },
+  overseer: { hp: 2800, speed: 4.5, dps: 120, color: "#9b86c9", dark: "#5e4a8a", neon: "#ffe75e", size: 1.75, boss: true, summonEvery: 14 },
 };
+
+// A one-shot blast that hits a boss takes this much off instead of wiping it.
+export const BOMB_BOSS_DAMAGE = 900;
 
 export const SHOT_SPEED = 330;
 export const SLOW_FACTOR = 0.5;

@@ -510,6 +510,10 @@ const SFX = {
   },
   shoot(t) { tone(sfxBus, 520, t, 0.07, { type: "square", vol: 0.08, slideTo: 260 }); },
   hit(t) { noise(sfxBus, t, 0.07, { vol: 0.3, freq: 900, q: 1 }); },
+  boom(t) {
+    tone(sfxBus, 120, t, 0.7, { type: "sawtooth", vol: 0.4, slideTo: 30, cutoff: 800 });
+    noise(sfxBus, t, 0.8, { vol: 0.6, freq: 400, q: 0.4 });
+  },
   poof(t) {
     tone(sfxBus, 900, t, 0.35, { type: "sawtooth", vol: 0.1, slideTo: 120 });
     noise(sfxBus, t, 0.25, { vol: 0.2, freq: 3000, q: 0.5 });

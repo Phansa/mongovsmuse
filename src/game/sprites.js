@@ -1,5 +1,5 @@
 // Original character drawings, made of canvas shapes.
-import { MUSES } from "./config.js";
+import { MUSES, PLANTS } from "./config.js";
 
 export function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
@@ -493,5 +493,66 @@ export function drawArchitect(ctx, x, y, s, t, talking = false) {
   if (talking && Math.sin(t * 14) > 0) { ctx.fillStyle = "#7a2f2f"; ctx.beginPath(); ctx.ellipse(0, -20, 3, 2, 0, 0, Math.PI * 2); ctx.fill(); }
   // hat
   ctx.save(); ctx.translate(0, -43); drawStrawHat(ctx); ctx.restore();
+  ctx.restore();
+}
+
+// Drop Bloom: a red bulb that swells and glows as its fuse burns, then pops.
+export function drawDropBloom(ctx, x, y, s, t, hit, firing, plant) {
+  const fuse = PLANTS.drop.fuse;
+  const k = plant ? Math.max(0, Math.min(1, 1 - plant.timer / fuse)) : 0;
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  stemAndPot(ctx, t);
+  ctx.translate(0, -8 + Math.sin(t * 2) * 1.5);
+  const shake = k > 0.5 ? (Math.random() - 0.5) * 4 * k : 0;
+  ctx.translate(shake, 0);
+  const swell = 1 + k * 0.25 + Math.sin(t * (4 + k * 20)) * 0.03;
+  ctx.scale(swell, swell);
+  // petals around the bulb
+  for (let i = 0; i < 5; i++) leaf(ctx, 0, 4, 22, 8, Math.PI * 0.6 + i * 0.45 + Math.PI * 0.05, "#c2334a", "#7a1426");
+  // bulb
+  ctx.shadowColor = "#ff4d6d"; ctx.shadowBlur = 8 + 20 * k;
+  const g = ctx.createRadialGradient(-6, -10, 3, 0, -2, 24);
+  g.addColorStop(0, hit ? "#ffffff" : "#ff8a9a"); g.addColorStop(1, hit ? "#ffffff" : k > 0.5 && Math.sin(t * 30) > 0 ? "#ffef7a" : "#d11f3f");
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.ellipse(0, -2, 22, 24, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.shadowBlur = 0;
+  // tiny "db" mark
+  ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.font = "bold 9px monospace"; ctx.textAlign = "center";
+  ctx.fillText("db", 0, -15);
+  ctx.translate(0, 4);
+  drawMongoFace(ctx, 0.6, 0, k > 0 ? false : Math.sin(t * 1.1) > 0.97, hit);
+  ctx.restore();
+}
+
+// TTL Thistle: a spiky purple thistle with a countdown ring; expires its row.
+export function drawTTLThistle(ctx, x, y, s, t, hit, firing, plant) {
+  const fuse = PLANTS.ttl.fuse;
+  const k = plant ? Math.max(0, Math.min(1, 1 - plant.timer / fuse)) : 0;
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  stemAndPot(ctx, t);
+  ctx.translate(0, -10);
+  ctx.rotate(Math.sin(t * 1.4) * 0.05);
+  // spiky crown
+  const n = 14;
+  ctx.fillStyle = hit ? "#ffffff" : "#9b5de5";
+  ctx.beginPath();
+  for (let i = 0; i <= n * 2; i++) {
+    const a = (i / (n * 2)) * Math.PI * 2 + t * 0.4;
+    const r = i % 2 ? 22 : 30 + Math.sin(t * 3 + i) * 1.5 + k * 6;
+    ctx.lineTo(Math.cos(a) * r, -4 + Math.sin(a) * r);
+  }
+  ctx.closePath(); ctx.fill();
+  // green cup under the head
+  ctx.fillStyle = "#3f9b4b";
+  ctx.beginPath(); ctx.ellipse(0, 18, 14, 7, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = hit ? "#ffffff" : "#c79bff";
+  ctx.beginPath(); ctx.arc(0, -4, 21, 0, Math.PI * 2); ctx.fill();
+  // countdown ring (idle: a slow ticking hand)
+  ctx.strokeStyle = "#ffe75e"; ctx.lineWidth = 3; ctx.shadowColor = "#ffe75e"; ctx.shadowBlur = 6 + 10 * k;
+  ctx.beginPath();
+  if (plant) ctx.arc(0, -4, 25, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - k));
+  else { const a = Math.floor(t * 2) * (Math.PI / 6); ctx.moveTo(0, -4); ctx.lineTo(Math.sin(a) * 25, -4 - Math.cos(a) * 25); }
+  ctx.stroke(); ctx.shadowBlur = 0;
+  drawMongoFace(ctx, 0.7, 0, Math.sin(t * 0.9 + 2) > 0.97, hit);
   ctx.restore();
 }

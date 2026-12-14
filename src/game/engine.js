@@ -64,6 +64,7 @@ export const targetable = (m) => !m.ghost && !MUSES[m.type].untargetable && !(m.
 export const isVent = (st, r, c) => st.vents.some((v) => v.r === r && v.c === c);
 export const blockedAt = (st, r, c) => (st.blocked || []).find((b) => b.r === r && b.c === c);
 // How thick the smog is right now: the level's base plus whatever the Smog Belchers pump out.
+export const CLEARING_TIME = 3; // seconds a Fan Palm gust keeps its row in colour
 export function smogLevel(st) {
   return Math.min(1, st.smog + (st.smogAdd || 0));
 }
@@ -821,6 +822,9 @@ export function update(st, dt) {
           if (m.locking) { m.locking.lockedBy = null; m.locking = null; }
         }
         st.pops.push({ kind: "gust", x: p.x + 20, y: p.y, len: CELL_W * d.range, life: 0.6 });
+        // the gust blows the smog off its row for a moment: the colour comes back there (render.js)
+        st.clearings = (st.clearings || []).filter((k) => k.until > st.time);
+        st.clearings.push({ x: p.x - CELL_W / 2, y: p.y, len: CELL_W * (d.range + 1), at: st.time, until: st.time + CLEARING_TIME });
         st.events.push("gust");
       }
       p.firing = Math.max(0, (p.firing || 0) - dt);

@@ -2,7 +2,7 @@
 import {
   ROWS, COLS, BOARD_X, BOARD_Y, CELL_W, CELL_H, BOARD_W, BOARD_H, CANVAS_W, CANVAS_H, PLANTS,
 } from "./config.js";
-import { cellAt, cellCenter, canPlant, smogLevel } from "./engine.js";
+import { cellAt, cellCenter, canPlant, smogLevel, CLEARING_TIME } from "./engine.js";
 import {
   roundRect, drawLeafPlant, drawBraceSprout, drawTwinBrace, drawReplicaRoot, drawIndexIvy, drawShardShrub, drawDropBloom, drawTTLThistle, drawThermalMoss, drawArcOrchid, drawScrubberFern, drawStormOrchid, drawCoolantLily, drawMigrationVine, drawFirewallGourd, drawFanPalm, drawKanopyLeaf, drawGroveNode, drawAllyMuse, drawMuse, drawDrop, drawDoc, drawRollback,
 } from "./sprites.js";
@@ -182,6 +182,15 @@ function drawSmogGray(ctx, st) {
     m.globalCompositeOperation = "destination-out"; m.fillStyle = "#000"; m.shadowColor = "#000"; m.shadowBlur = 18;
     for (const p of clean) { roundRect(m, p.x - CELL_W * 1.5 + 10, p.y - CELL_H * 1.5 + 10, CELL_W * 3 - 20, CELL_H * 3 - 20, 22); m.fill(); }
     m.shadowBlur = 0;
+  }
+  // a Fan Palm gust sweeps colour down its row, which then fades back to gray
+  for (const k of st.clearings || []) {
+    const age = st.time - k.at;
+    if (age < 0 || age > CLEARING_TIME) continue;
+    const reach = Math.min(1, age / 0.5), fade = Math.min(1, (CLEARING_TIME - age) / 1.2);
+    m.globalCompositeOperation = "destination-out"; m.globalAlpha = fade; m.fillStyle = "#000"; m.shadowColor = "#000"; m.shadowBlur = 16;
+    roundRect(m, k.x + 8, k.y - CELL_H / 2 + 8, Math.max(24, k.len * reach - 16), CELL_H - 16, 18); m.fill();
+    m.shadowBlur = 0; m.globalAlpha = 1;
   }
   ctx.save(); ctx.globalCompositeOperation = "saturation"; ctx.globalAlpha = g;
   ctx.drawImage(grayMask, 0, 0);

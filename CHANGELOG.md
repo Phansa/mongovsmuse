@@ -2,6 +2,9 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.34.1
+- A Fan Palm gust blows the smog off its row for a moment: colour sweeps down the row with the wind, then fades back to gray over about 3 seconds.
+
 ## 1.35.0
 - New Act II final boss song "Last Prophecy (Oracle Battle)" (96 bpm, C minor, about 2 minutes). It plays while the Oracle is on the board in level 10. The Oracle's cathedral (choir, organ pad, timpani) plays the Foundry theme on a tuned steam whistle, then her sung prophecy, then gritty foundry breakcore with distorted power chords, a fuzz lead, sheet metal and chains. The smog chokes it down to a heartbeat, and the new Muse theme breaks through on a music box, then on brass and voice as the Muses join. The two themes trade to the finale. Steam whistles, pistons, ratchets, hammers and steam vents are scattered all through it. Open it at ?editor/lastprophecyoraclebattle.
 - Boss fights can have their own song (`boss` on a track): it takes over while that boss is on the board.

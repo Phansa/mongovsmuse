@@ -1217,7 +1217,8 @@ export function drawOracle(ctx, m) {
   const gold = hit ? "#ffffff" : "#e0b84e", goldDark = "#8c6a1e", teal = hit ? "#fff" : "#2f8f96";
   const neon = def.neon;
   const pulse = 0.6 + 0.4 * Math.sin(t * 3);
-  const flare = m.attacking ? 1 : 0;
+  // flare: 0-1. In battle it is on while she attacks; cutscenes pass glow to light the orb on chosen lines
+  const flare = typeof m.glow === "number" ? m.glow : m.attacking ? 1 : 0;
   ctx.save(); ctx.translate(m.x, m.y + 4); ctx.scale(def.size * 0.62, def.size * 0.62);
   // smog boiling up where her feet should be
   for (let k = 0; k < 9; k++) {
@@ -1366,6 +1367,14 @@ export function drawOracle(ctx, m) {
     ctx.save(); ctx.translate(0, oy); ctx.rotate(t * 0.6);
     ctx.fillStyle = `rgba(210,180,255,${0.18 + 0.2 * flare})`;
     for (let i = 0; i < 8; i++) { ctx.rotate(Math.PI / 4); ctx.beginPath(); ctx.moveTo(-2, 0); ctx.lineTo(0, -42 - flare * 10); ctx.lineTo(2, 0); ctx.fill(); }
+    ctx.restore();
+  }
+  // when the orb blazes, a wide bloom of light washes over her robe
+  if (flare > 0.02) {
+    ctx.save(); ctx.globalCompositeOperation = "lighter";
+    const bl = ctx.createRadialGradient(0, oy, 4, 0, oy, 70);
+    bl.addColorStop(0, `rgba(235,215,255,${0.75 * flare})`); bl.addColorStop(0.35, `rgba(170,120,255,${0.35 * flare})`); bl.addColorStop(1, "rgba(120,80,255,0)");
+    ctx.fillStyle = bl; ctx.beginPath(); ctx.arc(0, oy, 70, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
   ctx.fillStyle = og; ctx.shadowColor = neon; ctx.shadowBlur = 14 + 10 * pulse + 18 * flare;

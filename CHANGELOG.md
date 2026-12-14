@@ -2,6 +2,9 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.33.0
+- The Oracle's orb blazes on her prophecies in the level 10 cutscene: lines marked orb: true light it up with a wide bloom that eases in and out. Her other lines leave it quiet. In battle the orb blooms the same way when she attacks.
+
 ## 1.32.1
 - Root Note Showdown's second part changes groove every 4 bars, each opened by a record scratch: a music box starts the rematch, then the breakcore rush, a trap-style bounce (triplet hats, sliding 808, kalimba), a four-on-the-floor stomp (organ stabs, music box) and a full-speed anthem for the duet (supersaws, choir, bells). The Muse and Mongo sing with new instruments in part two (flute, organ, bell, brass).
 

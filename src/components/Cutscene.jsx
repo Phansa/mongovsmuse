@@ -197,7 +197,9 @@ export default function Cutscene({ id, onDone }) {
             drawMuse(ctx, { type: "auditor", x: 0, y: 0, hp: 1, maxHp: 1, flash: 0, phase: t, attacking: typing, slowed: 0, noBar: true });
           } else if (name === "oracle") {
             ctx.translate(a.x, GROUND - 40 - hop); ctx.scale(1.25, 1.25);
-            drawMuse(ctx, { type: "oracle", x: 0, y: 0, hp: 1, maxHp: 1, flash: 0, phase: t, attacking: typing, slowed: 0, noBar: true });
+            // the orb blazes only on lines marked orb: true (her prophecies), easing in and out
+            a.glow = (a.glow || 0) + ((b?.orb && b.who === "oracle" ? 1 : 0) - (a.glow || 0)) * 0.08;
+            drawMuse(ctx, { type: "oracle", x: 0, y: 0, hp: 1, maxHp: 1, flash: 0, phase: t, glow: a.glow, slowed: 0, noBar: true });
           } else if (name === "mega1") {
             ctx.translate(a.x, GROUND - 56 - hop); ctx.scale(a.flip ? -1.3 : 1.3, 1.3);
             drawMuse(ctx, { type: "mega", x: 0, y: 0, hp: 1, maxHp: 1, flash: 0, phase: t + 2, attacking: false, slowed: 0, noBar: true, talk });

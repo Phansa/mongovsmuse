@@ -3,6 +3,7 @@
 // A beat may also set smog (the haze over the stage), sky (Act II sky murk, 0-1) and gray
 // (how drained of colour the scene is, 0-1); later beats keep the last value set.
 // sting: an emotion from stings.js that plays a short sound when the line appears (most lines have none).
+// orb: true (Oracle lines only) makes her orb blaze while the line is on screen, for her prophecies.
 // Actors: mongo, architect (form "gardener" | "overseer"), scout1, scout2, mega1, tusker1, tusker2,
 // auditor, oracle. flip: true turns a Muse to face right (when it's on the Grove's side).
 // x is in stage pixels (stage is 960 wide); "who" names the speaker.
@@ -165,25 +166,25 @@ export const CUTSCENES = {
   oracle: [
     { who: "narrator", sting: "ominous", text: "At the very heart of the server farm, a robed figure floats above the smog, a gold halo turning slowly behind its head. The smog is so thick here that the sun is gone.",
       smog: 1, set: { mongo: { x: 250, show: true }, architect: { x: 430, show: true, form: "gardener" } } },
-    { who: "oracle", sting: "shock", text: "Welcome, Grove. I am the Oracle. I have predicted every query you will ever make.",
+    { who: "oracle", sting: "shock", orb: true, text: "Welcome, Grove. I am the Oracle. I have predicted every query you will ever make.",
       set: { oracle: { x: 770, show: true } } },
     { who: "mongo", text: "You're... a fortune-teller?" },
     { who: "oracle", sting: "comic", text: "I am a highly advanced predictive engine. But yes. Cross my orb with Watts." },
-    { who: "oracle", sting: "ominous", text: "Smog is at 100%. Your Leafs cannot breathe, no dew falls from this sky, and I foresee your defeat." },
+    { who: "oracle", sting: "ominous", orb: true, text: "Smog is at 100%. Your Leafs cannot breathe, no dew falls from this sky, and I foresee your defeat." },
     { who: "architect", sting: "hopeful", text: "Then it's time. Mongo Labs has been saving this one for exactly this moment." },
     { who: "narrator", sting: "hopeful", text: "New plant! Kanopy Leaf grows dew and keeps the air clean in the 3×3 around it, for good. Anything planted under it works at full power." },
-    { who: "oracle", sting: "tense", text: "Cute. I foresaw that too. The herd will trample your little canopy." },
+    { who: "oracle", sting: "tense", orb: true, text: "Cute. I foresaw that too. The herd will trample your little canopy." },
     { who: "narrator", sting: "shock", text: "Then, from behind the Grove, a familiar neon glow.",
       set: { mongo: { x: 320 }, architect: { x: 490 }, scout1: { x: 95, show: true, flip: true }, mega1: { x: 185, show: true, flip: true } } },
     { who: "scout", text: "Hey, Grove! Room for a few more on the team?" },
     { who: "mongo", sting: "shock", text: "MUSES?!" },
     { who: "scout", text: "Monolith's smog is clogging the fans in our Tower too. Enterprise scale can't scale if it can't breathe." },
     { who: "architect", sting: "comic", text: "Old colleagues! I still have the hoodie." },
-    { who: "oracle", sting: "betrayal", text: "Ah, the Architect. The gardener who sold out his Grove for a corner office. I foresee you will run again." },
+    { who: "oracle", sting: "betrayal", orb: true, text: "Ah, the Architect. The gardener who sold out his Grove for a corner office. I foresee you will run again." },
     { who: "architect", sting: "sad", text: "...Maybe I used to be that guy." },
     { who: "mongo", sting: "hopeful", text: "Not anymore, boss. Grove, Muses, Architect: the unlikeliest team in the whole data center." },
     { who: "scout", sting: "triumphant", text: "When the Oracle shows up, we'll charge in from the left of the lanes and take on the Tuskers. You hold the line!" },
-    { who: "oracle", sting: "ominous", text: "Recruit whoever you like. When my great herd arrives, all of you will be trampled together." },
+    { who: "oracle", sting: "ominous", orb: true, text: "Recruit whoever you like. When my great herd arrives, all of you will be trampled together." },
     { who: "mongo", sting: "triumphant", text: "Web scale and enterprise scale, together. Let's clear the sky!" },
   ],
   oracleEnd: [

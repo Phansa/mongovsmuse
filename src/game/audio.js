@@ -484,6 +484,18 @@ function gearBellStep(T, i, t, STEP) {
   if (s % 4 === 3) noise(P.fx, t, 0.04, { vol: 0.05, freq: 3800, q: 6 }); // ratchet click
 }
 
+// Rising chord-tone arpeggios (always in key): track.arps = [{ from, to, inst, oct }], bars 0-15.
+function arpStep(T, i, t, STEP) {
+  const bar = Math.floor(i / BAR) % 16, s = i % BAR;
+  if (s % 2) return;
+  const root = T.roots[bar % 4], shape = T.shapes[bar % 4], k = s / 2;
+  for (const a of T.arps) {
+    if (bar < a.from || bar > a.to) continue;
+    const n = shape[k % shape.length] + 12 * Math.floor(k / shape.length);
+    motifNote(a.inst || "harp", midi(root + 12 * (a.oct ?? 1) + n), t, STEP * 2);
+  }
+}
+
 // The leitmotif (or any motif from motifs.js) stamped into a track:
 // track.motif = [{ id, bar: 0-15 (start bar, it lasts 2 bars), inst, minor, key?, oct? }]
 export function motifNote(inst, freq, t, dur, bus) {
@@ -497,6 +509,11 @@ export function motifNote(inst, freq, t, dur, bus) {
   } else if (inst === "organ") {
     tone(b, freq, t, dur, { type: "sawtooth", vol: 0.045, attack: 0.05, cutoff: 1100, detune: 12 });
     tone(b, freq / 2, t, dur, { type: "square", vol: 0.02, attack: 0.05, cutoff: 700 });
+  } else if (inst === "harp") {
+    // plucked harp: a bright attack that rings out, with a soft upper partial
+    tone(b, freq * 2, t, Math.max(dur, 0.5), { type: "triangle", vol: 0.09 });
+    tone(b, freq * 4, t, 0.18, { type: "sine", vol: 0.025 });
+    noise(b, t, 0.015, { vol: 0.03, freq: Math.min(9000, freq * 8), q: 2 });
   } else if (inst === "bell") {
     // a bright, in-tune FM bell (harmonic modulator) with a soft octave shimmer
     gearBell(freq * 2, t, Math.max(dur, 0.6), 0.07, { ratio: 2, depth: 1.6, bus: b });
@@ -561,6 +578,7 @@ function scheduleStep(i, t) {
   if (T.steam) steamStep(T, i, t, STEP);
   if (T.motif?.length) motifStep(T, i, t, STEP);
   if (T.gearbells) gearBellStep(T, i, t, STEP);
+  if (T.arps) arpStep(T, i, t, STEP);
   const ROOTS = T.roots, SHAPES = T.shapes, SECTIONS = T.sections, HOOK = T.hook;
   const BREAK_A = T.breaks[0], BREAK_B = T.breaks[1];
   const barNo = Math.floor(i / BAR);

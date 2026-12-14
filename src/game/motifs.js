@@ -12,8 +12,18 @@ export const MOTIFS = Object.freeze({
       { s: 16, n: 7, len: 2 }, { s: 18, n: 4, len: 2 }, { s: 20, n: 5, len: 2 }, { s: 22, n: 7, len: 8 },
     ].map(Object.freeze)),
   }),
+  "grove-rise": Object.freeze({
+    name: "Grove Rise",
+    about: "A counter-line for the main theme's bridge: chord tones that keep climbing over F#m then D (in A major), never falling back.",
+    notes: Object.freeze([
+      { s: 0, n: 9, len: 2 }, { s: 2, n: 12, len: 2 }, { s: 4, n: 16, len: 2 }, { s: 6, n: 21, len: 2 },
+      { s: 8, n: 16, len: 2 }, { s: 10, n: 21, len: 2 }, { s: 12, n: 24, len: 2 }, { s: 14, n: 28, len: 2 },
+      { s: 16, n: 17, len: 2 }, { s: 18, n: 21, len: 2 }, { s: 20, n: 24, len: 2 }, { s: 22, n: 29, len: 2 },
+      { s: 24, n: 24, len: 2 }, { s: 26, n: 29, len: 2 }, { s: 28, n: 33, len: 2 }, { s: 30, n: 36, len: 2 },
+    ].map(Object.freeze)),
+  }),
 });
-export const MOTIF_INSTRUMENTS = ["lead", "brass", "musicbox", "organ", "calliope", "bell"];
+export const MOTIF_INSTRUMENTS = ["lead", "brass", "musicbox", "organ", "calliope", "bell", "harp"];
 
 // Semitone offset of a motif note in major or minor.
 export function motifPitch(n, minor) {

@@ -2,6 +2,10 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.14.0
+- Main Theme: bars 11-16 reworked with new material (a climbing harp counter-line, rising bell arpeggios, then brass and bells together an octave up) instead of repeating the theme lower. The Home Screen arrangement gets the same fix.
+- Song Studio: select several parts at once (tap part 3, then part 4) to loop and edit just that stretch; new "harp" motif instrument and "Grove Rise" counter-line.
+
 ## 1.13.0
 - Cutscene sound effects: 8 emotions (Hopeful, Triumphant, Ominous, Betrayal, Comic, Sad, Tense, Shock), each with a short original synthesized sting, assigned to 24 Act I cutscene lines. A sting plays once as its line appears, a new line cuts off the last one, and the effects volume and mute apply.
 - New review page at ?stings ("Cutscene sounds" in the footer and Song Studio): hear every line with its sound, play a whole scene, change or mute any line's sting, and tune each emotion's volume and pitch. Changes are saved in the browser and used by the game there.

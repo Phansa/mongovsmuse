@@ -148,16 +148,20 @@ export const DEFAULT_TRACKS = [
   },
   {
     // The theme on its own: the "Mongo vs Muse" leitmotif, arranged as a full piece.
-    // Every 2 bars a different voice takes it: music box, lead, brass, organ, then FM bells
-    // (staying in key, an octave apart), and back to full brass to finish.
+    // Every 2 bars a different voice takes it: music box, lead, brass, organ, FM bells.
+    // Then a bridge with no theme: a climbing harp counter-line and rising bell arpeggios,
+    // and brass and bells together, an octave up, to finish.
     name: "Mongo vs Muse (Main Theme)", bpm: 140, vocals: false,
     editorOnly: true, // Song Studio only, not in the game's playlist
     motif: [
       { id: "mongo-vs-muse", bar: 0, inst: "musicbox" }, { id: "mongo-vs-muse", bar: 2, inst: "lead" },
       { id: "mongo-vs-muse", bar: 4, inst: "brass" }, { id: "mongo-vs-muse", bar: 6, inst: "organ" },
-      { id: "mongo-vs-muse", bar: 8, inst: "bell" }, { id: "mongo-vs-muse", bar: 10, inst: "bell", oct: 2 },
-      { id: "mongo-vs-muse", bar: 12, inst: "brass" }, { id: "mongo-vs-muse", bar: 14, inst: "brass", oct: 2 },
+      { id: "mongo-vs-muse", bar: 8, inst: "bell" },
+      // bridge (bars 11-14 on screen): no theme, new material that only climbs
+      { id: "grove-rise", bar: 10, inst: "harp" },
+      { id: "mongo-vs-muse", bar: 14, inst: "brass", oct: 2 }, { id: "mongo-vs-muse", bar: 14, inst: "bell", oct: 2 },
     ],
+    arps: [{ from: 12, to: 13, inst: "bell", oct: 1 }], // rising bell arpeggios over A and E into the finale
     roots: [45, 52, 54, 50], // A E F#m D: bright and heroic
     shapes: [[0, 4, 7, 12], [0, 4, 7, 11], [0, 3, 7, 10], [0, 4, 7, 9]],
     sections: ["break", "drop", "chop", "drop"],
@@ -173,9 +177,10 @@ export const DEFAULT_TRACKS = [
     editorOnly: true, home: true, // plays on the home screen, not in battles
     motif: [
       { id: "mongo-vs-muse", bar: 0, inst: "musicbox" }, { id: "mongo-vs-muse", bar: 4, inst: "lead" },
-      { id: "mongo-vs-muse", bar: 8, inst: "brass" }, { id: "mongo-vs-muse", bar: 10, inst: "musicbox", minor: true },
-      { id: "mongo-vs-muse", bar: 12, inst: "organ" }, { id: "mongo-vs-muse", bar: 14, inst: "brass", oct: 2 },
+      { id: "mongo-vs-muse", bar: 8, inst: "brass" }, { id: "grove-rise", bar: 10, inst: "harp" },
+      { id: "mongo-vs-muse", bar: 14, inst: "brass", oct: 2 },
     ],
+    arps: [{ from: 12, to: 13, inst: "harp", oct: 1 }],
     roots: [45, 52, 54, 50],
     shapes: [[0, 4, 7, 12], [0, 4, 7, 11], [0, 3, 7, 10], [0, 4, 7, 9]],
     sections: ["title", "title", "anthem", "anthem"],

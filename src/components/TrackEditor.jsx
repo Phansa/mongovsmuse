@@ -119,10 +119,14 @@ export default function TrackEditor() {
   // Loop range in bars (inclusive), or null for the whole 16-bar song.
   const [loop, setLoop] = useState(null);
   const focus = loop && loop.a % 4 === 0 && loop.b === loop.a + 3 ? loop.a / 4 : null; // section being looped
+  // whole sections being looped (one or several in a row), e.g. [2, 3] for parts 3 and 4
+  const secRange = loop && loop.a % 4 === 0 && loop.b % 4 === 3 ? [loop.a / 4, (loop.b - 3) / 4] : null;
+  const inSecRange = (i) => !!secRange && i >= secRange[0] && i <= secRange[1];
   const secCtx = loop ? Math.floor(loop.a / 4) : null; // section the loop starts in
   const loopLabel = !loop ? "" : (() => {
     const sa = Math.floor(loop.a / 4), sb = Math.floor(loop.b / 4);
     const name = (i) => `${i + 1}. ${track.sections[i]}`;
+    if (secRange && sb > sa) return `Looping sections ${sa + 1}–${sb + 1} (${(sb - sa + 1) * 4} bars)`;
     if (sa === sb) {
       if (loop.b - loop.a === 3) return `Looping section ${name(sa)} (all 4 bars)`;
       return `Looping ${name(sa)} · ${loop.a === loop.b ? `bar ${(loop.a % 4) + 1}` : `bars ${(loop.a % 4) + 1}–${(loop.b % 4) + 1}`}`;
@@ -130,6 +134,21 @@ export default function TrackEditor() {
     return `Looping ${name(sa)} bar ${(loop.a % 4) + 1} → ${name(sb)} bar ${(loop.b % 4) + 1}`;
   })();
   const setFocus = (i) => setLoop(i === null ? null : { a: i * 4, b: i * 4 + 3 });
+  // Section buttons pick several parts: tap a part next to the selected ones to add it,
+  // tap an end part again to drop it, shift-click to select everything in between.
+  const pickSection = (i, shift) => {
+    if (!secRange) { setFocus(i); return; }
+    const [a, b] = secRange;
+    let na = a, nb = b;
+    if (shift) { na = Math.min(a, i); nb = Math.max(b, i); }
+    else if (i === a - 1) na = i;
+    else if (i === b + 1) nb = i;
+    else if (a !== b && i === a) na = a + 1;
+    else if (a !== b && i === b) nb = b - 1;
+    else if (a === b && i === a) { setLoop(null); return; } // tap the only part again: whole song
+    else { na = i; nb = i; }
+    setLoop({ a: na * 4, b: nb * 4 + 3 });
+  };
   const shiftLoop = (dir) => setLoop((l) => {
     if (!l) return dir > 0 ? { a: 0, b: 3 } : { a: 12, b: 15 };
     const len = l.b - l.a + 1;
@@ -265,15 +284,16 @@ export default function TrackEditor() {
         <span className="lbl">Play</span>
         <button className={loop === null ? "seg on" : "seg"} onClick={() => setLoop(null)}>Whole song</button>
         {track.sections.map((sec, i) => (
-          <button key={i} className={`seg sec-${sec}${focus === i ? " on" : secCtx === i ? " ctx" : ""}`} onClick={() => setFocus(i)}>
+          <button key={i} className={`seg sec-${sec}${inSecRange(i) ? " on" : secCtx === i ? " ctx" : ""}`} onClick={(e) => pickSection(i, e.shiftKey)}
+            title="Tap to play this part. Tap the part next to it to add it (e.g. 3 then 4), tap an end part again to drop it.">
             {i + 1}. {sec}
           </button>
         ))}
         <button className="seg" title="Move the loop back" onClick={() => shiftLoop(-1)}>◀</button>
         <button className="seg" title="Move the loop forward" onClick={() => shiftLoop(1)}>▶</button>
-        <span className="hint">{loopLabel || "Tip: pick a section, then a bar inside it. Or click / drag bars in the map below."}</span>
+        <span className="hint">{loopLabel || "Tip: pick a part (tap the next part to add it, e.g. 3 then 4), then a bar inside it. Or click / drag bars in the map below."}</span>
       </div>
-      {secCtx !== null && (
+      {secCtx !== null && !(secRange && secRange[1] > secRange[0]) && (
         <div className="row barpicker">
           <span className="lbl">{secCtx + 1}. {track.sections[secCtx]}</span>
           <button className={`seg${focus === secCtx ? " on" : ""}`} onClick={() => setFocus(secCtx)}>All 4 bars</button>
@@ -328,7 +348,7 @@ export default function TrackEditor() {
         <section>
           <h2>Sections</h2>
           {track.sections.map((sec, i) => (
-            <div key={i} className={`row${focus === i ? " hl" : ""}`}>
+            <div key={i} className={`row${inSecRange(i) ? " hl" : ""}`}>
               <span className="lbl">Bars {i * 4 + 1}–{i * 4 + 4}</span>
               <select value={sec} onChange={(e) => edit((t) => { t.sections[i] = e.target.value; })}>
                 {Object.keys(SECTION_INFO).map((k) => <option key={k}>{k}</option>)}

@@ -2,6 +2,11 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.31.0
+- Songs can be any length now, in whole sections of 4 bars (up to 256 bars). In the Song Studio, set the length with − / + or by typing a number, or pick a section and insert 4 bars after it or remove its 4 bars; melodies, motifs, callouts and chords after it move along. The song map shows every bar with its own chord, and every bar picker goes up to the song's length.
+- Download MP3 renders long songs 16 bars at a time and joins the pieces, so long songs save quickly.
+- In the game a longer song plays fewer times through, so every song lasts about as long before the next one.
+
 ## 1.30.0
 - New Act I song "Root Note Showdown" (150 bpm, A major): a sing-off where the Muse and Mongo trade sung synth-voice phrases over a punchy beat. Part one has a "three, two, one, go!" count-in, the riff, two rounds and the main theme on brass. Part two (the rematch) adds a breakdown, a new brass riff over breakcore drums and faster and faster trades, until the two sing together in harmony. Open it at ?editor/rootnoteshowdown.
 - Songs can now be longer than 16 bars (`bars`, a multiple of 4). Root Note Showdown is 36 bars.

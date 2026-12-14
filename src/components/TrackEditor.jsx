@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { DEFAULT_TRACKS, saveTrack, resetTrack, blankTrack, isDefaultTrack, staleEdits } from "../game/tracks.js";
 import { editorPlay, editorStop, editorUpdate, editorSetLoop, audition, playheadStep, trackList, PARTS, speak, auditionMotif, getVolumes, setMusicVolume, renderSong } from "../game/audio.js";
 import { MOTIFS, MOTIF_INSTRUMENTS } from "../game/motifs.js";
+import { MAX_BARS, barsOf, spliceBars, setLength } from "../game/songLength.js";
 import "./TrackEditor.css";
 
 const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
@@ -26,6 +27,8 @@ const SECTION_INFO = {
   battle: "Act I's sing-off band for the whole song: each bar's role (count-in, riff, Muse, Mongo, duet, rematch, rush, trade, finale) is set in the song's battle list. Drums and bass vary every bar",
   meadow: "No machines: warm pad, plucked figure, birdsong. In a decay song it sours into soot as it plays",
 };
+// the chord in a bar: the song's chord-per-bar list (prog) if it has one, else the 4-chord loop
+const chordOf = (t, b) => (t.prog?.[b] ? t.prog[b] : [t.roots[b % 4], t.shapes[b % 4]]);
 const DRUMS = [["k", "Kick"], ["s", "Snare"], ["g", "Ghost"]];
 const VOWELS = ["ah", "oh", "ee", "oo"];
 const DEFAULT_VOX = Array.from({ length: 32 }, (_, i) => (i % 8 === 0 ? { n: 2, v: VOWELS[(i / 8) % 4] } : null));
@@ -62,8 +65,9 @@ function songProblem(t) {
   if (!Array.isArray(t.roots) || t.roots.length !== 4 || !t.roots.every((r) => Number.isFinite(r))) return "roots must be 4 note numbers";
   if (!Array.isArray(t.shapes) || t.shapes.length !== 4 || !t.shapes.every((sh) => Array.isArray(sh) && sh.length && sh.every(Number.isFinite))) return "shapes must be 4 chords";
   const bars = t.bars ?? 16;
-  if (!Number.isInteger(bars) || bars < 16 || bars > 64 || bars % 4) return "bars must be a multiple of 4 from 16 to 64";
+  if (!Number.isInteger(bars) || bars < 4 || bars > MAX_BARS || bars % 4) return `bars must be a multiple of 4 from 4 to ${MAX_BARS}`;
   if (!Array.isArray(t.sections) || t.sections.length !== bars / 4 || !t.sections.every((x) => x in SECTION_INFO)) return `sections must be ${bars / 4} of: ${Object.keys(SECTION_INFO).join(", ")}`;
+  if (t.prog && (!Array.isArray(t.prog) || t.prog.length !== bars)) return `prog must have one chord per bar (${bars})`;
   if (t.breaks && (!Array.isArray(t.breaks) || t.breaks.length !== 2 || !t.breaks.every((x) => typeof x === "string" && x.length === 16))) return "breaks must be two 16-step patterns";
   if (t.hook && (!Array.isArray(t.hook) || t.hook.length !== 32)) return "hook must have 32 steps";
   if (t.bass && (!Array.isArray(t.bass) || t.bass.length !== 32)) return "bass must have 32 steps";
@@ -99,14 +103,30 @@ function BpmField({ value, onChange }) {
   );
 }
 
+// Song length in bars: type a number (rounded to whole sections of 4), applied on Enter or blur.
+function LengthField({ value, onChange }) {
+  const [draft, setDraft] = useState(String(value));
+  useEffect(() => { setDraft(String(value)); }, [value]);
+  const commit = () => {
+    const n = Math.round(Number(draft) / 4) * 4;
+    if (!Number.isFinite(n) || n < 4) { setDraft(String(value)); return; }
+    const c = Math.min(MAX_BARS, n);
+    setDraft(String(c));
+    if (c !== value) onChange(c);
+  };
+  return <input type="text" inputMode="numeric" className="lengthfield" value={draft} aria-label="Song length in bars"
+    onChange={(e) => setDraft(e.target.value.replace(/[^0-9]/g, "").slice(0, 3))} onBlur={commit}
+    onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); if (e.key === "Escape") { setDraft(String(value)); e.currentTarget.blur(); } }} />;
+}
+
 function clone(t) { return JSON.parse(JSON.stringify(t)); }
 
 // "2, 3" in the box <-> [1, 2] in the track (bars are 1-based on screen, 0-based in data)
-function StaticBars({ value, onChange }) {
+function StaticBars({ value, onChange, max = 16 }) {
   const [draft, setDraft] = useState(value.map((b) => b + 1).join(", "));
   useEffect(() => { setDraft(value.map((b) => b + 1).join(", ")); }, [value.join()]); // eslint-disable-line react-hooks/exhaustive-deps
   return <input className="name pattern" value={draft} placeholder="e.g. 2, 3" onChange={(e) => setDraft(e.target.value)}
-    onBlur={() => onChange([...new Set(draft.split(/[^0-9]+/).map(Number).filter((n) => n >= 1 && n <= 16).map((n) => n - 1))].sort((a, b) => a - b))} />;
+    onBlur={() => onChange([...new Set(draft.split(/[^0-9]+/).map(Number).filter((n) => n >= 1 && n <= max).map((n) => n - 1))].sort((a, b) => a - b))} />;
 }
 
 export default function TrackEditor() {
@@ -133,8 +153,11 @@ export default function TrackEditor() {
     return next;
   });
   const [savedName, setSavedName] = useState(null); // name this custom track was last saved under
-  // Loop range in bars (inclusive), or null for the whole 16-bar song.
+  // Loop range in bars (inclusive), or null for the whole song.
   const [loop, setLoop] = useState(null);
+  const NB = barsOf(track); // bars in this song
+  // change the song's length: whole sections of 4 bars, added or removed anywhere
+  const resize = (fn) => { setTrack((t) => fn(t)); setLoop(null); };
   const focus = loop && loop.a % 4 === 0 && loop.b === loop.a + 3 ? loop.a / 4 : null; // section being looped
   // whole sections being looped (one or several in a row), e.g. [2, 3] for parts 3 and 4
   const secRange = loop && loop.a % 4 === 0 && loop.b % 4 === 3 ? [loop.a / 4, (loop.b - 3) / 4] : null;
@@ -167,10 +190,10 @@ export default function TrackEditor() {
     setLoop({ a: na * 4, b: nb * 4 + 3 });
   };
   const shiftLoop = (dir) => setLoop((l) => {
-    if (!l) return dir > 0 ? { a: 0, b: 3 } : { a: 12, b: 15 };
+    if (!l) return dir > 0 ? { a: 0, b: 3 } : { a: NB - 4, b: NB - 1 };
     const len = l.b - l.a + 1;
-    const a = (l.a + dir * len + 16) % 16;
-    return { a, b: Math.min(15, a + len - 1) };
+    const a = (l.a + dir * len + NB) % NB;
+    return { a, b: Math.min(NB - 1, a + len - 1) };
   });
   const drag = useRef(null);
   useEffect(() => {
@@ -280,10 +303,29 @@ export default function TrackEditor() {
     if (rendering !== null) return;
     setRendering("Rendering…");
     await new Promise((r) => setTimeout(r, 30)); // let the button update first
-    let buf;
-    try { buf = await renderSong(clone(track)); } catch { buf = null; }
-    if (!buf) { setRendering(null); flash("This browser can't render audio files."); return; }
-    const pcm = { left: buf.getChannelData(0), right: buf.getChannelData(1), rate: buf.sampleRate };
+    let pcm = null;
+    try {
+      // a long song renders 16 bars at a time (much faster than one huge render), then the pieces
+      // are laid end to end, each one's ringing tail overlapping the start of the next
+      const pieces = [];
+      for (let a = 0; a < NB; a += 16) {
+        if (NB > 16) { setRendering(`Rendering bars ${a + 1}–${Math.min(NB, a + 16)}…`); await new Promise((r) => setTimeout(r)); }
+        const b = await renderSong(clone(track), NB > 16 ? { bars: [a, Math.min(NB, a + 16)] } : {});
+        if (!b) throw new Error("no render");
+        pieces.push(b);
+      }
+      const rate = pieces[0].sampleRate, tail = Math.ceil(3.1 * rate);
+      const total = pieces.reduce((n, b) => n + b.length - tail, 0) + tail;
+      const left = new Float32Array(total), right = new Float32Array(total);
+      let at = 0;
+      for (const b of pieces) {
+        const l = b.getChannelData(0), r = b.getChannelData(1);
+        for (let k = 0; k < b.length && at + k < total; k++) { left[at + k] += l[k]; right[at + k] += r[k]; }
+        at += b.length - tail;
+      }
+      pcm = { left, right, rate };
+    } catch { pcm = null; }
+    if (!pcm) { setRendering(null); flash("This browser can't render audio files."); return; }
     // bring it up to a healthy level (peak about -1 dB)
     let peak = 0;
     for (const ch of [pcm.left, pcm.right]) for (let k = 0; k < ch.length; k++) peak = Math.max(peak, Math.abs(ch[k]));
@@ -308,7 +350,7 @@ export default function TrackEditor() {
     flash("MP3 saved");
   };
 
-  const bar = head >= 0 ? Math.floor(head / 16) % 16 : -1;
+  const bar = head >= 0 ? Math.floor(head / 16) % NB : -1;
   const s16 = head >= 0 ? head % 16 : -1;
   const hookCol = head >= 0 ? (Math.floor(head / 16) % 2) * 16 + (head % 16) : -1;
   const json = JSON.stringify(track, null, 2);
@@ -340,7 +382,7 @@ export default function TrackEditor() {
           <input className="name" value={track.name} aria-label="Track name"
             onChange={(e) => { const v = e.target.value; edit((t) => { t.name = v; }); }} />
         )}
-        <button onClick={downloadMp3} disabled={rendering !== null} title="Saves the whole song (all 16 bars, once, with your edits) as an MP3. No need to play it.">
+        <button onClick={downloadMp3} disabled={rendering !== null} title={`Saves the whole song (all ${NB} bars, once, with your edits) as an MP3. No need to play it.`}>
           {rendering !== null ? `⏳ ${rendering}` : "⬇ Download MP3"}
         </button>
         {oldEdit && (
@@ -354,6 +396,11 @@ export default function TrackEditor() {
         <label className="vol" title="Overall playback volume (not saved in the song)">🔊 <input type="range" min="0" max="1" step="0.01" value={vol}
           onChange={(e) => { const v = +e.target.value; setVol(v); setMusicVolume(v); }} aria-label="Volume" /></label>
         <BpmField value={track.bpm} onChange={(v) => edit((t) => { t.bpm = v; })} />
+        <span className="lengthctl" title="How many bars the song plays before it loops, in sections of 4 bars. Pick a section in the song map to insert or remove bars in the middle.">
+          Length <button className="seg" disabled={NB <= 4} onClick={() => resize((t) => setLength(t, NB - 4))} title="Remove the last 4 bars">−</button>
+          <LengthField value={NB} onChange={(n) => resize((t) => setLength(t, n))} />
+          <button className="seg" disabled={NB >= MAX_BARS} onClick={() => resize((t) => setLength(t, NB + 4))} title="Add 4 bars at the end (a copy of the last section, without its melodies)">+</button> bars
+        </span>
         <label><input type="checkbox" checked={track.vocals} onChange={(e) => edit((t) => { t.vocals = e.target.checked; })} /> Vocal chops</label>
         <button onClick={() => {
           if (custom && savedName && savedName !== track.name) resetTrack(savedName);
@@ -383,7 +430,7 @@ export default function TrackEditor() {
         {msg && <span className="msg">{msg}</span>}
       </div>
 
-      <h2>Song map <small>16 bars, then it loops. Each block of 4 bars plays one section over the 4-chord progression. Hover a block for what it does.</small></h2>
+      <h2>Song map <small>{NB} bars, then it loops (change it with Length above). Each block of 4 bars plays one section{track.prog ? ", with a chord per bar" : " over the 4-chord progression"}. Hover a block for what it does.</small></h2>
       <div className="row focusbar">
         <span className="lbl">Play</span>
         <button className={loop === null ? "seg on" : "seg"} onClick={() => setLoop(null)}>Whole song</button>
@@ -411,10 +458,14 @@ export default function TrackEditor() {
                   if (e.shiftKey && loop) setLoop({ a: Math.min(loop.a, gb), b: Math.max(loop.b, gb) });
                   else setLoop({ a: gb, b: gb });
                 }}>
-                Bar {k + 1} <small>{chordLabel(track.roots[k], track.shapes[k])}</small>
+                Bar {k + 1} <small>{chordLabel(...chordOf(track, gb))}</small>
               </button>
             );
           })}
+          <button className="seg" disabled={NB >= MAX_BARS} title="Insert 4 new bars right after this section (a copy of it, without its melodies). Everything after moves along."
+            onClick={() => resize((t) => spliceBars(t, secCtx * 4 + 4, 0, 4))}>＋ 4 bars after</button>
+          <button className="seg" disabled={NB <= 4} title="Remove this section's 4 bars, and anything placed on them. Everything after moves up."
+            onClick={() => resize((t) => spliceBars(t, secCtx * 4, 4, 0))}>✕ Remove these 4 bars</button>
         </div>
       )}
       <div className="songmap" onPointerMove={(e) => {
@@ -424,7 +475,7 @@ export default function TrackEditor() {
         const b = +el.dataset.bar, a0 = drag.current;
         setLoop((l) => (l && l.a === Math.min(a0, b) && l.b === Math.max(a0, b) ? l : { a: Math.min(a0, b), b: Math.max(a0, b) }));
       }}>
-        {Array.from({ length: 16 }, (_, b) => {
+        {Array.from({ length: NB }, (_, b) => {
           const sec = track.sections[Math.floor(b / 4)];
           const c = b % 4;
           return (
@@ -438,7 +489,7 @@ export default function TrackEditor() {
               data-bar={b}>
               <span className="barno">{b + 1}</span>
               <span className="sec">{c === 0 ? sec : ""}</span>
-              <span className="chord">{chordLabel(track.roots[c], track.shapes[c])}</span>
+              <span className="chord">{chordLabel(...chordOf(track, b))}</span>
               {(track.motif || []).some((m) => m.bar === b || m.bar + 1 === b) && <span className="callout-badge motif-badge">🎼 motif</span>}
               {(track.callouts || []).some((co) => co.bar === b) && (
                 <span className="callout-badge">🗣 {(track.callouts || []).filter((co) => co.bar === b).map((co) => co.text).join(" ")}</span>
@@ -462,6 +513,7 @@ export default function TrackEditor() {
         </section>
         <section>
           <h2>Chords</h2>
+          {track.prog && <p className="hint">This song sets its own chord for every bar (shown in the song map). These 4 are only used by sounds that ignore it; change the bar chords in the JSON (prog).</p>}
           {track.roots.map((r, i) => (
             <div key={i} className={`row${bar >= 0 && bar % 4 === i ? " hl" : ""}`}>
               <span className="lbl">Chord {i + 1}</span>
@@ -494,7 +546,7 @@ export default function TrackEditor() {
           <div key={i} className="row">
             <span>🎼 {MOTIFS[m.id || "mongo-vs-muse"]?.name}</span>
             <label>Bar <select value={m.bar} onChange={(e) => edit((t) => { t.motif[i].bar = +e.target.value; })}>
-              {Array.from({ length: 15 }, (_, b) => <option key={b} value={b}>{b + 1}–{b + 2}</option>)}
+              {Array.from({ length: NB - 1 }, (_, b) => <option key={b} value={b}>{b + 1}–{b + 2}</option>)}
             </select></label>
             <label>Sound <select value={m.inst || "lead"} onChange={(e) => edit((t) => { t.motif[i].inst = e.target.value; })}>
               {MOTIF_INSTRUMENTS.map((k) => <option key={k} value={k}>{k}</option>)}
@@ -525,17 +577,17 @@ export default function TrackEditor() {
             onChange={(e) => { const v = e.target.value; edit((t) => { t.steam = { ...(t.steam || {}), chime: v }; }); }} /></label>
           <label>Anvil <input className="name pattern" maxLength={16} value={track.steam?.anvil || ""} placeholder="a = strike, . = rest"
             onChange={(e) => { const v = e.target.value; edit((t) => { t.steam = { ...(t.steam || {}), anvil: v }; }); }} /></label>
-          <label title="Bars 1–16 of the loop that get a wash of radio static, e.g. 2, 3">Radio static on bars <StaticBars value={track.steam?.static || []}
+          <label title={`Bars 1–${NB} of the loop that get a wash of radio static, e.g. 2, 3`}>Radio static on bars <StaticBars max={NB} value={track.steam?.static || []}
             onChange={(bars) => edit((t) => { t.steam = { ...(t.steam || {}), static: bars }; })} /></label>
         </div>
       </div>
 
-      <h2>Callouts <small>Spoken words on the beat (uses your browser's built-in voice). Bar 1–16 of the loop, step 1–16 within the bar (1, 5, 9, 13 are the beats).</small></h2>
+      <h2>Callouts <small>Spoken words on the beat (uses your browser's built-in voice). Bar 1–{NB} of the loop, step 1–16 within the bar (1, 5, 9, 13 are the beats).</small></h2>
       <div className="callouts">
         {(track.callouts || []).map((co, i) => (
           <div key={i} className="row">
             <label>Bar <select value={co.bar} onChange={(e) => edit((t) => { t.callouts[i].bar = +e.target.value; })}>
-              {Array.from({ length: 16 }, (_, b) => <option key={b} value={b}>{b + 1}</option>)}
+              {Array.from({ length: NB }, (_, b) => <option key={b} value={b}>{b + 1}</option>)}
             </select></label>
             <label>Step <select value={co.step} onChange={(e) => edit((t) => { t.callouts[i].step = +e.target.value; })}>
               {Array.from({ length: 16 }, (_, k) => <option key={k} value={k}>{k + 1}</option>)}

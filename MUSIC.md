@@ -9,7 +9,8 @@ Composing a new song or reworking one? Read [the compose-music skill](.claude/sk
 Open **https://phansa.github.io/mongovsmuse/?editor** (or click **🎛 Song editor** under the game). Space bar plays and stops.
 
 - **Track picker / ▶ Play:** pick a song and play it on loop. Every edit is heard immediately.
-- **Song map:** the 16-bar loop. Each block of 4 bars is one *section* played over the 4-chord progression. The yellow outline is where the playhead is.
+- **Length:** how many bars the song plays before it loops, any number of 4-bar sections (up to 256). Use − / + or type a number. To add or remove bars in the middle, pick a section in the song map and use **＋ 4 bars after** or **✕ Remove these 4 bars**: everything after moves along with them.
+- **Song map:** the whole song (16 bars unless you change the length). Each block of 4 bars is one *section* played over the 4-chord progression. The yellow outline is where the playhead is.
   - `breakcore`: frantic chopped breaks with stutters, pitched snare edits, rolls and dotted stabs.
   - `drop`: full band: breakbeat, pumping supersaw chords, the hook melody.
   - `chop`: stuttering chops (synthesized "ah/oh/ee" vocal chops when *Vocal chops* is on).
@@ -41,7 +42,8 @@ Open **https://phansa.github.io/mongovsmuse/?editor** (or click **🎛 Song edit
   vocals: true,             // formant "ah/oh" chops in chop sections
   roots: [44, 49, 46, 51],  // 4 chord roots as MIDI note numbers (60 = middle C)
   shapes: [[0,3,7,12], ...],// 4 chords as semitone intervals above the root (4 notes each)
-  sections: ["breakcore", "drop", "chop", "drop"], // one per 4-bar block
+  bars: 16,                 // optional: song length, a multiple of 4 (default 16)
+  sections: ["breakcore", "drop", "chop", "drop"], // one per 4-bar block (bars / 4 of them)
   breaks: ["k.s..ks.k.s.gks.", "k..k.s.kk..ks.g."], // 16 steps: k kick, s snare, g ghost, . rest
   hook: [0, 1, 2, -1, ...], // 32 steps: chord-note index 0-3, or -1 for a rest
   bass: [0, null, 12, ...],  // optional, 32 steps: semitones above the chord root, null = rest

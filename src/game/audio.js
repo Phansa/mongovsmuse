@@ -40,6 +40,7 @@ const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
 
 import { loadTracks } from "./tracks.js";
 import { MOTIFS, motifPitch } from "./motifs.js";
+import { MAX_BARS } from "./songLength.js";
 
 const TRACKS = loadTracks();
 // The in-game playlist leaves out editor-only tracks.
@@ -67,10 +68,17 @@ const curTrack = () => editorTrack || special || PLAYLIST[current];
 let editorTrack = null; // when set, the song editor is playing this track on loop
 let editorLoop = null; // [fromStep, toStep) when the editor loops one section
 const BARS_PER_TRACK = 64; // each song plays 4 times through its 16 bars before the playlist moves on
-// Songs are 16 bars unless track.bars says longer (a multiple of 4). A longer song plays fewer
-// times through, so every song lasts about as long in the game.
-export const songBars = (T) => T?.bars || 16;
-const runBars = (T) => songBars(T) * Math.max(1, Math.round(BARS_PER_TRACK / songBars(T)));
+// Songs are 16 bars unless track.bars says otherwise: any length, in whole sections of 4 bars
+// (see MAX_BARS). The song loops after its last bar. A longer song plays fewer times through in
+// the game, so every song runs about 64 bars before the next one.
+export const songBars = (T) => { const n = Math.round(T?.bars || 16); return Math.max(4, Math.min(MAX_BARS, n - (n % 4))); };
+const songPasses = (T) => Math.max(1, Math.round(BARS_PER_TRACK / songBars(T)));
+const runBars = (T) => songBars(T) * songPasses(T);
+// The chord in a bar: track.prog (one chord per bar) if it has one, else the 4-chord loop.
+function chordAt(T, barNo) {
+  const lb = barNo % songBars(T), pg = T.prog?.[lb];
+  return pg ? [pg[0], pg[1]] : [T.roots[lb % 4], T.shapes[lb % 4]];
+}
 let current = 0; // set to a random song below, once the helpers exist
 // Shuffle is on unless the player turned it off.
 let shuffle = localStorage.getItem("mvm-shuffle") !== "0";
@@ -120,20 +128,21 @@ export function editorStop() {
 // Render a whole song (bar 1 to 16, once, ignoring any loop) into an audio buffer, silently
 // and faster than real time: the same engine schedules every note into an OfflineAudioContext.
 let rendering = false;
-// { passes: n, from: p } renders n passes starting at pass p as the game plays them (pass p of 4),
+// { passes: n, from: p } renders n passes starting at pass p as the game plays them,
 // voices and variations included. Long renders are faster done one pass at a time.
-export async function renderSong(track, { passes = 1, from = 0 } = {}) {
-  const game = passes > 1 || from > 0;
+// { bars: [a, b] } renders only bars a to b-1 as the editor plays them (long songs render in pieces).
+export async function renderSong(track, { passes = 1, from = 0, bars = null } = {}) {
+  const game = !bars && (passes > 1 || from > 0);
   const Off = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   if (!Off) return null;
   const keep = { ac, master, musicBus, trackBus, padBus, sfxBus, P, decayFilter, editorTrack, editorLoop, liveBpm, s0Mix, surge, special, tempoScale, noiseBuf };
   let ctx;
   try {
     editorTrack = game ? null : track; editorLoop = null; surge = false; special = game ? track : null; tempoScale = 1;
-    const steps = songBars(track) * BAR * passes;
+    const steps = bars ? (bars[1] - bars[0]) * BAR : songBars(track) * BAR * passes;
     // how long one pass lasts (a song may change tempo as it goes)
     let len = 0;
-    const first = from * songBars(track) * BAR;
+    const first = bars ? bars[0] * BAR : from * songBars(track) * BAR;
     for (let i = first; i < first + steps; i++) {
       const sk = smogcoreAt(track, i);
       const bpm = sk >= 0 && track.smogcore.bpm ? track.smogcore.bpm[0] + (track.smogcore.bpm[1] - track.smogcore.bpm[0]) * sk : track.bpm;
@@ -503,7 +512,7 @@ function calloutStep(T, i, t) {
 // Steampunk colour for the Act II tracks: clanking pipes, steam hiss, a wheezing organ.
 function steamStep(T, i, t, STEP) {
   const st = T.steam, s = i % BAR, barNo = Math.floor(i / BAR);
-  const root = T.roots[barNo % 4], shape = T.shapes[barNo % 4];
+  const [root, shape] = chordAt(T, barNo);
   const c = st.clank?.[s];
   if (c === "x") { tone(P.hats, 1250, t, 0.06, { type: "square", vol: 0.05 }); tone(P.hats, 1873, t, 0.05, { type: "square", vol: 0.035 }); }
   if (c === "o") { tone(P.fx, 420, t, 0.22, { type: "triangle", vol: 0.16, slideTo: 380 }); tone(P.fx, 633, t, 0.18, { type: "square", vol: 0.04 }); }
@@ -537,7 +546,7 @@ function steamStep(T, i, t, STEP) {
     tone(P.fx, f, t, 0.5, { type: "sine", vol: 0.06 }); tone(P.fx, f * 2.76, t, 0.25, { type: "sine", vol: 0.02 });
   }
   // radio static: a detuned-radio wash that cuts in and out, on the listed bars of the 16-bar loop (0-based)
-  if (st.static?.includes(barNo % 16)) {
+  if (st.static?.includes(barNo % songBars(T))) {
     if (s === 0) noise(P.fx, t, STEP * 16, { vol: 0.045, freq: 3200, q: 0.5, sweepTo: 1800 });
     const r = Math.sin(i * 78.233 + 1.7) * 43758.5453, k = r - Math.floor(r);
     if (k < 0.55) noise(P.fx, t, STEP * (0.4 + k), { vol: 0.03 + k * 0.05, freq: 1200 + k * 3000, q: 1.5 }); // crackling bursts
@@ -627,8 +636,8 @@ export function motifNote(inst, freq, t, dur, bus) {
 // How far a "decay" song has rotted, 0 (clear and sunny) to 1 (soot): across the whole
 // 64-bar run in the game, across the 16-bar loop in the editor.
 function decayAt(i) {
-  const bar = Math.floor(i / BAR);
-  return editorTrack ? (bar % 16) / 15 : Math.min(1, bar / (BARS_PER_TRACK - 8));
+  const bar = Math.floor(i / BAR), L = songBars(curTrack());
+  return editorTrack ? (bar % L) / (L - 1) : Math.min(1, bar / (runBars(curTrack()) - 8));
 }
 // A motif stamp with solo: true has the hook rest under it, so the two never talk over each other.
 function soloMotifAt(T, barNo) {
@@ -670,8 +679,8 @@ let s0Mix; // last mix object applied
 function smogcoreAt(T, i) {
   const sc = T.smogcore;
   if (!sc) return -1;
-  const total = editorTrack ? 16 : BARS_PER_TRACK;
-  const b = (editorTrack ? (i / BAR) % 16 : i / BAR) - sc.from;
+  const total = editorTrack ? songBars(T) : runBars(T);
+  const b = (editorTrack ? (i / BAR) % songBars(T) : i / BAR) - sc.from;
   return b < 0 ? -1 : Math.min(1, b / Math.max(1, total - sc.from - 1));
 }
 function scheduleStep(i, t) {
@@ -694,13 +703,14 @@ function scheduleStep(i, t) {
   const BREAK_A = T.breaks[0], BREAK_B = T.breaks[1];
   const barNo = Math.floor(i / BAR);
   const s = i % BAR;
-  const chordIdx = barNo % 4;
+  const L = songBars(T), lb = barNo % L;
+  const chordIdx = lb % 4;
   // In the game, later passes through the song vary: the sections rotate, and the
   // second half lifts up a whole step (the editor always plays the song as written).
-  const pass = editorTrack || T.decay ? 0 : Math.floor(barNo / 16) % 4;
-  let section = surge ? "drop" : SECTIONS[(Math.floor(barNo / 4) + pass) % SECTIONS.length];
+  const pass = editorTrack || T.decay ? 0 : Math.floor(barNo / L) % songPasses(T);
+  let section = surge ? "drop" : SECTIONS[(Math.floor(lb / 4) + pass) % SECTIONS.length];
   if (T.smogcore) {
-    const sc = T.smogcore, b = editorTrack ? barNo % 16 : barNo;
+    const sc = T.smogcore, b = editorTrack ? lb : barNo;
     if (sk >= 0) {
       section = sc.sections[Math.floor((b - sc.from) / 2) % sc.sections.length];
       if (s === 0 && decayFilter) decayFilter.frequency.setTargetAtTime(15000 - 10000 * sk, t, STEP * 4);
@@ -718,8 +728,10 @@ function scheduleStep(i, t) {
       if (s === 8) noise(P.fx, t, STEP * 8, { vol: 0.2, freq: 300, q: 1, sweepTo: 9000 });
     } else if (s === 0 && b === 0 && decayFilter) decayFilter.frequency.setTargetAtTime(20000, t, 0.2);
   }
-  const root = ROOTS[chordIdx] + (pass >= 2 ? 2 : 0);
-  const shape = SHAPES[chordIdx];
+  // a song with a chord per bar (prog) never lifts its key: its written lines stay in tune
+  const pg = T.prog?.[lb];
+  const root = pg ? pg[0] : ROOTS[chordIdx] + (pass >= 2 ? 2 : 0);
+  const shape = pg ? pg[1] : SHAPES[chordIdx];
   const lastBarOfPhrase = chordIdx === 3;
   if (section === "meadow") return meadowStep(T, i, s, barNo, root, t, STEP);
   if (section === "foundry") return foundryStep(T, i, s, barNo, root, shape, t, STEP);
@@ -868,7 +880,7 @@ function titleStep(T, section, s, barNo, root, shape, t, STEP) {
 // track.halfTime: until the smogcore bar, the song plays at half speed on the same tempo (every
 // other step, twice as long), so a slow opening can lead into a fast part without changing tempo.
 function halfTimeStep(T, i, t, STEP) {
-  const barNo = Math.floor(i / BAR), s = i % BAR, b = editorTrack ? barNo % 16 : barNo;
+  const barNo = Math.floor(i / BAR), s = i % BAR, b = editorTrack ? barNo % songBars(T) : barNo;
   const from = T.smogcore?.from ?? 16;
   if (b === from - 1 && s >= 8) { // into the change: a snare roll and a riser
     const n = s >= 12 ? 4 : 2;
@@ -903,7 +915,7 @@ function anvilHit(t, vol = 1) {
   tone(P.fx, 180, t, 0.12, { type: "triangle", vol: 0.22 * vol, slideTo: 90 }); noise(P.fx, t, 0.05, { vol: 0.22 * vol, freq: 2500, q: 1 });
 }
 function smogStep(T, i, s, barNo, root, shape, t, STEP, sk) {
-  const bar = editorTrack ? barNo % 16 : barNo;
+  const bar = editorTrack ? barNo % songBars(T) : barNo;
   const R = (k) => rnd(barNo, k); // one choice per bar
   const half = s < 8 ? 0 : 1, hs = s % 8;
   const pattern = SMOG_HALVES[Math.floor(R(21 + half) * SMOG_HALVES.length)];
@@ -946,7 +958,7 @@ function smogStep(T, i, s, barNo, root, shape, t, STEP, sk) {
   if (s % 4 === 2 && !choke) for (const n of shape.slice(0, 3)) tone(P.chords, midi(root + 12 + n), t, STEP * 1.4, { type: "sawtooth", vol: 0.016, cutoff: 1800 - sk * 900, detune: 10 });
   if (s === 0) for (const n of shape.slice(0, 3)) tone(P.chords, midi(root + n), t, STEP * 15, { type: "triangle", vol: 0.03, attack: STEP * 2, cutoff: 700 });
   // gear-bell sparks where the motif isn't playing
-  const loopBar = barNo % 16;
+  const loopBar = barNo % songBars(T);
   const motifOn = T.motif?.some((m) => loopBar - m.bar === 0 || loopBar - m.bar === 1);
   if (!motifOn && s % 2 === 0 && rnd(i, 41) < 0.22 + sk * 0.12) gearBell(midi(root + 24 + shape[Math.floor(rnd(i, 42) * shape.length)]), t, STEP * 3, 0.035, { ratio: 3, depth: 1.6 });
   // smog: steam escaping at random, thicker as it gets worse
@@ -987,9 +999,9 @@ function meadowStep(T, i, s, barNo, root, t, STEP) {
   // the handover: in the last few bars the soot world's own instruments arrive (drone, bellows,
   // anvil, chime, whistle, clanks) and a steam calliope takes up the theme, in minor
   const bar = Math.floor(i / BAR);
-  const handFrom = editorTrack ? 12 : BARS_PER_TRACK - 4;
-  if ((editorTrack ? bar % 16 : bar) >= handFrom) {
-    const first = (editorTrack ? bar % 16 : bar) === handFrom;
+  const L = songBars(T), handFrom = editorTrack ? L - 4 : runBars(T) - 4;
+  if ((editorTrack ? bar % L : bar) >= handFrom) {
+    const first = (editorTrack ? bar % L : bar) === handFrom;
     if (s === 0 && decayFilter) decayFilter.frequency.setTargetAtTime(first ? 2500 : 6000, t, STEP * 4);
     steamStep({ ...T, shapes: T.decayShapes || T.shapes, steam: HANDOVER_KIT(first) }, i, t, STEP);
     if (first && s === 8) { // one distant factory whistle as the machines take over
@@ -1069,9 +1081,10 @@ const SUN_BASS = [
   [0, 0, null, 12, null, 7, null, 0, null, 0, 12, null, 7, null, 12, 7],
 ];
 function sunriseStep(T, i, t, STEP) {
-  const barNo = Math.floor(i / BAR), s = i % BAR, lb = barNo % 16, blk = lb >> 2;
-  const pass = editorTrack ? 0 : Math.floor(barNo / 16) % 4;
-  const [root, shape] = T.prog?.[lb] || [T.roots[lb % 4], T.shapes[lb % 4]];
+  // the arc is 16 bars long; a longer sunrise song plays it again (with its own chords from prog)
+  const barNo = Math.floor(i / BAR), s = i % BAR, lb = (barNo % songBars(T)) % 16, blk = lb >> 2;
+  const pass = editorTrack ? 0 : Math.floor(barNo / songBars(T)) % songPasses(T);
+  const [root, shape] = chordAt(T, barNo);
   const R = (k) => rnd(barNo, k); // one choice per bar: different every bar, and every pass
   const tri = shape.slice(0, 3);
   // warm pad, always
@@ -1242,8 +1255,8 @@ function stab(root, tri, t, dur, vol = 0.03) { // a short plucky square chord
 function battleStep(T, i, t, STEP) {
   const N = songBars(T);
   const barNo = Math.floor(i / BAR), s = i % BAR, lb = barNo % N;
-  const pass = editorTrack ? 0 : Math.floor(barNo / N) % 4;
-  const [root, shape] = T.prog?.[lb] || [T.roots[lb % 4], T.shapes[lb % 4]];
+  const pass = editorTrack ? 0 : Math.floor(barNo / N) % songPasses(T);
+  const [root, shape] = chordAt(T, barNo);
   const tri = shape.slice(0, 3);
   const R = (k) => rnd(barNo, k); // one choice per bar: different every bar, and every pass
   let role = (T.battle || BATTLE_ROLES)[lb] || "riff";

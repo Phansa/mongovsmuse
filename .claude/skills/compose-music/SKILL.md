@@ -19,17 +19,20 @@ Every song is data in `src/game/tracks.js`, played live by the Web Audio engine 
 
 ## The motifs (src/game/motifs.js, locked)
 
-Motifs are stamped into a track with `motif: [{ id, bar, inst, minor?, oct?, alt?, solo? }]`. `bar` is 0-15 (shown 1-16 in the editor). `inst` is one of `lead, brass, musicbox, organ, calliope, bell, gearbell, harp, pan, flute`. `minor: true` flattens the 3rd/6th/7th so it stays in key over minor chords. `alt` rotates the instrument each time the song loops in-game. `solo: true` rests the hook under it.
+Motifs are stamped into a track with `motif: [{ id, bar, inst, minor?, oct?, alt?, solo? }]`. `bar` is 0 to bars-1 (shown from 1 in the editor). `inst` is one of `lead, brass, musicbox, organ, calliope, bell, gearbell, harp, pan, flute, voice, fuzz, grindorgan, whistle`. `minor: true` flattens the 3rd/6th/7th so it stays in key over minor chords. `alt` rotates the instrument each time the song loops in-game. `solo: true` rests the hook under it.
 
 | Motif | Meaning | Where it belongs |
 |---|---|---|
 | `mongo-vs-muse` | The game's leitmotif: rising call (root, fifth, octave), falling reply. | Act I tracks, the Main Theme, the Home Screen, victory. Last Light (the bridge into Act II) uses it on music box then lead before the smog kills it. |
 | `grove-rise` | A counter-line that only climbs. | The Main Theme bridge (bar 10, harp). Use it, or write a new climbing line, wherever the theme needs a lift without repeating. |
+| `muse` | The Muses' theme: a sly 3-3-2 pulse on the flat sixth, a leap, a glitchy stutter. | Boss fights (the Muses' side). In Last Prophecy it is the Muses arriving to help. |
 | `foundry` | Act II's own theme: hammered root, climb through the tritone, unresolved fall. | ONLY Act II industrial tracks (Ashen Gears, Piston March, Soot Lullaby, Iron Bloom). Best on gearbell, calliope, organ, brass or music box, always `minor: true`. |
 
 Don't edit locked motifs. To add a new one, add a new frozen entry with a clear `about`, and say which act it belongs to.
 
 ## Worked examples (approved by the owner)
+
+- **Last Prophecy (Oracle Battle)** (Act II final boss, 96 bpm, C minor, 48 bars, `boss: "oracle"`): Foundry for the Oracle, the Muse theme for the Muses. On v1 the owner asked for grittier instruments, so v2 added `grit` (distorted power-chord chugs, sheet metal, chains, crushed snares) and a `fuzz` lead. They also asked for steampunk whistles and factory work scattered throughout (`grit.factory`). They rejected the overdriven organ (`grindorgan`) and wanted tuned steam whistles (`whistle`) in its place. The Muses' bars stay clean, for contrast.
 
 - **Last Light Over the Grove** (the owner's favourite): an arc, not a loop. Starts warm and major (`meadow` sections, birdsong, leitmotif on music box), then `decay: true` closes the filter, detunes and drops notes, and `decayShapes` turns the same roots minor. The story is told by texture, not by pitching the tune down. It's part one of two: `next` points at Iron Bloom.
 - **Iron Bloom (Last Light, Part II)**: `partTwo: true`. Picks up exactly where part one ends (cold tick, heartbeat, low minor pad), then a factory whistle breaks into foundry breakcore (`smog` sections, cut up fresh every bar, `smogcore`). It stays at one steady 80 bpm, so the energy rises with no tempo change. It uses no main leitmotif; Foundry moves between gearbell, calliope and organ via `alt`.

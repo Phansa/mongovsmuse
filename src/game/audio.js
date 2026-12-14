@@ -44,8 +44,8 @@ import { MAX_BARS } from "./songLength.js";
 
 const TRACKS = loadTracks();
 // The in-game playlist leaves out editor-only tracks.
-const MAIN_LIST = TRACKS.filter((t) => !t.editorOnly && !t.victory && !t.act2);
-const ACT2_LIST = TRACKS.filter((t) => t.act2);
+const MAIN_LIST = TRACKS.filter((t) => !t.editorOnly && !t.victory && !t.act2 && !t.boss);
+const ACT2_LIST = TRACKS.filter((t) => t.act2 && !t.boss);
 let PLAYLIST = MAIN_LIST;
 // Act II levels play only the steampunk tracks; everything else plays the main list.
 export function setPlaylist(kind) {
@@ -211,7 +211,7 @@ export function playVictory({ loop = false } = {}) {
   if (!VICTORY) return;
   musicHold = false;
   stopMusic();
-  special = VICTORY; specialBars = loop ? 0 : 16; surge = false; step = 0;
+  bossSong = null; special = VICTORY; specialBars = loop ? 0 : 16; surge = false; step = 0;
   if (ac) { applyMix(curTrack()); startMusic(); }
 }
 // The home screen plays the main theme's bass-free arrangement on loop.
@@ -219,7 +219,7 @@ export function playHome() {
   if (!HOME || (special === HOME && musicOn)) return;
   musicHold = false;
   stopMusic();
-  special = HOME; specialBars = 0; surge = false; step = 0;
+  bossSong = null; special = HOME; specialBars = 0; surge = false; step = 0;
   if (ac) { applyMix(curTrack()); startMusic(); }
 }
 current = randomStart(); // start on a random song each visit
@@ -322,7 +322,7 @@ function ensureAudio() {
 
 // While held (during cutscenes) the music stays off, whatever else asks for it.
 let musicHold = false;
-export function setMusicHold(v) { musicHold = v; if (v) { stopMusic(); special = null; } }
+export function setMusicHold(v) { musicHold = v; if (v) { stopMusic(); special = null; bossSong = null; } }
 
 export function unlock() {
   ensureAudio();
@@ -394,7 +394,7 @@ function snare(t, vol = 0.5, pitch = 1) {
 let bassCurve = null;
 function reese(freq, t, dur) {
   if (!bassCurve) bassCurve = crushCurve(4);
-  const g = ac.createGain();
+  const g = ac.createGain(); g.gain.value = 0; // silent until the note starts (the shaper leaks a little DC)
   g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(0.32, t + 0.006);
   g.gain.setValueAtTime(0.32, t + dur * 0.8);
@@ -545,7 +545,7 @@ function steamStep(T, i, t, STEP) {
     const f = midi(root + 36 + shape[(barNo + s) % shape.length]);
     tone(P.fx, f, t, 0.5, { type: "sine", vol: 0.06 }); tone(P.fx, f * 2.76, t, 0.25, { type: "sine", vol: 0.02 });
   }
-  // radio static: a detuned-radio wash that cuts in and out, on the listed bars of the 16-bar loop (0-based)
+  // radio static: a detuned-radio wash that cuts in and out, on the listed bars of the loop (0-based)
   if (st.static?.includes(barNo % songBars(T))) {
     if (s === 0) noise(P.fx, t, STEP * 16, { vol: 0.045, freq: 3200, q: 0.5, sweepTo: 1800 });
     const r = Math.sin(i * 78.233 + 1.7) * 43758.5453, k = r - Math.floor(r);
@@ -582,7 +582,7 @@ function gearBell(freq, t, dur, vol = 0.06, { ratio = 3.53, depth = 2.2, bus = P
 function arpStep(T, i, t, STEP) {
   const bar = Math.floor(i / BAR) % songBars(T), s = i % BAR;
   if (s % 2) return;
-  const root = T.roots[bar % 4], shape = T.shapes[bar % 4], k = s / 2;
+  const [root, shape] = chordAt(T, bar), k = s / 2;
   for (const a of T.arps) {
     if (bar < a.from || bar > a.to) continue;
     const n = shape[k % shape.length] + 12 * Math.floor(k / shape.length);
@@ -594,6 +594,9 @@ function arpStep(T, i, t, STEP) {
 // track.motif = [{ id, bar: 0-15 (start bar, it lasts 2 bars), inst, minor, key?, oct? }]
 export function motifNote(inst, freq, t, dur, bus) {
   const b = bus || P.lead;
+  if (inst === "fuzz") return fuzzNote(freq, t, dur, b);
+  if (inst === "grindorgan") return grindOrgan(freq, t, dur, b);
+  if (inst === "whistle") return steamWhistle(freq, t, dur, b);
   if (inst === "brass") {
     tone(b, freq, t, dur, { type: "sawtooth", vol: 0.06, attack: 0.03, cutoff: 2200 });
     tone(b, freq, t, dur, { type: "sawtooth", vol: 0.04, attack: 0.03, cutoff: 1800, detune: 9 });
@@ -697,8 +700,10 @@ function scheduleStep(i, t) {
   if (T.motif?.length) motifStep(T, i, t, STEP);
   if (T.arps) arpStep(T, i, t, STEP);
   if (T.lines) lineStep(T, i, t, STEP);
+  if (T.grit) gritStep(T, i, t, STEP);
   if (T.sections.includes("sunrise")) return sunriseStep(T, i, t, STEP);
   if (T.sections.includes("battle")) return battleStep(T, i, t, STEP);
+  if (T.risers) riserStep(T, i, t, STEP);
   const ROOTS = T.roots, SHAPES = T.shapes, SECTIONS = T.sections, HOOK = T.hook;
   const BREAK_A = T.breaks[0], BREAK_B = T.breaks[1];
   const barNo = Math.floor(i / BAR);
@@ -737,6 +742,11 @@ function scheduleStep(i, t) {
   if (section === "foundry") return foundryStep(T, i, s, barNo, root, shape, t, STEP);
   if (section === "smog") return smogStep(T, i, s, barNo, root, shape, t, STEP, Math.max(0, sk));
   if (section === "title" || section === "anthem") return titleStep(T, section, s, barNo, root, shape, t, STEP);
+  if (section === "alarm") return alarmStep(T, i, s, barNo, root, shape, t, STEP);
+  if (section === "assault") return assaultStep(T, i, s, barNo, root, shape, t, STEP);
+  if (section === "glitch") return glitchStep(T, i, s, barNo, root, shape, t, STEP);
+  if (section === "oracle") return oracleStep(T, i, s, barNo, root, shape, t, STEP);
+  if (section === "ascend") return ascendStep(T, i, s, barNo, root, shape, t, STEP);
   const hasBass = bassStep(T, barNo, s, root, t, STEP);
   const hasVox = section !== "break" && voxStep(T, barNo, s, root, shape, t, STEP);
   const autoVox = T.vocals && !T.vox; // tracks without a written vocal line get automatic chops
@@ -881,7 +891,7 @@ function titleStep(T, section, s, barNo, root, shape, t, STEP) {
 // other step, twice as long), so a slow opening can lead into a fast part without changing tempo.
 function halfTimeStep(T, i, t, STEP) {
   const barNo = Math.floor(i / BAR), s = i % BAR, b = editorTrack ? barNo % songBars(T) : barNo;
-  const from = T.smogcore?.from ?? 16;
+  const from = T.smogcore?.from ?? songBars(T);
   if (b === from - 1 && s >= 8) { // into the change: a snare roll and a riser
     const n = s >= 12 ? 4 : 2;
     for (let k = 0; k < n; k++) snare(t + (STEP / n) * k, 0.18 + (s - 8) * 0.04, 1 + (s - 8) * 0.06);
@@ -892,7 +902,7 @@ function halfTimeStep(T, i, t, STEP) {
   if (i % 2) return;
   const j = i / 2, S2 = STEP * 2, hb = Math.floor(j / BAR), hs = j % BAR;
   if (T.steam) steamStep(T, j, t, S2);
-  foundryStep(T, j, hs, hb, T.roots[hb % 4], T.shapes[hb % 4], t, S2);
+  foundryStep(T, j, hs, hb, ...chordAt(T, hb), t, S2);
 }
 function foundryStep(T, i, s, barNo, root, shape, t, STEP) {
   if (s === 0) for (const iv of shape.slice(0, 3)) tone(P.chords, midi(root + iv), t, STEP * 16, { type: "triangle", vol: 0.05, attack: STEP * 3, cutoff: 900 });
@@ -1429,6 +1439,322 @@ function battleStep(T, i, t, STEP) {
   }
 }
 
+// ---- Boss fights: songs of 32-64 bars (track.bars) with a chord per bar (track.prog) ----
+// Act I's Overseer battle uses "alarm", "assault" and "glitch"; Act II's Oracle battle uses
+// "oracle" and "ascend" (plus "smog" and "foundry"). Each one looks at where it sits in the song,
+// so the same section can open quietly at the start and come back harder later on.
+
+// track.risers: bars (0-based) whose second half winds up into the next bar: a riser and a snare roll.
+function riserStep(T, i, t, STEP) {
+  const lb = Math.floor(i / BAR) % songBars(T), s = i % BAR;
+  if (!T.risers.includes(lb) || s < 8) return;
+  if (s === 8) noise(P.fx, t, STEP * 8, { vol: 0.2, freq: 300, q: 1, sweepTo: 9000 });
+  if (s >= 12) { const n = s >= 14 ? 4 : 2; for (let k = 0; k < n; k++) snare(t + (STEP / n) * k, 0.14 + (s - 12) * 0.06, 1 + (s - 12) * 0.08); }
+}
+
+// "alarm": the boss is coming. A dark detuned pad opening up, a sub, a two-tone siren, data ticks
+// and glitchy bleeps. At the top of the song only a heartbeat kick; later in the song the full kick
+// pounds every beat. Its last bar winds up into the fight.
+function alarmStep(T, i, s, barNo, root, shape, t, STEP) {
+  const lb = barNo % songBars(T), k = lb % 4, built = lb >= 4, tri = shape.slice(0, 3);
+  if (s === 0) {
+    tri.forEach((iv, n) => tone(P.chords, midi(root + 12 + iv), t, STEP * 16, { type: "sawtooth", vol: 0.02, attack: STEP * 4, cutoff: 500 + k * 350, detune: n % 2 ? 10 : -10 }));
+    tone(P.bass, midi(root - 12), t, STEP * 15, { type: "sine", vol: 0.32, attack: STEP });
+  }
+  // the siren: the root up to the fifth and back, on the first and third bars
+  if (k % 2 === 0 && (s === 0 || s === 8)) tone(P.fx, midi(root + 24 + (s ? 7 : 0)), t, STEP * 8, { type: "sawtooth", vol: 0.028, slideTo: midi(root + 24 + (s ? 0 : 7)), cutoff: 2200 });
+  noise(P.hats, t, 0.02, { vol: s % 4 === 0 ? 0.07 : 0.032, freq: 8200, q: 4 }); // data ticks
+  if (rnd(i, 61) < 0.16) tone(P.fx, midi(root + 36 + shape[Math.floor(rnd(i, 62) * shape.length)]), t, STEP * 0.5, { type: "square", vol: 0.022 }); // bleeps
+  if (built) {
+    if (s % 4 === 0) kick(t, 0.85);
+    if (s === 4 || s === 12) snare(t, k === 3 ? 0.2 : 0.38, 0.95);
+    if (s % 4 === 2) noise(P.hats, t, 0.09, { vol: 0.05, freq: 7000, q: 1 });
+  } else if (k >= 1 && (s === 0 || s === 3 || (k === 2 && s === 8))) tone(P.kick, 70, t, 0.25, { type: "sine", vol: s ? 0.2 : 0.3, slideTo: 40 });
+  if (k === 2 && s === 0) choir(root, tri, t, STEP * 16, "oo", 0.026);
+  if (k === 3) { // into the fight: a riser, a voice sweeping up and a snare roll that speeds up
+    if (s === 0) noise(P.fx, t, STEP * 16, { vol: 0.22, freq: 300, q: 1.1, sweepTo: 9000 });
+    if (s === 8) vox(midi(root + 12 + tri[0]), t, STEP * 8, "ah", 0.08, midi(root + 24 + tri[0]), STEP * 4);
+    if (s >= 8) { const n = s >= 14 ? 4 : s >= 12 ? 2 : 1; for (let q = 0; q < n; q++) snare(t + (STEP / n) * q, 0.16 + (s - 8) * 0.04, 1 + (s - 8) * 0.07); }
+  }
+}
+
+// "assault": the boss fight at full tilt. Breakcore cut up fresh every bar (the track's breaks with
+// swapped-in halves, stutters, ghost fills), a reese bass in new cells each half bar, dotted
+// supersaw stabs in a new rhythm each bar, "ah/ee" chops in the gaps. Every 8th bar the beat chokes
+// for a moment under a shout; every phrase ends in a roll. The song's last block runs hottest.
+const ASSAULT_HALVES = ["k.s..ks.", "k..ks.s.", "ks.gk.s.", "k.k.s.gs", "k..gs.ks", ".ks.k.ss", "k.s.s.ks", "kk.s..s."];
+const STAB_RHYTHMS = ["x..x..x...x..x..", "x.x...x.x...x.x.", "x..x..x.x..x..x.", "x...x..x..x.x...", "x..x...x.x..x..."];
+function assaultStep(T, i, s, barNo, root, shape, t, STEP) {
+  const L = songBars(T), lb = barNo % L, k = lb % 4, tri = shape.slice(0, 3);
+  const R = (q) => rnd(barNo, q), half = s < 8 ? 0 : 1, hs = s % 8;
+  const hot = lb >= L - 4 || surge ? 1 : 0.65;
+  const choke = lb % 8 === 7 && s >= 8 && s < 12;
+  if (s === 0 && k === 0) noise(P.fx, t, 0.7, { vol: 0.2, freq: 7000, q: 0.4 }); // crash
+  if (choke) {
+    if (s === 8) { vox(midi(root + 24 + tri[2]), t, STEP * 3.5, "ah", 0.12); noise(P.fx, t, STEP * 4, { vol: 0.12, freq: 600, q: 0.8, sweepTo: 7000 }); }
+  } else if (k === 3 && s >= 12) {
+    const n = s >= 14 ? 4 : 2;
+    for (let q = 0; q < n; q++) snare(t + (STEP / n) * q, 0.22 + (s - 12) * 0.05, 1 + (s - 12) * 0.08);
+  } else {
+    const swap = R(20 + half) < 0.55 ? ASSAULT_HALVES[Math.floor(R(22 + half) * ASSAULT_HALVES.length)] : null;
+    const hit = s === 0 ? "k" : swap ? swap[hs] : T.breaks[barNo % 2][s];
+    const stut = rnd(i, 23) < 0.09 * hot, fill = rnd(i, 24) < 0.22 * hot;
+    if (hit === "k") kick(t, 0.9);
+    else if (hit === "s") { snare(t, 0.55, s % 8 === 4 ? 1 : 0.95 + rnd(i, 25) * 0.3); if (stut) snare(t + STEP / 2, 0.34, 1.25); }
+    else if (hit === "g") snare(t, 0.2, 1.4);
+    else if (stut) { snare(t, 0.3, 1.2); snare(t + STEP / 2, 0.26, 1.35); }
+    else if (fill) snare(t, 0.1 + rnd(i, 26) * 0.1, 1.3 + rnd(i, 27) * 0.3);
+    if (surge && s % 4 === 0 && hit !== "k") kick(t, 0.75);
+  }
+  if (!choke) {
+    hat(t, s % 4 === 2 ? 0.13 : s % 2 ? 0.06 : 0.09);
+    if (hot === 1 && s % 4 === 2) noise(P.hats, t, 0.12, { vol: 0.035, freq: 8000, q: 1 }); // open hat when it's hottest
+    const cell = SMOG_BASS[Math.floor(R(31 + half) * SMOG_BASS.length)], v = cell[hs];
+    if (v !== null) { let len = 1; while (hs + len < 8 && len < 3 && cell[hs + len] === null) len++; reese(midi(root - 12 + v), t, STEP * len * 0.92); }
+    if (STAB_RHYTHMS[Math.floor(R(33) * STAB_RHYTHMS.length)][s] === "x") supersaw(root, tri, t, STEP * 1.3, 0.019);
+  }
+  // formant chops answering in the gaps (synth vowels, no real voices)
+  if (T.vocals && !choke && s % 4 === 3 && rnd(i, 34) < 0.3) vox(midi(root + 24 + tri[Math.floor(rnd(i, 35) * 3)]), t, STEP * 0.8, ["ah", "ee", "oh"][Math.floor(rnd(i, 36) * 3)], 0.08);
+}
+
+// "glitch": a stuck record. Each half bar repeats a slice of the break (1, 2 or 4 steps long),
+// creeping up in pitch, with stuttering formant chops on chord tones and a sub that retriggers on
+// the slices. The last bar of the block rolls faster and faster into what comes next.
+function glitchStep(T, i, s, barNo, root, shape, t, STEP) {
+  const k = barNo % 4, tri = shape.slice(0, 3);
+  const half = s < 8 ? 0 : 1, hs = s % 8;
+  const slice = [1, 2, 2, 4][Math.floor(rnd(barNo * 2 + half, 70) * 4)];
+  const rep = Math.floor(hs / slice), first = hs % slice === 0;
+  const src = T.breaks[barNo % 2][half * 8 + (hs % slice)];
+  const lift = 1 + rep * 0.05;
+  if (s === 0) supersaw(root, tri, t, STEP * 2.5, 0.02);
+  if (s === 0 && k === 0) noise(P.fx, t, 0.5, { vol: 0.18, freq: 7000, q: 0.4 });
+  if (k === 3 && s >= 8) {
+    const n = s >= 14 ? 4 : s >= 12 ? 3 : 2; // the stutter speeds up into the next part
+    for (let q = 0; q < n; q++) snare(t + (STEP / n) * q, 0.2 + (s - 8) * 0.03, 1 + (s - 8) * 0.07);
+    if (s === 8) noise(P.fx, t, STEP * 8, { vol: 0.18, freq: 400, q: 1, sweepTo: 9000 });
+  } else {
+    if (src === "k" || s === 0) kick(t, 0.85);
+    else if (src === "s") snare(t, 0.5, lift);
+    else if (src === "g") snare(t, 0.22, 1.4 * lift);
+    else if (first) snare(t, 0.12, 1.5);
+    hat(t, first ? 0.1 : 0.05);
+  }
+  // stuttering chops: the same vowel retriggered on each slice
+  if (first || slice === 4 && hs % 2 === 0) {
+    const n = tri[Math.floor(rnd(barNo * 2 + half, 71) * 3)];
+    vox(midi(root + 24 + n), t, STEP * Math.min(slice, 2) * 0.8, ["ah", "ee", "oh", "ee"][rep % 4], 0.09);
+  }
+  if (first && rnd(i, 72) < 0.8) reese(midi(root - 12 + (rep % 2 ? 12 : 0)), t, STEP * slice * 0.9);
+  if (s % 2 === 1 && rnd(i, 73) < 0.25) tone(P.fx, midi(root + 36 + shape[Math.floor(rnd(i, 74) * shape.length)]), t, STEP * 0.4, { type: "square", vol: 0.02 }); // bit bleeps
+}
+
+// ---- Grit: overdriven, industrial voices (the Oracle's battle) ----
+// Oscillators pushed hard through a waveshaper and a closing low-pass, like an amp turned all the
+// way up in a factory. All pitched voices stay on chord tones or the written notes, so in key.
+const gritCurves = {};
+function gritCurve(drive, steps = 0) {
+  const key = drive + ":" + steps;
+  if (gritCurves[key]) return gritCurves[key];
+  const n = 2049, c = new Float32Array(n); // odd length: silence maps exactly to 0 (no DC)
+  for (let i = 0; i < n; i++) {
+    const x = (i / (n - 1)) * 2 - 1;
+    let y = Math.tanh(x * drive) + 0.12 * Math.tanh(x * drive * 3); // hard clip with a little extra snarl
+    if (steps) y = Math.round(y * steps) / steps; // crunch: a few bits only
+    c[i] = y / 1.12;
+  }
+  return (gritCurves[key] = c);
+}
+function driven(bus, freqs, t, dur, { type = "sawtooth", vol = 0.05, drive = 8, steps = 0, cutoff = 2600, q = 1.2, attack = 0.004, detune = 9, scoop = 0, tail = 0.8 } = {}) {
+  const pre = ac.createGain(); pre.gain.value = 0.55 / Math.sqrt(freqs.length);
+  const sh = ac.createWaveShaper(); sh.curve = gritCurve(drive, steps); sh.oversample = "2x";
+  const f = ac.createBiquadFilter(); f.type = "lowpass"; f.Q.value = q;
+  f.frequency.setValueAtTime(cutoff * 1.8, t); f.frequency.exponentialRampToValueAtTime(cutoff, t + Math.min(dur, 0.2));
+  const g = ac.createGain(); g.gain.value = 0; // silent until the note starts
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack);
+  g.gain.setValueAtTime(vol, t + dur * tail); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  for (const fr of freqs) for (const det of [-detune, detune]) {
+    const o = ac.createOscillator(); o.type = type; o.detune.value = det;
+    if (scoop) { o.frequency.setValueAtTime(fr * Math.pow(2, -scoop / 12), t); o.frequency.exponentialRampToValueAtTime(fr, t + 0.06); } // a guitarist's bend up into the note
+    else o.frequency.value = fr;
+    o.connect(pre); o.start(t); o.stop(t + dur + 0.03);
+  }
+  pre.connect(sh); sh.connect(f); f.connect(g); g.connect(bus);
+}
+// Distorted power chord (root, fifth, octave): "x" a palm-muted chug, "X" an open chord left ringing.
+function chug(root, t, dur, open, vol = 1) {
+  const fr = [midi(root - 12), midi(root - 5), midi(root)];
+  if (open) driven(P.chords, fr, t, dur, { vol: 0.17 * vol, drive: 9, cutoff: 2300, detune: 7, tail: 0.6 });
+  else driven(P.chords, fr, t, dur, { vol: 0.19 * vol, drive: 11, cutoff: 750, q: 2.5, detune: 5, tail: 0.3 });
+}
+// Fuzz lead: a screaming, overdriven saw that scoops up into each note.
+function fuzzNote(freq, t, dur, bus = P.lead) {
+  driven(bus, [freq], t, dur, { vol: 0.13, drive: 6, cutoff: 3200, q: 2, detune: 8, scoop: 1, tail: 0.85 });
+  tone(bus, freq / 2, t, dur, { type: "square", vol: 0.03, attack: 0.01, cutoff: 900 }); // body
+}
+// Steam whistle, played as a tune: a pure, slightly wavering whistle that scoops up into each note,
+// a breathy fifth above it and the hiss of the steam pushing through.
+function steamWhistle(freq, t, dur, bus = P.lead) {
+  const d = Math.max(dur, 0.12);
+  vibTone(bus, freq, t, d, { type: "sine", vol: 0.1, attack: 0.04, rate: 6.5, depth: 12 });
+  tone(bus, freq * 0.96, t, 0.07, { type: "sine", vol: 0.05, slideTo: freq }); // the scoop
+  vibTone(bus, freq * 1.5, t, d * 0.9, { type: "sine", vol: 0.022, attack: 0.06, rate: 6.5, depth: 12 });
+  vibTone(bus, freq * 2, t, d * 0.8, { type: "triangle", vol: 0.012, attack: 0.05, rate: 6.5, depth: 12 });
+  noise(bus, t, d, { vol: 0.05, freq: Math.min(9000, freq * 1.3), q: 9 });
+  noise(bus, t, 0.08, { vol: 0.06, freq: 5000, q: 0.6 }); // the valve opening
+}
+// Grind organ: the cathedral's pipes through a blown amp, with a crunchy low octave.
+function grindOrgan(freq, t, dur, bus = P.lead) {
+  driven(bus, [freq, freq * 2], t, dur, { type: "square", vol: 0.075, drive: 4, cutoff: 2000, attack: 0.03, detune: 12, tail: 0.85 });
+  driven(bus, [freq / 2], t, dur, { type: "sawtooth", vol: 0.045, drive: 5, steps: 6, cutoff: 900, attack: 0.03, detune: 4, tail: 0.85 });
+}
+// Sheet metal and chains: a struck plate (inharmonic partials) and a short rattle.
+function metalHit(t, vol = 1) {
+  for (const [f, v] of [[317, 0.045], [529, 0.036], [861, 0.03], [1377, 0.021], [2213, 0.015]]) tone(P.fx, f, t, 0.35, { type: "square", vol: v * vol, cutoff: 3000 });
+  noise(P.fx, t, 0.09, { vol: 0.3 * vol, freq: 3800, q: 2.5 });
+}
+function chainRattle(t, STEP, vol = 1) {
+  for (let q = 0; q < 5; q++) noise(P.fx, t + q * STEP * 0.33 * (1 + q * 0.12), 0.03, { vol: (0.13 - q * 0.02) * vol, freq: 5200 + q * 400, q: 3 });
+}
+// A distorted kick layer that thumps under the clean one.
+function dirtKick(t, vol = 1) { driven(P.kick, [110], t, 0.18, { type: "sine", vol: 0.16 * vol, drive: 7, cutoff: 1800, detune: 0, tail: 0.2 }); }
+// A crunchy, bit-reduced snare layer.
+function crushSnare(t, vol = 1) {
+  noise(P.snare, t, 0.12, { vol: 0.1 * vol, freq: 1600, q: 0.5 });
+  driven(P.snare, [185], t, 0.09, { type: "square", vol: 0.05 * vol, drive: 10, steps: 4, cutoff: 4000, detune: 30, tail: 0.2 });
+}
+// Factory work, scattered: steam whistles of different sizes (pitched on chord tones, so in key),
+// pistons, a ratchet winding, hammers on a far-off line, steam venting. Deterministic per step.
+function whistle(freq, t, dur, vol = 0.05) {
+  tone(P.fx, freq * 0.97, t, dur, { type: "sine", vol, attack: 0.05, slideTo: freq });
+  tone(P.fx, freq * 1.5, t, dur * 0.9, { type: "sine", vol: vol * 0.35, attack: 0.06, slideTo: freq * 1.5 * 1.01 });
+  noise(P.fx, t, dur, { vol: vol * 0.9, freq: Math.min(9000, freq * 1.2), q: 8 }); // the steam through it
+}
+function factoryStep(T, i, s, bar, root, shape, t, STEP, dens) {
+  const r = (k) => rnd(i, k);
+  if ((s === 6 || s === 14) && r(111) < 0.22 * dens) { // a whistle, short toot or long blast
+    const n = shape[Math.floor(r(112) * 3)], f = midi(root + (r(113) < 0.5 ? 24 : 36) + n);
+    if (r(114) < 0.5) { whistle(f, t, STEP * 1.2, 0.16); whistle(f, t + STEP * 2, STEP * 1.2, 0.144); } else whistle(f, t, STEP * 5, 0.176);
+  }
+  if (s % 2 === 0 && r(115) < 0.12 * dens) { // piston: a chuff and a thud
+    noise(P.fx, t, 0.07, { vol: 0.4, freq: 1400, q: 1.2, sweepTo: 600 }); tone(P.fx, 95, t, 0.09, { type: "triangle", vol: 0.44, slideTo: 60 });
+  }
+  if (s === 2 && r(116) < 0.12 * dens) for (let q = 0; q < 6; q++) noise(P.fx, t + q * STEP * 0.25, 0.012, { vol: 0.32, freq: 3000 + q * 250, q: 6 }); // a ratchet winding
+  if (s % 4 === 1 && r(117) < 0.1 * dens) { const h = t + STEP * 0.5; tone(P.fx, 1900, h, 0.12, { type: "square", vol: 0.08, cutoff: 2600 }); noise(P.fx, h, 0.03, { vol: 0.36, freq: 2600, q: 3 }); } // a hammer down the line
+  if (s === 10 && r(118) < 0.1 * dens) noise(P.fx, t, STEP * 5, { vol: 0.26, freq: 6000, q: 0.4, sweepTo: 1800 }); // steam venting
+}
+// track.grit = { chug: [{ from, to, r: [16-step rhythms, one per bar in turn] }], metal: [[from, to]],
+//   factory: [[from, to, density]] }
+// Loop bars, 0-based. In a rhythm, "x" is a palm-muted chug, "X" an open ring with a dirty kick.
+function gritStep(T, i, t, STEP) {
+  const G = T.grit, L = songBars(T), bar = Math.floor(i / BAR) % L, s = i % BAR;
+  const [root] = chordAt(T, bar);
+  for (const c of G.chug || []) {
+    if (bar < c.from || bar > c.to) continue;
+    const r = c.r[(bar - c.from) % c.r.length], h = r[s];
+    if (h !== "x" && h !== "X") continue;
+    let len = 1; while (s + len < 16 && r[s + len] === "." && len < 6) len++;
+    if (h === "X") { chug(root, t, STEP * len * 0.98, true, c.vol); dirtKick(t, 0.8); } else chug(root, t, STEP * Math.min(len, 1.5) * 0.9, false, c.vol);
+  }
+  const [, shape] = chordAt(T, bar);
+  for (const [from, to, d = 1] of G.factory || []) if (bar >= from && bar <= to) factoryStep(T, i, s, bar, root, shape, t, STEP, d);
+  for (const [from, to, v = 1] of G.metal || []) {
+    if (bar < from || bar > to) continue;
+    if (s === 0 && bar % 4 === 0) chainRattle(t, STEP, v);
+    if ((s === 4 || s === 12) && rnd(i, 101) < 0.55) metalHit(t, 0.7 * v);
+    if (s % 4 === 3 && rnd(i, 102) < 0.18) metalHit(t + STEP * 0.5, 0.35 * v);
+    if (s === 8) crushSnare(t, v);
+  }
+}
+
+// "oracle": the Oracle's cathedral. A wheezing pipe organ and a formant choir ("oo" while she is
+// still a voice in the smog, "ah" once the drums land), a long reese under them, and huge half-time
+// drums: kick, a snare doubled by the anvil, toms rolling down at the end of each phrase. At the very
+// top of the song there are no drums yet, only timpani-like booms. The song's last bar falls away to
+// organ and crackle so it loops back cleanly.
+function oracleStep(T, i, s, barNo, root, shape, t, STEP) {
+  const L = songBars(T), lb = barNo % L, k = lb % 4, tri = shape.slice(0, 3);
+  const intro = lb < 4 && !surge, end = lb === L - 1 && s >= 8;
+  if (s === 0) {
+    tri.forEach((iv) => {
+      tone(P.chords, midi(root + 12 + iv), t, STEP * 16, { type: "sawtooth", vol: 0.02, attack: STEP * 2, cutoff: 1300, detune: 12 });
+      tone(P.chords, midi(root + iv), t, STEP * 16, { type: "square", vol: 0.012, attack: STEP * 2, cutoff: 650 });
+    });
+    choir(root, tri, t, STEP * 16, intro ? "oo" : "ah", intro ? 0.03 : 0.036);
+  }
+  if (intro) {
+    if (s === 0 || (k >= 2 && s === 8)) { tone(P.kick, 62, t, 0.6, { type: "sine", vol: 0.42, slideTo: 38 }); dirtKick(t, 0.5); } // timpani boom, blown out
+    if (s === 0 && k % 2 === 1) metalHit(t + STEP * 6, 0.35); // a distant plate struck somewhere in the foundry
+    if (s === 0) tone(P.bass, midi(root - 12), t, STEP * 15, { type: "sine", vol: 0.3, attack: STEP * 2 });
+    if (k === 3 && s >= 8) { // into the drums
+      if (s === 8) noise(P.fx, t, STEP * 8, { vol: 0.2, freq: 300, q: 1, sweepTo: 9000 });
+      const n = s >= 14 ? 4 : s >= 12 ? 2 : 1; for (let q = 0; q < n; q++) snare(t + (STEP / n) * q, 0.14 + (s - 8) * 0.04, 0.9 + (s - 8) * 0.05);
+    }
+    if (s % 4 === 2) noise(P.hats, t, 0.015, { vol: 0.05, freq: 5200, q: 8 }); // the clock ticks
+    return;
+  }
+  if (end) { if (s === 8) noise(P.fx, t, STEP * 8, { vol: 0.06, freq: 2000, q: 0.5, sweepTo: 600 }); return; }
+  if (s === 0 && k === 0) { noise(P.fx, t, 1, { vol: 0.2, freq: 6000, q: 0.4 }); anvilHit(t, 0.5); }
+  // bass: the root held, pushed to the fifth late in the bar
+  if (s === 0) reese(midi(root - 12), t, STEP * 9.5);
+  if (s === 10) reese(midi(root - 12 + 7), t, STEP * 2.6);
+  if (s === 13) reese(midi(root - 12), t, STEP * 2.6);
+  // half-time drums
+  if (k === 3 && s >= 12) { // a tom run down into the next phrase
+    const f = [196, 165, 131, 110][s - 12];
+    tone(P.snare, f, t, 0.22, { type: "triangle", vol: 0.34, slideTo: f * 0.6 }); snare(t, 0.12 + (s - 12) * 0.05, 0.8);
+  } else {
+    if (s === 0 || s === 6 || (s === 11 && rnd(barNo, 81) < 0.5) || (s === 14 && rnd(barNo, 82) < 0.3)) { kick(t, 0.95); dirtKick(t, 0.7); }
+    if (s === 8) { snare(t, 0.65, 0.85); anvilHit(t, 0.45); crushSnare(t, 0.8); }
+    else if (s % 2 === 1 && rnd(i, 83) < 0.28) snare(t, 0.09 + rnd(i, 84) * 0.08, 1.3);
+    if (s % 2 === 0) hat(t, s % 4 === 2 ? 0.1 : 0.05);
+  }
+  // prophecy glints: gear bells high above, now and then
+  if ((s === 4 || s === 12) && rnd(i, 85) < 0.45) gearBell(midi(root + 36 + tri[Math.floor(rnd(i, 86) * 3)]), t, STEP * 4, 0.03, { ratio: 3, depth: 1.4 });
+}
+
+// "ascend": the Muses join the Grove. The Act I band breaks through the smog: pumping supersaws,
+// a driving breakbeat cut up fresh every bar, an octave-bouncing reese, an "ah" choir, formant
+// chops in the gaps and bright bells climbing at the end of each phrase. Steam still hisses under it.
+function ascendStep(T, i, s, barNo, root, shape, t, STEP) {
+  const k = barNo % 4, tri = shape.slice(0, 3), R = (q) => rnd(barNo, q);
+  if (s === 0 && k === 0) noise(P.fx, t, 0.8, { vol: 0.2, freq: 7000, q: 0.4 });
+  if (s === 0) choir(root, tri, t, STEP * 16, "ah", 0.032);
+  if (s % 4 === 0) supersaw(root, tri, t, STEP * 3.4, 0.017);
+  if (k === 3 && s >= 12) {
+    const n = s >= 14 ? 4 : 2; for (let q = 0; q < n; q++) snare(t + (STEP / n) * q, 0.22 + (s - 12) * 0.05, 1 + (s - 12) * 0.08);
+  } else {
+    const swap = s >= 8 && R(91) < 0.5 ? SUN_HALVES[Math.floor(R(92) * SUN_HALVES.length)] : null;
+    const hit = s === 0 ? "k" : swap ? swap[s - 8] : T.breaks[barNo % 2][s];
+    if (hit === "k") kick(t, 0.9);
+    else if (hit === "s") { snare(t, 0.55, 1); if (rnd(i, 93) < 0.08) snare(t + STEP / 2, 0.3, 1.25); }
+    else if (hit === "g") snare(t, 0.2, 1.4);
+    else if (rnd(i, 94) < 0.18) snare(t, 0.1, 1.35);
+    if (s % 4 === 0 && hit !== "k") kick(t, 0.6); // four on the floor underneath: the march of the Muses
+  }
+  hat(t, s % 4 === 2 ? 0.13 : s % 2 ? 0.06 : 0.09);
+  const BOUNCE = [0, null, 12, null, 0, null, 12, 7, 0, null, 12, null, 0, 7, 12, null];
+  if (BOUNCE[s] !== null) reese(midi(root - 12 + BOUNCE[s]), t, STEP * (BOUNCE[s + 1] === null ? 1.8 : 0.9));
+  if (s % 4 === 3 && rnd(i, 95) < 0.3) vox(midi(root + 24 + tri[Math.floor(rnd(i, 96) * 3)]), t, STEP * 0.8, ["ah", "oh", "ee"][Math.floor(rnd(i, 97) * 3)], 0.075);
+  if (k === 3 && s < 12 && s % 2 === 0) motifNote("bell", midi(root + 12 + tri[(s / 2) % 3] + 12 * Math.floor(s / 6)), t, STEP * 1.5);
+  if (s === 0 && barNo % 2 === 0) noise(P.fx, t, STEP * 5, { vol: 0.06, freq: 5000, q: 0.3, sweepTo: 1500 }); // steam, still
+}
+
+// The boss fights have their own songs (track.boss: "overseer" or "oracle"): they take over while
+// that boss is on the board, and the playlist comes back when it's gone.
+let bossSong = null;
+export function playBoss(kind) {
+  const T = kind ? TRACKS.find((t) => t.boss === kind) : null;
+  if (T === bossSong) return;
+  bossSong = T;
+  if (T) { special = T; specialBars = 0; }
+  else if (special?.boss) special = null;
+  else return;
+  step = 0;
+  if (!ac || musicHold) return;
+  if (musicOn) { fadeOutTrack(); nextTime = ac.currentTime + 0.05; } else startMusic();
+}
+
 function startMusic() {
   if (musicOn || !ac) return;
   musicOn = true;
@@ -1538,7 +1864,7 @@ export function play(events) {
 }
 
 export function restartMusic() {
-  special = null;
+  special = null; bossSong = null;
   stopMusic();
   surge = false;
   step = 0;

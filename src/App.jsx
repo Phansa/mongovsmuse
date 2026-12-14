@@ -6,7 +6,7 @@ import { TUTORIAL, markTutorialSeen } from "./game/tutorial.js";
 import { DEMOS } from "./game/demos.js";
 import { clientToBoard } from "./game/geometry.js";
 import { drawPlant } from "./game/render.js";
-import { PLANTS } from "./game/config.js";
+import { PLANTS, MUSES } from "./game/config.js";
 import GameCanvas from "./components/GameCanvas.jsx";
 import Hud from "./components/Hud.jsx";
 import Overlay from "./components/Overlay.jsx";
@@ -18,7 +18,7 @@ import MagentaPanel from "./components/MagentaPanel.jsx";
 import { DEFAULT_ORDERS, gardenerTick } from "./game/gardener.js";
 import SideCharacter from "./components/SideCharacter.jsx";
 import { MONGO_LINES, MONGO_EVENTS, MUSE_LINES, MUSE_EVENTS, TUSKER_LINES, TUSKER_EVENTS, ROOT_LINES, foeName, pick } from "./game/quotes.js";
-import { getVolumes, setMusicVolume, setMusicHold, setSfxVolume, unlock, isMuted, setMuted, restartMusic, trackName, nextTrack, playVictory, playHome, setPlaylist, pickableTracks, playTrackNamed, isShuffle, setShuffle, isRepeat, setRepeat } from "./game/audio.js";
+import { getVolumes, setMusicVolume, setMusicHold, setSfxVolume, unlock, isMuted, setMuted, restartMusic, trackName, nextTrack, playVictory, playHome, setPlaylist, playBoss, pickableTracks, playTrackNamed, isShuffle, setShuffle, isRepeat, setRepeat } from "./game/audio.js";
 import "./App.css";
 
 // Magenta mode tints the whole screen (light by default; ?tint=duotone or ?tint=neon to try others)
@@ -38,6 +38,7 @@ function snapshot(st) {
     phase: st.checkpoint.phase,
     surgeIn: Math.max(0, Math.ceil(st.checkpoint.t - st.time)),
     track: trackName(),
+    boss: st.muses.find((m) => MUSES[m.type].boss)?.type || null, // a boss on the board gets its own song
     plants: st.plants, label: st.label,
     watts: st.watts, smog: st.smogNow ?? st.smog, act2: st.vents.length > 0 || st.smog > 0,
     rootAccess: rootAccessLeft(st), timeStop: !!st.timeStop,
@@ -258,6 +259,8 @@ export default function App() {
     setIntro(null);
     then?.();
   };
+  // A boss fight plays its own song while the boss is on the board (the Overseer, the Oracle).
+  useEffect(() => { if (snap.status === "playing") playBoss(snap.boss); }, [snap.boss, snap.status]);
   // The home screen and level map play the main theme's home-screen arrangement.
   useEffect(() => { if (intro === "begin" || intro === "map") playHome(); }, [intro]);
   const toTitle = () => {

@@ -24,6 +24,8 @@
 // bars (optional): song length in bars, a multiple of 4 (default 16); sections then has bars/4 entries and
 //   every bar number (lines, motif, callouts) counts 0..bars-1.
 // battle (optional): with "battle" sections, one band role per bar (see battleStep in audio.js).
+// risers (optional): bars whose second half winds up (riser and snare roll) into the next bar.
+// boss (optional): "overseer" or "oracle": plays while that boss is on the board, never in the playlist.
 // lines (optional): written melodies, [{ bar, inst (or a list), alt?, oct?, notes: [[step, semitones above the key, length]] }].
 // First Light in the Grove's own theme (semitones above D, an octave up), over D then A.
 const THEME = [[0, 16, 3], [3, 19, 3], [6, 21, 2], [8, 19, 3], [11, 16, 1], [12, 14, 4],
@@ -31,6 +33,8 @@ const THEME = [[0, 16, 3], [3, 19, 3], [6, 21, 2], [8, 19, 3], [11, 16, 1], [12,
 // Root Note Showdown's riff and the sing-off phrases (semitones above A, see lines).
 const RIFF = [[0, 19, 2], [2, 16, 1], [3, 19, 2], [6, 21, 2], [8, 19, 1], [9, 16, 1], [10, 12, 2], [12, 16, 3], [15, 14, 1],
   [16, 14, 2], [18, 11, 1], [19, 14, 2], [22, 16, 2], [24, 19, 3], [27, 21, 1], [28, 23, 2], [30, 19, 2]];
+// Chord shapes for the boss songs' bar-by-bar progressions.
+const MIN8 = [0, 3, 7, 12], MIN7 = [0, 3, 7, 10], MAJ7 = [0, 4, 7, 11], MAJ8 = [0, 4, 7, 12], DOM7 = [0, 4, 7, 10];
 export const DEFAULT_TRACKS = [
   {
     name: "Grove Overdrive", bpm: 172, vocals: false,
@@ -351,6 +355,90 @@ export const DEFAULT_TRACKS = [
     breaks: ["k.......k.......", "k.......k......."],
     hook: Array(32).fill(-1),
     mix: { kick: 0.8, snare: 0.8, hats: 0.7, bass: 0, chords: 0.9, lead: 1.3, vocals: 0, fx: 0.7 },
+  },
+  // ---- Boss fights: twice as long (about 2 minutes), a chord in every bar ----
+  {
+    // The Oracle's battle (Act II finale, level 10). One steady 96 bpm in C minor, 48 bars.
+    // Act II's Foundry theme is the Oracle's world; the Muse theme is the Muses coming to help.
+    // Gritty throughout the Oracle's parts: tuned steam whistles, a fuzz lead,
+    // distorted power-chord chugs, sheet metal, chains and crushed snares (track.grit). The Muses stay clean.
+    // Bars 1-8: the Oracle's cathedral (pipe organ, choir, crackle, blown-out timpani): Foundry
+    // on a steam whistle over a low clanging gear bell, then she sings her prophecy (synth voice over gear bells) over huge half-time
+    // drums and ringing power chords. Bars 9-16: foundry breakcore with chugs, Foundry on fuzz lead,
+    // a steam-whistle counter-line. Bars 17-20: the smog chokes it all
+    // to a heartbeat, and through radio static the Muse theme comes in on a music box. Bars 21-28:
+    // the Muses join: the Act I band breaks through (supersaws, choir, bouncing bass), the Muse theme
+    // on brass and voice, then their own climbing melody. Bars 29-48: the Oracle strikes back
+    // (Foundry on fuzz, calliope above), the Muse theme an octave up over the cathedral, the two themes trading
+    // phrases, a last breakcore assault and the finale. Ends on G so it loops back into C minor.
+    name: "Last Prophecy (Oracle Battle)", bpm: 96, vocals: false, bars: 48, boss: "oracle", act2: true,
+    roots: [48, 44, 41, 43], // Cm Ab Fm G
+    shapes: [MIN8, MAJ7, MIN7, DOM7],
+    prog: [
+      [48, MIN8], [44, MAJ7], [41, MIN7], [43, DOM7], // 1-4 the cathedral
+      [48, MIN8], [44, MAJ7], [41, MIN7], [43, DOM7], // 5-8 the prophecy
+      [48, MIN8], [44, MAJ7], [48, MIN8], [43, DOM7], // 9-12 foundry breakcore
+      [41, MIN7], [44, MAJ7], [43, DOM7], [43, DOM7], // 13-16
+      [48, MIN8], [39, MAJ8], [44, MAJ7], [46, MAJ8], // 17-20 the smog chokes; the Muses' signal: Cm Eb Ab Bb
+      [48, MIN8], [39, MAJ8], [44, MAJ7], [46, MAJ8], // 21-24 the Muses join
+      [44, MAJ7], [46, MAJ8], [39, MAJ8], [48, MIN8], // 25-28 Ab Bb Eb Cm
+      [48, MIN8], [44, MAJ7], [41, MIN7], [43, DOM7], // 29-32 the Oracle strikes back
+      [48, MIN8], [44, MAJ7], [39, MAJ8], [46, MAJ8], // 33-36 the cathedral, Muse theme up high
+      [48, MIN8], [44, MAJ7], [39, MAJ8], [46, MAJ8], // 37-40 the two themes trade phrases
+      [48, MIN8], [44, MAJ7], [41, MIN7], [43, DOM7], // 41-44 the last assault
+      [48, MIN8], [39, MAJ8], [44, MAJ7], [43, DOM7], // 45-48 the finale
+    ],
+    sections: ["oracle", "oracle", "smog", "smog", "foundry", "ascend", "ascend", "smog", "oracle", "ascend", "smog", "oracle"],
+    motif: [
+      { id: "foundry", bar: 0, inst: "whistle", minor: true }, { id: "foundry", bar: 0, inst: "gearbell", minor: true, oct: 0 },
+      { id: "foundry", bar: 8, inst: "fuzz", minor: true }, { id: "foundry", bar: 8, inst: "gearbell", minor: true, oct: 2 },
+      { id: "muse", bar: 16, inst: "musicbox" }, // the Muses' signal, through the static
+      { id: "muse", bar: 20, inst: "brass" }, { id: "muse", bar: 20, inst: "voice" },
+      { id: "foundry", bar: 28, inst: "fuzz", minor: true }, { id: "foundry", bar: 28, inst: "calliope", minor: true, oct: 2 },
+      { id: "muse", bar: 32, inst: "brass", oct: 2 },
+      { id: "foundry", bar: 36, inst: "calliope", minor: true }, { id: "foundry", bar: 36, inst: "gearbell", minor: true, oct: 2 }, { id: "muse", bar: 38, inst: "lead" },
+      { id: "foundry", bar: 40, inst: "fuzz", minor: true }, { id: "foundry", bar: 40, inst: "gearbell", minor: true, oct: 2 },
+      { id: "muse", bar: 44, inst: "voice" }, { id: "muse", bar: 44, inst: "brass", oct: 2 },
+    ],
+    // new in-key melodies, semitones above C
+    lines: [
+      // the Oracle's prophecy, sung (synth formant voice) over gear bells: Cm Ab Fm G
+      { bar: 4, inst: ["voice", "gearbell"], notes: [[0, 7, 6, "oo"], [6, 8, 2, "oh"], [8, 7, 8, "oo"], [16, 12, 6, "ah"], [22, 10, 2, "oh"], [24, 8, 8, "oo"],
+        [32, 5, 6, "oh"], [38, 7, 2, "ah"], [40, 8, 8, "oo"], [48, 7, 4, "oh"], [52, 11, 4, "ee"], [56, 14, 8, "ah"]] },
+      // a steam-whistle counter-line over Fm Ab G G
+      { bar: 12, inst: "whistle", notes: [[0, 5, 2], [2, 8, 2], [4, 12, 4], [8, 8, 2], [10, 12, 2], [12, 15, 4], [16, 15, 2], [18, 12, 2], [20, 8, 4],
+        [24, 12, 4], [28, 15, 4], [32, 11, 2], [34, 14, 2], [36, 19, 4], [40, 17, 4], [44, 14, 4], [48, 14, 6], [54, 11, 2], [56, 7, 8]] },
+      // the Muses' own climbing melody once they've joined: Ab Bb Eb Cm
+      { bar: 24, inst: ["lead", "voice"], notes: [[0, 15, 2, "ah"], [2, 12, 2, "oh"], [4, 8, 4, "ah"], [8, 15, 2, "ee"], [10, 17, 2, "ah"], [12, 20, 4, "oh"],
+        [16, 17, 2, "ah"], [18, 14, 2, "oh"], [20, 10, 4, "ah"], [24, 17, 2, "ee"], [26, 19, 2, "ah"], [28, 22, 4, "oh"],
+        [32, 19, 4, "ah"], [36, 22, 4, "ee"], [40, 27, 8, "ah"], [48, 24, 6, "oh"], [54, 22, 2, "ah"], [56, 19, 8, "oo"]] },
+      // the last words of the prophecy, on steam whistle and gear bell, over Ab and G
+      { bar: 46, inst: ["whistle", "gearbell"], notes: [[0, 5, 6], [6, 7, 2], [8, 8, 8], [16, 7, 4], [20, 11, 4], [24, 14, 8]] },
+    ],
+    arps: [{ from: 18, to: 19, inst: "bell", oct: 1 }, { from: 34, to: 35, inst: "bell", oct: 2 }],
+    risers: [19, 27],
+    // the grit: distorted power-chord chugs, sheet metal, chains and crushed snares, and factory work. Never on the
+    // Muses' bars (17-28), so they cut through clean and bright.
+    grit: {
+      chug: [
+        { from: 4, to: 7, vol: 0.7, r: ["X.......x.x.....", "X.......x.x.x...", "X.......x.x.....", "X...x.x.X..x.x.."] }, // under the prophecy
+        { from: 8, to: 15, r: ["x.xx.x.xx.x.x.xx", "X..x.xx.x.xx.x..", "x.xx.x.x..xx.x.x", "X..x.x..X..x.xxx",
+          "xx.x.xx.x.x.xx.x", "X..xx.x.x.xx.x..", "x.x.xx.xx.x.x.x.", "X.......x.x.x.x."] }, // foundry breakcore
+        { from: 28, to: 31, r: ["X..x.x..X..x.xx.", "x.xx.x.xx.x.x.xx", "X..x.x..X..x.xx.", "X...x.x.xxxxxxxx"] }, // the Oracle strikes back
+        { from: 32, to: 35, vol: 0.8, r: ["X.......X.......", "X.......X...x.x.", "X.......X.......", "X...x.x.X.xxxxxx"] }, // the cathedral
+        { from: 36, to: 37, r: ["X..x.x..X..x.xx.", "x.xx.x.xx.x.xxxx"] }, // her answer in the trade
+        { from: 40, to: 43, r: ["x.xx.x.xx.x.x.xx", "X..x.xx.x.xx.x..", "xx.x.xx.x.x.xx.x", "X..x.x..xxxxxxxx"] }, // the last assault
+        { from: 44, to: 46, r: ["X.......X.......", "X.......X.......", "X...X...X..x.x.x"] }, // the finale
+      ],
+      metal: [[0, 3, 0.5], [8, 15], [28, 31], [32, 35, 0.7], [40, 43]],
+      // the factory at work all through the fight: whistles, pistons, ratchets, hammers, steam.
+      // Sparse under the prophecy, thinner while the smog chokes and the Muses play, busiest at the end
+      factory: [[0, 3, 0.8], [4, 7, 0.6], [8, 15, 1.3], [16, 19, 0.5], [20, 27, 0.6], [28, 46, 1.2]],
+    },
+    breaks: ["k..k..k.s.....g.", "k.....kks..k.s.."],
+    hook: Array(32).fill(-1),
+    steam: { static: [16, 17], clank: "x...x...x...x.x.", hiss: true, whistle: true, crackle: true, drone: true, bellows: true, anvil: "................", chime: "c.......c......." },
+    mix: { kick: 0.95, snare: 1, hats: 0.65, bass: 0.48, chords: 0.95, lead: 1.2, vocals: 0.95, fx: 0.9 },
   },
 
 ];

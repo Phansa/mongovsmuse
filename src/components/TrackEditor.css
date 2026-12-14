@@ -18,6 +18,11 @@
 .songmap .bar.sec-chop { background: #c2337a; }
 .songmap .bar.sec-break { background: #1f5f7a; }
 .songmap .bar.sec-breakcore { background: linear-gradient(135deg, #ff4d6d, #b5179e); }
+.songmap .bar.sec-alarm { background: linear-gradient(135deg, #7a1d1d, #3a1240); }
+.songmap .bar.sec-assault { background: linear-gradient(135deg, #e0245e, #6d2bd9); }
+.songmap .bar.sec-glitch { background: repeating-linear-gradient(90deg, #00a6a6 0 6px, #6d2bd9 6px 12px); }
+.songmap .bar.sec-oracle { background: linear-gradient(135deg, #3d4350, #2a4f9e); }
+.songmap .bar.sec-ascend { background: linear-gradient(135deg, #c9a2ff, #2a8f5e); }
 .songmap .bar.now { outline: 3px solid #ffe75e; opacity: 1; }
 .songmap .sec { font-weight: bold; text-transform: uppercase; font-size: 10px; }
 .songmap .chord { font-size: 15px; font-weight: bold; }

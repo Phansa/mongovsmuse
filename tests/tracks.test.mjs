@@ -57,3 +57,29 @@ test("Root Note Showdown is a 36-bar Act I track in A major, at one tempo", () =
   }
   for (const m of t.motif) assert.ok(m.bar + 2 <= t.bars, "motif fits in the song");
 });
+
+test("the boss songs are about 2 minutes, one tempo, and in key", async () => {
+  const { MOTIFS, motifPitch } = await import("../src/game/motifs.js");
+  for (const [boss, tonic, scale] of [["oracle", 48, [0, 2, 3, 5, 7, 8, 10, 11]]]) {
+    const t = T.DEFAULT_TRACKS.find((x) => x.boss === boss);
+    assert.ok(t, `${boss} has a song`);
+    const secs = (t.bars * 4 * 60) / t.bpm;
+    assert.ok(secs >= 110 && secs <= 130, `${t.name} lasts about 2 minutes (${secs.toFixed(0)}s)`);
+    assert.ok(!t.smogcore && !t.editorOnly, "one tempo, and it plays in the game");
+    assert.equal(t.sections.length, t.bars / 4, "one section per 4 bars");
+    assert.equal(t.prog.length, t.bars, "one chord per bar");
+    // natural minor, plus the raised seventh of the dominant chord (harmonic minor)
+    const inKey = (m) => scale.includes((((m - tonic) % 12) + 12) % 12);
+    for (const [root, shape] of t.prog) for (const n of shape) assert.ok(inKey(root + n), `${t.name}: chord tone ${root + n} in key`);
+    for (const L of t.lines) for (const [, n] of L.notes) assert.ok(inKey(t.roots[0] + n), `${t.name}: line note ${n} in key`);
+    for (const m of t.motif) {
+      assert.ok(m.bar + 1 < t.bars, "motif fits in the song");
+      // (Foundry's climb through the tritone is its signature passing note, approved as it is)
+      for (const nt of MOTIFS[m.id].notes) if (!(m.id === "foundry" && nt.n === 6)) assert.ok(inKey(t.roots[0] + motifPitch(nt.n, m.minor)), `${t.name}: ${m.id} note in key`);
+    }
+    assert.ok(t.motif.some((m) => m.id === "muse"), "uses the Muse theme");
+  }
+  const oracle = T.DEFAULT_TRACKS.find((x) => x.boss === "oracle");
+  assert.ok(oracle.motif.some((m) => m.id === "foundry"), "the finale carries Act II's Foundry theme");
+  assert.ok(!oracle.motif.some((m) => m.id === "mongo-vs-muse"), "Act II never uses the main leitmotif");
+});

@@ -35,8 +35,23 @@ export const MOTIFS = Object.freeze({
       { s: 24, n: 7, len: 2 }, { s: 26, n: 5, len: 2 }, { s: 28, n: 3, len: 4 },
     ].map(Object.freeze)),
   }),
+  // The Muses' own theme, for the boss fights: the Overseer's battle (Act I) and the finale, where
+  // the Muses join the Grove against the Oracle. Sly and digital: a 3-3-2 pulse that leans on the
+  // flat sixth, leaps up to the minor third, slides down, then stutters on one note like a glitch
+  // before dropping home. It is minor by nature (no major third or sixth), so it sounds the same
+  // with or without minor: true. Nothing like the leitmotif's rising call or Foundry's hammering.
+  "muse": Object.freeze({
+    name: "Muse",
+    about: "The Muses' theme, for boss fights: a sly 3-3-2 pulse leaning on the flat sixth, a leap to the minor third, a slide down and a glitchy stutter before it drops home.",
+    notes: Object.freeze([
+      { s: 0, n: 7, len: 3 }, { s: 3, n: 8, len: 3 }, { s: 6, n: 7, len: 2 },
+      { s: 8, n: 15, len: 3 }, { s: 11, n: 14, len: 3 }, { s: 14, n: 12, len: 2 },
+      { s: 16, n: 10, len: 3 }, { s: 19, n: 7, len: 3 }, { s: 22, n: 3, len: 2 },
+      { s: 24, n: 7, len: 1 }, { s: 25, n: 7, len: 1 }, { s: 26, n: 7, len: 2 }, { s: 28, n: 0, len: 4 },
+    ].map(Object.freeze)),
+  }),
 });
-export const MOTIF_INSTRUMENTS = ["lead", "brass", "musicbox", "organ", "calliope", "bell", "gearbell", "harp", "pan", "flute", "voice"];
+export const MOTIF_INSTRUMENTS = ["lead", "brass", "musicbox", "organ", "calliope", "bell", "gearbell", "harp", "pan", "flute", "voice", "fuzz", "grindorgan", "whistle"];
 
 // Semitone offset of a motif note in major or minor.
 export function motifPitch(n, minor) {

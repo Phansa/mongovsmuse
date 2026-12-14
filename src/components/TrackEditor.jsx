@@ -26,6 +26,11 @@ const SECTION_INFO = {
   sunrise: "Act I's sunny arc, all 16 bars: dawn (no drums), the band, a half-time bridge, the full grove. Drums and bass vary every bar",
   battle: "Act I's sing-off band for the whole song: each bar's role (count-in, riff, Muse, Mongo, duet, rematch, rush, trade, finale) is set in the song's battle list. Drums and bass vary every bar",
   meadow: "No machines: warm pad, plucked figure, birdsong. In a decay song it sours into soot as it plays",
+  alarm: "Boss incoming: dark pad, siren, data ticks and bleeps. A heartbeat at the start of a song, a pounding kick later on; winds up on its last bar",
+  assault: "Boss fight breakcore, cut up fresh every bar: reese bass, supersaw stabs in a new rhythm each bar, chops, a choke every 8 bars",
+  glitch: "A stuck record: each half bar repeats a slice of the break, creeping up, with stuttering vocal chops",
+  oracle: "Act II boss cathedral: pipe organ, choir, huge half-time drums with anvil and tom runs (no drums at the very top of the song)",
+  ascend: "The Muses join the Grove: pumping supersaws, a driving breakbeat, bouncing bass, an 'ah' choir and climbing bells",
 };
 // the chord in a bar: the song's chord-per-bar list (prog) if it has one, else the 4-chord loop
 const chordOf = (t, b) => (t.prog?.[b] ? t.prog[b] : [t.roots[b % 4], t.shapes[b % 4]]);

@@ -2,6 +2,12 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.35.0
+- New Act II final boss song "Last Prophecy (Oracle Battle)" (96 bpm, C minor, about 2 minutes). It plays while the Oracle is on the board in level 10. The Oracle's cathedral (choir, organ pad, timpani) plays the Foundry theme on a tuned steam whistle, then her sung prophecy, then gritty foundry breakcore with distorted power chords, a fuzz lead, sheet metal and chains. The smog chokes it down to a heartbeat, and the new Muse theme breaks through on a music box, then on brass and voice as the Muses join. The two themes trade to the finale. Steam whistles, pistons, ratchets, hammers and steam vents are scattered all through it. Open it at ?editor/lastprophecyoraclebattle.
+- Boss fights can have their own song (`boss` on a track): it takes over while that boss is on the board.
+- New Muse theme (motif "muse"), and new motif voices: fuzz lead, grind organ and steam whistle.
+- Fixed a low rumble (DC offset) under songs with the reese bass.
+
 ## 1.34.0
 - Clean air brings the colour back: the 3x3 pocket round every Scrubber Fern and Kanopy Leaf is drawn in full colour while the rest of the board stays as gray as the smog. That includes level 10, where each Kanopy Leaf is a patch of colour in the black and white. The board now grays itself as it draws, so the pockets fade softly at their edges.
 

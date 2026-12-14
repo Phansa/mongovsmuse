@@ -410,6 +410,7 @@ button.on { border-color: #8be05a; background: #24502f; }
 .mg-head { font-weight: bold; color: #ff9fe8; margin-bottom: 6px; font-size: 14px; }
 .mg-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 6px 14px; }
 .mg-group { display: flex; align-items: center; gap: 4px; }
+.mg-group.mg-wide { grid-column: 1 / -1; }
 .mg-title { font-size: 12px; opacity: .8; width: 82px; flex: none; }
 .mg-group button { flex: 1; font-size: 12px; padding: 5px 6px; white-space: nowrap; }
 .mg-group button.on { background: #ff5fd2; color: #200018; border-color: #ff9fe8; }
@@ -492,3 +493,15 @@ button.on { border-color: #8be05a; background: #24502f; }
 .speed-pick { display: inline-flex; align-items: center; gap: 4px; color: #8fffe6; font-size: 13px; padding: 0 4px; }
 .speed-pick select { background: #1a1238; color: #8fffe6; border: 1px solid #5b3fc4; border-radius: 8px; padding: 6px 6px; font: inherit; font-size: 14px; cursor: pointer; }
 .speed-pick.on select { border-color: #ffd34d; color: #ffd34d; }
+
+/* Magenta high scores over time */
+.mg-runs-btn { margin-left: 10px; font-size: 12px; padding: 3px 9px; }
+.mg-history { margin: 8px auto; max-width: 420px; font-size: 13px; color: #e9dcff; text-align: center; }
+.mg-history.empty { opacity: .75; }
+.mg-history-head { font-weight: 700; color: #ffd34d; margin-bottom: 6px; }
+.mg-bars { display: flex; align-items: flex-end; gap: 4px; height: 70px; padding: 0 4px; border-bottom: 1px solid rgba(255,255,255,.2); }
+.mg-bar { flex: 1; min-width: 12px; background: linear-gradient(#c24dff, #6b2fd6); border-radius: 4px 4px 0 0; position: relative; }
+.mg-bar.best { background: linear-gradient(#ffe066, #f0a020); }
+.mg-bar.now { outline: 2px solid #8fffe6; }
+.mg-bar span { position: absolute; top: -16px; left: 0; right: 0; font-size: 10px; color: #fff; }
+.mg-history-foot { font-size: 11px; opacity: .7; margin-top: 3px; }

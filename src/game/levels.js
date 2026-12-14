@@ -147,6 +147,12 @@ export function saveEndlessBest(wave) { if (wave > endlessBest()) localStorage.s
 
 export const magentaBest = () => parseInt(localStorage.getItem("mvm-magenta-best") || "0", 10) || 0;
 export function saveMagentaBest(wave) { if (wave > magentaBest()) localStorage.setItem("mvm-magenta-best", String(wave)); }
+// Every Magenta run, oldest first (the last 50): { wave, stopped, secs, at (ms since 1970) }.
+export function magentaRuns() { try { const r = JSON.parse(localStorage.getItem("mvm-magenta-runs") || "[]"); return Array.isArray(r) ? r : []; } catch { return []; } }
+export function saveMagentaRun(run) {
+  localStorage.setItem("mvm-magenta-runs", JSON.stringify([...magentaRuns(), run].slice(-50)));
+  saveMagentaBest(run.wave);
+}
 
 // Best leaf rating per campaign level.
 export function levelStars() { try { return JSON.parse(localStorage.getItem("mvm-stars") || "{}"); } catch { return {}; } }

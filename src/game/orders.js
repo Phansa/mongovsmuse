@@ -11,12 +11,61 @@ export const LABELS = {
   bombs: { save: "save bombs for surges and the boss", free: "use bombs freely" },
 };
 
+// Plants the gardener can be told to focus on, with the short and loose names people type.
+export const FAVOR_PLANTS = {
+  brace: { label: "Brace Sprout", names: ["brace", "sprout", "sprouts", "braces", "shooter", "shooters", "peashooter"] },
+  twin: { label: "Twin Brace", names: ["twin", "twins", "double", "doubles"] },
+  ivy: { label: "Index Ivy", names: ["ivy", "index", "slow", "slower", "slowers"] },
+  shard: { label: "Shard Shrub", names: ["shard", "shards", "shrub", "shrubs", "sharding"] },
+  root: { label: "Replica Set Root", names: ["root", "roots", "replica", "replicas"] },
+};
+// one typo allowed on longer words ("shrd", "shurb", "prioritise" vs "prioritize")
+function near(a, b) {
+  if (a === b) return true;
+  if (Math.min(a.length, b.length) < 4 || Math.abs(a.length - b.length) > 1) return false;
+  let i = 0, j = 0, edits = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { i++; j++; continue; }
+    if (++edits > 1) return false;
+    if (a.length > b.length) i++; else if (b.length > a.length) j++; else if (a[i + 1] === b[j] && a[i] === b[j + 1]) { i += 2; j += 2; } else { i++; j++; }
+  }
+  return edits + (a.length - i) + (b.length - j) <= 1;
+}
+const plantIn = (word) => Object.keys(FAVOR_PLANTS).find((k) => FAVOR_PLANTS[k].names.some((n) => near(word, n)));
+const FOCUS_WORDS = ["focus", "prioritise", "prioritize", "priority", "favour", "favor", "more", "mainly", "mostly", "spam", "only", "lots", "mass", "build", "plant", "use", "go"];
+
+// "focus shard shrub", "spam twins", "mostly ivy", "prioritize shurbs": which plant to favour
+function favorIn(t) {
+  const words = t.replace(/[^a-z\s]/g, " ").split(/\s+/).filter(Boolean);
+  for (let i = 0; i < words.length; i++) {
+    if (!FOCUS_WORDS.some((f) => near(words[i], f))) continue;
+    for (const w of words.slice(i + 1, i + 5)) {
+      if (["on", "the", "a", "of", "some", "all", "in", "with"].includes(w)) continue;
+      const k = plantIn(w);
+      if (k) return { plant: k, span: new RegExp(`${words[i]}\\b.{0,25}?\\b${w}\\b`) };
+    }
+  }
+  return null;
+}
+
 export function interpretOrders(text, current) {
-  const t = ` ${text.toLowerCase()} `;
+  let t = ` ${text.toLowerCase()} `;
   const o = { ...current, priority: [...current.priority] };
   const notes = [];
   const set = (k, v) => { o[k] = v; if (!notes.includes(LABELS[k][v])) notes.push(LABELS[k][v]); };
   const has = (re) => re.test(t);
+
+  // a favourite plant ("focus shard shrub"); taken out of the text so "focus" isn't read twice
+  const stop = /(stop|no|forget|clear|drop)\s+(the\s+)?(focus|favou?rite|favou?ring|spam)\w*/;
+  if (has(stop)) { o.favor = null; notes.push("no favourite plant"); t = t.replace(stop, " "); }
+  else {
+    const fav = favorIn(t);
+    if (fav) {
+      o.favor = fav.plant;
+      notes.push(`focus on ${FAVOR_PLANTS[fav.plant].label}`);
+      t = t.replace(fav.span, " ");
+    }
+  }
 
   if (has(/greed|more (dew|leaf|leaves)|lots of (dew|leaf|leaves)|econom|eco\b|farm|rich/)) set("economy", "greedy");
   if (has(/\blean\b|less (dew|leaf|leaves)|few(er)? (dew|leaf|leaves)|cheap|frugal/)) set("economy", "lean");

@@ -11,6 +11,7 @@ export const DEFAULT_ORDERS = {
   style: "balanced", // turtle | balanced | glass
   bombs: "save", // save | free
   priority: [], // rows (0-4) to protect first
+  favor: null, // a plant to build mostly (brace | twin | ivy | shard | root), or null
 };
 
 const LEAF_TARGET = { greedy: 10, balanced: 6, lean: 3 };
@@ -113,7 +114,7 @@ export function gardenerTick(st, orders, dt) {
       const close = st.muses.some((m) => m.lane === r && colOf(m.x) <= 7);
       const hasWall = st.grid[r].some((p) => p?.type === "root");
       if (hasWall || def[r] === 0) continue;
-      if (close || (o.style === "turtle" && def[r] >= 25 && leafs >= target / 2)) {
+      if (close || (o.style === "turtle" && def[r] >= 25 && leafs >= target / 2) || (o.favor === "root" && leafs >= target / 2)) {
         const c = o.style === "turtle" ? 6 : 5;
         if (put("root", r, c)) return `Wall on row ${r + 1}`;
       }
@@ -126,7 +127,11 @@ export function gardenerTick(st, orders, dt) {
   const firstCol = o.economy === "greedy" ? 2 : 1;
   const needNeighbours = (rr) => [rr - 1, rr + 1].filter((x) => x >= 0 && x < ROWS && threat[x] > def[x]).length;
   let pickT = null;
-  if (can(st, "shard") && needNeighbours(r) >= 1 && o.style !== "turtle") pickT = "shard";
+  // a favourite plant comes first; while it can't be afforded yet, save up for it unless a lane needs help now
+  const fav = o.favor && o.favor !== "root" && st.plants.includes(o.favor) ? o.favor : null;
+  if (fav && can(st, fav)) pickT = fav;
+  else if (fav && threat[r] <= def[r] * 1.5 + 15) return null; // (also while it cools down, so the dew is there when it is ready)
+  else if (can(st, "shard") && needNeighbours(r) >= 1 && o.style !== "turtle") pickT = "shard";
   else if (can(st, "ivy") && o.style === "turtle" && def[r] > 0 && !st.grid[r].some((p) => p?.type === "ivy")) pickT = "ivy";
   else if (can(st, "twin")) pickT = "twin";
   else if (can(st, "ivy") && !st.grid[r].some((p) => p?.type === "ivy") && threat[r] > 20) pickT = "ivy";

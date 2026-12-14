@@ -1,4 +1,5 @@
 import VersionTag from "./components/VersionTag.jsx";
+import MagentaHistory from "./components/MagentaHistory.jsx";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BOSS_ABILITIES, createState, musesLeft, update, cellAt, plant, recall, cooldownLeft, endlessWaveStart, ENDLESS_WAVE_LEN, startTutorial, endTutorial, startDemos, endDemos, rootAccess, rootAccessLeft } from "./game/engine.js";
 import { TUTORIAL, markTutorialSeen } from "./game/tutorial.js";
@@ -11,7 +12,7 @@ import Hud from "./components/Hud.jsx";
 import Overlay from "./components/Overlay.jsx";
 import Cutscene from "./components/Cutscene.jsx";
 import Finale from "./components/Finale.jsx";
-import { CAMPAIGN, campaignLevel, campaignProgress, unlockLevel, endlessLevel, endlessBest, saveEndlessBest, levelStars, saveStars, starsFor, magentaBest, saveMagentaBest, ACT2_START, ACT2_SOON } from "./game/levels.js";
+import { CAMPAIGN, campaignLevel, campaignProgress, unlockLevel, endlessLevel, endlessBest, saveEndlessBest, levelStars, saveStars, starsFor, magentaBest, saveMagentaBest, magentaRuns, saveMagentaRun, ACT2_START, ACT2_SOON } from "./game/levels.js";
 import MagentaPanel from "./components/MagentaPanel.jsx";
 import { DEFAULT_ORDERS, gardenerTick } from "./game/gardener.js";
 import SideCharacter from "./components/SideCharacter.jsx";
@@ -361,7 +362,10 @@ export default function App() {
   // Atlas Infinite: remember the best wave reached.
   useEffect(() => {
     if (mode === "endless" && snap.status === "lost") saveEndlessBest(snap.wave);
-    if (mode === "magenta" && snap.status === "lost") saveMagentaBest(snap.wave);
+    if (mode === "magenta" && snap.status === "lost") {
+      // Magenta's score is the wave reached; every run is kept so progress shows over time
+      saveMagentaRun({ wave: snap.wave, stopped: snap.stats.musesDropped, secs: Math.round(snap.time), at: Date.now() });
+    }
   }, [snap.status, mode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Keys on the title and map screens (kept in a ref so the listener sees fresh state).
@@ -439,7 +443,7 @@ export default function App() {
       <SideCharacter who="mongo" quote="MongoDB is web scale" line={lines.mongo} />
       <div className="game">
         <Hud snap={snap} selected={selected} onPick={onPick} onRootAccess={triggerRootAccess} meters={!intro && !!snap.demo && !!DEMOS[snap.demo.id].meters} highlight={intro ? null : snap.demo ? DEMOS[snap.demo.id].card : snap.tutorial ? TUTORIAL[snap.tutorial].card : null} />
-        {mode === "magenta" && <MagentaPanel orders={orders} setOrders={setOrders} log={mgLog} addLog={addLog} />}
+        {mode === "magenta" && <MagentaPanel orders={orders} setOrders={setOrders} log={mgLog} addLog={addLog} history={<MagentaHistory runs={magentaRuns()} best={magentaBest()} />} />}
         <div className={`board-wrap${snap.phase === "surge" && snap.status === "playing" ? " surging" : ""}`}>
           <GameCanvas
             stateRef={stateRef}
@@ -557,8 +561,10 @@ export default function App() {
           ) : mode === "magenta" ? (
             <Overlay foe={foeName(snap.act2)} status={snap.status} paused={paused} onResume={() => setPaused(false)} stats={snap.stats} time={snap.time}
               title={snap.status === "lost" ? `Magenta: wave ${snap.wave}` : null}
-              subtitle={snap.status === "lost" ? (snap.wave > bestBefore ? "🏆 New best!" : `Best: wave ${Math.max(bestBefore, snap.wave)}`) : null}
-              actions={[{ label: "Try again", onClick: startMagenta }, { label: "🏠 Home", onClick: toTitle }]} />
+              subtitle={snap.status === "lost" ? (snap.wave > bestBefore ? (bestBefore ? `🏆 New high score! (was wave ${bestBefore})` : "🏆 First high score set!") : `High score: wave ${Math.max(bestBefore, snap.wave)}`) : null}
+              actions={[{ label: "Try again", onClick: startMagenta }, { label: "🏠 Home", onClick: toTitle }]}>
+              <MagentaHistory runs={magentaRuns()} best={magentaBest()} latest />
+            </Overlay>
           ) : mode === "endless" ? (
             <Overlay foe={foeName(snap.act2)} status={snap.status} paused={paused} onResume={() => setPaused(false)} stats={snap.stats} time={snap.time}
               title={snap.status === "lost" ? `Atlas Infinite: wave ${snap.wave}` : null}

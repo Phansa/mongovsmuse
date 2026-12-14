@@ -2,6 +2,10 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.23.0
+- Magenta: typed orders understand "focus <plant>" (short names, synonyms, typos, "stop the focus"), and the gardener builds mostly that plant, saving dew while it cools down. New Focus plant buttons.
+- Magenta high scores over time: every run is saved with its date; the end screen says if you beat your best, and a 📈 High scores panel shows your best wave and recent runs.
+
 ## 1.22.4
 - Tutorial: the same big bobbing yellow arrow used on the board now also points at the plant card (or Recall) you need to press.
 

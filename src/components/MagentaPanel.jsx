@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { interpretOrders, LABELS } from "../game/orders.js";
+import { interpretOrders, LABELS, FAVOR_PLANTS } from "../game/orders.js";
 
 const GROUPS = [
   { key: "economy", title: "Economy", opts: [["lean", "Lean"], ["balanced", "Balanced"], ["greedy", "Greedy"]] },
@@ -9,8 +9,9 @@ const GROUPS = [
 ];
 
 // Magenta mode: the player gives the AI gardener standing orders.
-export default function MagentaPanel({ orders, setOrders, log, addLog }) {
+export default function MagentaPanel({ orders, setOrders, log, addLog, history }) {
   const [text, setText] = useState("");
+  const [showRuns, setShowRuns] = useState(false);
   const change = (key, v) => {
     setOrders({ ...orders, [key]: v });
     addLog(`Orders: ${LABELS[key][v]}.`);
@@ -32,7 +33,10 @@ export default function MagentaPanel({ orders, setOrders, log, addLog }) {
   };
   return (
     <div className="magenta-panel">
-      <div className="mg-head">🤖 Magenta: you give the orders, the AI gardener plants</div>
+      <div className="mg-head">🤖 Magenta: you give the orders, the AI gardener plants
+        <button className={`mg-runs-btn${showRuns ? " on" : ""}`} onClick={() => setShowRuns((v) => !v)}>📈 High scores</button>
+      </div>
+      {showRuns && history}
       <div className="mg-groups">
         {GROUPS.map((g) => (
           <div className="mg-group" key={g.key}>
@@ -42,6 +46,13 @@ export default function MagentaPanel({ orders, setOrders, log, addLog }) {
             ))}
           </div>
         ))}
+        <div className="mg-group mg-wide">
+          <span className="mg-title">Focus plant</span>
+          {[[null, "Any"], ...Object.entries(FAVOR_PLANTS).map(([k, p]) => [k, p.label.split(" ").slice(-1)[0]])].map(([k, label]) => (
+            <button key={label} className={(orders.favor ?? null) === k ? "on" : ""} title={k ? `Build mostly ${FAVOR_PLANTS[k].label}` : "No favourite plant"}
+              onClick={() => { setOrders({ ...orders, favor: k }); addLog(k ? `Orders: focus on ${FAVOR_PLANTS[k].label}.` : "Orders: no favourite plant."); }}>{label}</button>
+          ))}
+        </div>
         <div className="mg-group">
           <span className="mg-title">Priority rows</span>
           {[0, 1, 2, 3, 4].map((r) => (

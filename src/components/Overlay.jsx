@@ -1,6 +1,6 @@
 // Pause and end-of-level screens. On a finished level it shows a leaf rating
 // and the run's stats as a little JSON document.
-export default function Overlay({ foe = "Muses", status, paused, onRestart, onResume, title: custom, subtitle, actions, stats, time, stars }) {
+export default function Overlay({ foe = "Muses", status, paused, onRestart, onResume, title: custom, subtitle, actions, stats, time, stars, children }) {
   if (status === "playing" && !paused) return null;
   const title = paused && status === "playing" ? "Paused"
     : custom ? custom : status === "won" ? "The Grove is safe!" : `The ${foe} got in!`;
@@ -14,6 +14,7 @@ export default function Overlay({ foe = "Muses", status, paused, onRestart, onRe
     <div className={`overlay ${status}`}>
       <h2>{title}</h2>
       {done && subtitle && <div className="subtitle">{subtitle}</div>}
+      {done && children}
       {done && stars && (
         <div className="stars" title="1 for winning, 1 for no Rollbacks used, 1 for no plants lost">
           {[1, 2, 3].map((n) => <span key={n} className={n <= stars ? "" : "off"}>🍃</span>)}

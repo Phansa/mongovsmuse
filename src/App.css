@@ -593,11 +593,20 @@ button.on { border-color: #8be05a; background: #24502f; }
   .ally-bubble { max-width: 170px; font-size: 12px; padding: 5px 8px; }
 }
 
-/* Developer mode toggle (title screen) and its note on the level map */
-.dev-toggle { margin-top: 10px; font-size: 12px; padding: 6px 12px; opacity: .75; background: rgba(0, 0, 0, .45); border-color: #6d4bff88; }
-.dev-toggle.on { opacity: 1; border-color: #ffb347; color: #ffd08a; }
+/* Developer mode checkbox (in the footer, beside Report a bug) and its note on the level map */
+.dev-check { display: inline-flex; align-items: center; gap: 4px; color: #8fffe6; cursor: pointer; white-space: nowrap; user-select: none; }
+.dev-check input { margin: 0; width: 14px; height: 14px; accent-color: #ffb347; cursor: pointer; }
+.dev-check.on { color: #ffd08a; }
+.dev-wrap, footer a, .sheet-footer a { white-space: nowrap; }
 .dev-note { font-size: 13px; color: #ffd08a; background: rgba(0, 0, 0, .45); padding: 4px 12px; border-radius: 999px; }
-@media (max-width: 760px), (max-height: 520px) { .dev-toggle { margin-top: 6px; font-size: 11px; padding: 6px 10px; } .dev-note { font-size: 11px; } }
+/* The phone's full-screen title and map sheets hide the page footer, so they show their own copy. */
+.sheet-footer { display: none; }
+@media (max-width: 760px), (max-height: 520px) {
+  .dev-note { font-size: 11px; }
+  .sheet-footer { display: block; margin-top: 14px; font-size: 12px; opacity: .7; text-align: center; line-height: 2; cursor: default; }
+  .sheet-footer .dev-sep { display: none; }
+  .sheet-footer .dev-wrap, .sheet-footer .dev-check { display: flex; justify-content: center; gap: 6px; }
+}
 .ally-portrait.golden .ally-frame { border-color: #ffe75e; box-shadow: 0 0 26px #ffd84dcc; background: radial-gradient(circle at 50% 40%, #6a5216, #1a1204); }
 .ally-portrait.golden .ally-name { background: #ffe75e; }
 .ally-portrait.golden .ally-bubble { border-color: #ffe75e; background: #fffbe6; color: #4a3500; }

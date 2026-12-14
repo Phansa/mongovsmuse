@@ -92,6 +92,13 @@ export default function App() {
   const [progress, setProgress] = useState(campaignProgress);
   const [dev, setDev] = useState(devMode);
   const toggleDev = () => { setDevMode(!dev); setDev(!dev); setProgress(campaignProgress()); setCredits(groveSave().credits); };
+  // The footer links, with the developer mode checkbox beside Report a bug. The phone's full-screen
+  // title and map sheets cover the page footer, so they carry their own copy (.sheet-footer).
+  const footerLinks = (
+    <>
+      <a href="?editor" style={{ color: "#8fffe6" }}>🎛 Song editor</a> · <a href="?stings" style={{ color: "#8fffe6" }}>🔊 Cutscene sounds</a> · <a href="https://github.com/Phansa/mongovsmuse/issues/new" target="_blank" rel="noreferrer" style={{ color: "#8fffe6" }}>🐞 Report a bug</a><span className="dev-wrap"><span className="dev-sep"> · </span><label className={`dev-check${dev ? " on" : ""}`} title="Opens every campaign level and gives a pretend wallet. Your real save is untouched." onClick={(e) => e.stopPropagation()}><input type="checkbox" checked={dev} onChange={(e) => { toggleDev(); e.target.blur(); }} />🛠 Developer mode</label></span>
+    </>
+  );
   const [scene, setScene] = useState(null); // { id, then }
   const [muted, setMutedState] = useState(isMuted());
   const [speed, setSpeed] = useState(1);
@@ -634,7 +641,7 @@ export default function App() {
                 <AtlasBook size={22} /> <span><b>The Grove</b> · {credits} Atlas credits<small>Spend your credits for power-ups</small></span>
               </button>
               <div className="intro-hint">{touch ? "Tap a mode to start" : "Space to start"}</div>
-              <button className={`dev-toggle${dev ? " on" : ""}`} onClick={toggleDev}>🛠 Developer mode: {dev ? "on · all levels open" : "off"}</button>
+              <div className="sheet-footer">{footerLinks}</div>
             </div>
           )}
           {intro === "map" && (
@@ -666,6 +673,7 @@ export default function App() {
               </div>
               <div className="intro-hint">{touch ? "Tap a level to play" : "Space to play · Esc to go back"}</div>
               <button className="back" onClick={toTitle}>← Back</button>
+              <div className="sheet-footer">{footerLinks}</div>
             </div>
           )}
           {intro === "start" && (
@@ -777,7 +785,7 @@ export default function App() {
       {(mode === "magenta" || (mode === "campaign" && snap.act3 && !intro)) && !snap.timeStop && <div className={`magenta-tint tint-${MAGENTA_TINT}`} aria-hidden="true" />}
       <VersionTag />
       <canvas ref={ghostRef} className="ghost" width={80} height={88} />
-      <footer>{!touch && <span className="keys">Keys: 1 to 8 pick plants, arrows pick a mode or level, Esc cancels, Space starts and pauses, M mutes, N skips the song, F toggles 2x speed (up to 5x in Magenta). Right-click or Recall removes a plant for half its dew back. · </span>}<a href="?editor" style={{ color: "#8fffe6" }}>🎛 Song editor</a> · <a href="?stings" style={{ color: "#8fffe6" }}>🔊 Cutscene sounds</a> · <a href="https://github.com/Phansa/mongovsmuse/issues/new" target="_blank" rel="noreferrer" style={{ color: "#8fffe6" }}>🐞 Report a bug</a></footer>
+      <footer>{!touch && <span className="keys">Keys: 1 to 8 pick plants, arrows pick a mode or level, Esc cancels, Space starts and pauses, M mutes, N skips the song, F toggles 2x speed (up to 5x in Magenta). Right-click or Recall removes a plant for half its dew back. · </span>}{footerLinks}</footer>
     </main>
   );
 }

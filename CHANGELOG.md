@@ -2,6 +2,9 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 2.3.1
+- Fix: developer mode is now a checkbox next to "Report a bug" in the footer, instead of a button on the home screen that overlapped the other buttons on phones. The phone's full-screen home and level map pages show the footer links (and the checkbox) at the bottom. It works the same: every level opens and your real save is untouched.
+
 ## 2.3.0
 - New: **Magenta is a character.** The AI gardener is now a little CRT telly with rabbit-ear antennas (one is a sprout) and a relentlessly cheerful line-art face on a pink screen. Nine faces: happy, planting (a wink), thinking, listening (REC), cheer, worried (clenched grin), sad, away (in a meeting) and hive (hexagon eyes).
 - As Sync rises in Act III its picture tears, ghosts and fills with static. The smile never drops.

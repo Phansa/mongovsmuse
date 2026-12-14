@@ -228,7 +228,6 @@ export const CAMPAIGN = [
     intro: "consensus", outro: "consensusEnd", unlocks: ["airgap"], demos: ["airgap", "amuse"],
     magenta: true, handPlant: true, sync: 0.75, suggest: { first: 30, every: 18, window: 5, goodChance: 0.3, veto: true },
     phantoms: { first: 26, every: 13 }, meeting: { t: 96, length: 12 },
-    winTitle: "To be continued…",
     build: () => ({
       spawns: waves((add) => {
         add(24, "amuse"); add(36, "scraper"); add(46, "amuse"); add(56, "injector"); add(66, "dots"); add(74, "amuse", 2, 4);
@@ -242,10 +241,31 @@ export const CAMPAIGN = [
       finalWave: { t: 196, warn: 6, length: 18 },
     }),
   },
+  {
+    // Level 15, the end of Act III: the Singularity. Sync starts at 90%, so Magenta is slow and sees
+    // things; you plant by hand (Air-Gap lanes, and Reboot Roses anywhere). Reboot Roses free the
+    // hive's captives, who then fight for the Grove; Spawnlings dropped lower Sync. At the gold flag
+    // the Architect comes in golden. The Singularity can't be beaten by damage alone: at its last
+    // sliver you type the one real order, "disconnect".
+    id: "singularity", act: 3, title: "The Singularity", blurb: "Boss fight: bring Magenta home.",
+    plants: ["leaf", "brace", "captcha", "nettle", "clover", "lichen", "airgap", "reboot"], startDew: 400,
+    intro: "singularity", outro: "singularityEnd", unlocks: ["reboot"], demos: ["reboot", "spawnling", "disconnect"],
+    magenta: true, handPlant: true, sync: 0.9, phantoms: { first: 40, every: 16 }, architectAt: 150,
+    winTitle: "Disconnected!", finale3: true,
+    build: () => ({
+      spawns: waves((add) => {
+        add(22, "amuse"); add(32, "scraper", 2, 2); add(42, "duet"); add(52, "amuse", 2, 3); add(60, "dots");
+        add(72, "singularity");
+        add(76, "amuse", 2, 2); add(90, "scraper", 2, 2); add(104, "duet"); add(116, "dots"); add(128, "amuse", 2, 3);
+        add(150, "amuse", 3, 2); add(156, "crawler"); add(164, "duet"); add(176, "dots", 2, 3); add(190, "amuse", 2, 2);
+      }),
+      checkpoint: { t: 72, warn: 6, length: 15 },
+    }),
+  },
 ];
 // Levels still to come (shown locked on the map).
 export const ACT2_SOON = [];
-export const ACT3_SOON = ["The Singularity"];
+export const ACT3_SOON = [];
 export const ACT2_START = CAMPAIGN.findIndex((l) => l.act === 2);
 export const ACT3_START = CAMPAIGN.findIndex((l) => l.act === 3);
 
@@ -280,7 +300,7 @@ export function campaignLevel(i) {
     smog: def.smog || 0, vents: def.vents || [], blocked: def.blocked || [], act2: def.act === 2, allies: def.allies || null, goldenEvent: def.goldenEvent || null,
     // Act III: the Magenta gardener plays, with Root Access, Sync, suggestions and hallucinations
     act3: def.act === 3, magenta: !!def.magenta, rootAccess: !!def.magenta, sync: def.sync || 0, suggest: def.suggest || null, phantoms: def.phantoms || null,
-    handPlant: !!def.handPlant, meeting: def.meeting || null };
+    handPlant: !!def.handPlant, meeting: def.meeting || null, architectAt: def.architectAt ?? null };
 }
 
 // Developer mode: every campaign level is open for testing. It is its own flag, so the

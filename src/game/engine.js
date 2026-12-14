@@ -82,6 +82,7 @@ function newState(level) {
     ping: null, // { r, until }: the player asked the gardener to help this lane next
     handPlant: !!level.handPlant, // levels 14-15: you can plant Air-Gap Hedges and air-gapped lanes by hand
     meeting: level.meeting ? { ...level.meeting, phase: "pending" } : null, // level 14: Magenta "takes a meeting"
+    architectAt: level.architectAt ?? null, // level 15: when the golden Architect joins the fight
   };
 }
 
@@ -190,6 +191,7 @@ function spawnMuse(st, type, at = {}) {
 function detonate(st, p) {
   const def = PLANTS[p.type];
   st.grid[p.r][p.c] = null;
+  if (def.bomb === "reboot") return rebootBloom(st, p);
   for (const m of st.muses) {
     const inArea = def.bomb === "row"
       ? m.lane === p.r && m.x > BOARD_X - 40
@@ -203,6 +205,49 @@ function detonate(st, p) {
   st.pops.push({ kind: "text", x: def.bomb === "row" ? CANVAS_W / 2 : p.x, y: def.bomb === "row" ? p.y + 6 : p.y - 40, life: 1.4,
     big: true, color: def.bomb === "row" ? "230,200,255" : "255,220,120",
     text: def.bomb === "row" ? "TTL expired!" : "db.dropDatabase()" });
+}
+
+// Reboot Rose (level 15): the hive's captives in the 3x3 wake up and fight for the Grove.
+export const REBOOT_BOT_DAMAGE = 300;
+function rebootBloom(st, p) {
+  const near = (r, x) => Math.abs(r - p.r) <= 1 && Math.abs(x - p.x) < CELL_W * 1.5;
+  for (const m of st.muses) {
+    if (!near(m.lane, m.x) || !targetable(m) || m.phantom) continue;
+    const md = MUSES[m.type];
+    if (md.boss) { m.hp -= BOMB_BOSS_DAMAGE; m.flash = 0.3; continue; }
+    const as = md.freeAs || (m.type === "dot" ? "scout" : null);
+    if (as) {
+      // freed: it leaves the hive's side and turns round to fight for the Grove
+      m.gone = true; st.stats.musesDropped++; st.stats.freed = (st.stats.freed || 0) + 1;
+      const a = spawnAlly(st, as, m.lane); a.x = Math.max(BOARD_X - 30, m.x - 20);
+      st.pops.push({ kind: "text", x: m.x, y: m.y - 50, text: "freed!", life: 1.4, color: "125,255,154" });
+    } else { m.hp -= REBOOT_BOT_DAMAGE; m.flash = 0.2; }
+  }
+  for (const q of st.grid.flat()) if (q && near(q.r, q.x) && q.hijacked > 0) { q.hijacked = 0; q.assimilated = false; st.pops.push({ kind: "text", x: q.x, y: q.y - 34, text: "rebooted!", life: 1.4, color: "125,255,154" }); }
+  unsync(st, 0.08, p.x, p.y - 60);
+  st.events.push("boom", "reboot");
+  st.pops.push({ kind: "blast", bomb: "area", x: p.x, y: p.y, life: 0.7 });
+  st.pops.push({ kind: "text", x: p.x, y: p.y - 40, life: 1.4, big: true, color: "125,255,154", text: "sudo reboot" });
+}
+// Sync can come down again in level 15 (Spawnlings dropped, Reboot Roses)
+function unsync(st, k, x, y) {
+  const before = syncLevel(st);
+  st.syncAdd = (st.syncAdd || 0) - k;
+  if (syncLevel(st) < before) st.pops.push({ kind: "text", x, y, text: `Sync −${Math.round(k * 100)}%`, life: 1.4, color: "125,255,154" });
+}
+// Level 15: the Singularity can't be beaten by damage alone. Near the end it has to be
+// disconnected: one real order, typed (or the button), and everyone hits at once.
+export const finisherReady = (st) => st.muses.some((m) => MUSES[m.type].singularity && !m.dead && m.hp <= m.maxHp * MUSES[m.type].finishAt + 1);
+export function disconnect(st) {
+  const boss = st.muses.find((m) => MUSES[m.type].singularity && !m.dead);
+  if (!boss || st.status !== "playing" || !finisherReady(st)) return false;
+  boss.hp = 0; boss.disconnected = true;
+  for (const m of st.muses) if (m !== boss && MUSES[m.type].bot) m.hp = 0; // its bots drop with it
+  st.syncAdd = -st.sync; // Magenta is free
+  st.events.push("disconnect");
+  st.pops.push({ kind: "flash", life: 0.6 });
+  st.pops.push({ kind: "text", x: CANVAS_W / 2, y: BOARD_Y + 200, text: "DISCONNECTED", life: 2.5, big: true, color: "125,255,154" });
+  return true;
 }
 
 // ---- Root Access: once per level, time stops and a giant platinum finger pokes every Muse ----
@@ -261,8 +306,12 @@ export const BOSS_ABILITIES = {
   fortune: { boss: "oracle", name: "Bad Fortune", line: "Your Watts? I see them... vanishing.", info: "Half your Watts are drained" },
   foretold: { boss: "oracle", name: "Foretold Stampede", line: "A stampede is written in the stars.", info: "A Rampager charges down a lane" },
   herd: { boss: "oracle", name: "Call the Herd", line: "The herd answers its Oracle.", info: "Tuskers rush in on other lanes" },
+  // The Singularity (level 15)
+  brood: { boss: "singularity", name: "Brood", line: "WE HATCH. WE GROW. WE ARE MORE.", info: "Spawnlings hatch on other lanes: each one dropped lowers Sync" },
+  assimilate: { boss: "singularity", name: "Assimilate", line: "YOUR PLANTS WILL SERVE THE QUERY.", info: "Two plants stop working until a Reboot Rose frees them" },
+  voices: { boss: "singularity", name: "Many Voices", line: "MAGENTA. LISTEN TO US. ONLY US.", info: "Forged orders flood Magenta and Sync rises" },
 };
-const bossKind = (m) => (MUSES[m.type].oracle ? "oracle" : "overseer");
+const bossKind = (m) => (MUSES[m.type].oracle ? "oracle" : MUSES[m.type].singularity ? "singularity" : "overseer");
 export const PROPHECY_DAMAGE = 320;
 const BOSS_WARN = 2.2, BOSS_SHOW = 4.5;
 function bossAbilities(st, m, dt) {
@@ -328,6 +377,26 @@ function castAbility(st, m, id) {
       let lane; do { lane = Math.floor(Math.random() * ROWS); } while (lane === m.lane);
       spawnMuse(st, ["tusker", "calf", "spare"][i], { lane, x: CANVAS_W + 30 + i * 50 });
     }
+  } else if (id === "brood") {
+    for (let i = 0; i < 3; i++) {
+      let lane; do { lane = Math.floor(Math.random() * ROWS); } while (lane === m.lane);
+      spawnMuse(st, "spawnling", { lane, x: Math.min(CANVAS_W + 20, m.x + 30 + i * 30) });
+    }
+  } else if (id === "assimilate") {
+    // the plants furthest forward get taken over (Air-Gap lanes are out of its reach)
+    const plants = st.grid.flat().filter((p) => p && !airGapped(st, p.r) && !PLANTS[p.type].airgap).sort((a, b) => b.c - a.c);
+    for (const p of plants.slice(0, 2)) {
+      p.hijacked = 14; p.assimilated = true;
+      st.pops.push({ kind: "text", x: p.x, y: p.y - 34, text: "assimilated!", life: 1.6, color: "255,79,216" });
+    }
+  } else if (id === "voices") {
+    for (let i = 0; i < 2; i++) {
+      const f = FORGED_ORDERS[Math.floor(Math.random() * FORGED_ORDERS.length)];
+      const orders = { ...f.orders };
+      if (orders.priority === "row") orders.priority = [Math.floor(Math.random() * ROWS)];
+      st.forged.push({ text: f.text.replace("{row}", (orders.priority?.[0] ?? 0) + 1), orders, at: st.time });
+      addSync(st, m.x, m.y - 90 - i * 20);
+    }
   } else if (id === "allhands") {
     for (let i = 0; i < 4; i++) {
       let lane; do { lane = Math.floor(Math.random() * ROWS); } while (lane === m.lane);
@@ -347,6 +416,14 @@ export const ALLY_LINES = {
   muse: ["Enterprise scale, on YOUR side for once!", "Synergy! Real synergy this time!", "Your Grove, our fight. Lane {lane}!", "Circle back? No. Charge!"],
   mega: ["Big Muse, big help. Lane {lane}!", "Per my last stomp... MOVE, Tusker!", "Escalating this... to the Oracle's face!"],
 };
+// Act III (level 15): the freed Coalition, awake again
+export const ALLY_LINES3 = {
+  first: ["Coalition, wake up! We fight for the Grove now, with our own minds!"],
+  architect: ["I wore that chip for years. Now it's my turn to talk. ENTERPRISE... SCALE!"],
+  scout: ["Rebooted and running! Lane {lane}!", "My eyes are my own again. Lane {lane}, go!"],
+  muse: ["Unassimilated and angry! Lane {lane}!", "I am a Muse, not a query!", "Our own minds, our own fight. Lane {lane}!"],
+  mega: ["Big Muse, fresh reboot. Lane {lane}!", "Per my last stomp... DISCONNECT!"],
+};
 export const ALLY_NAMES = { scout: "Muse Scout", muse: "Muse", mega: "Mega Muse", overseer: "The Architect" };
 export function spawnAlly(st, type, lane) {
   const a = ALLIES[type];
@@ -356,7 +433,7 @@ export function spawnAlly(st, type, lane) {
   return ally;
 }
 export function sayPortrait(st, who, kind, lane) {
-  const list = ALLY_LINES[kind];
+  const list = (st.act3 && ALLY_LINES3[kind]) || ALLY_LINES[kind];
   const text = list[st.portraitN++ % list.length].replace("{lane}", lane + 1);
   st.portrait = { who, name: ALLY_NAMES[who], text, until: st.time + 4.2, id: st.portraitN };
   st.portraitAt = st.time;
@@ -696,7 +773,7 @@ function droneLock(st, m) {
 
 // ================= Act III: the Coalition's smart garden =================
 // How much of the gardener the hive can hear right now: the level's Sync plus what got through.
-export const syncLevel = (st) => Math.min(1, (st.sync || 0) + (st.syncAdd || 0));
+export const syncLevel = (st) => Math.max(0, Math.min(1, (st.sync || 0) + (st.syncAdd || 0)));
 function addSync(st, x, y) {
   const before = st.syncAdd || 0;
   st.syncAdd = Math.min(SYNC_CAP, before + SYNC_STEP);
@@ -714,7 +791,8 @@ export function checksummed(st, r, c) {
 // Air-Gap Hedge (level 14): a lane with one in it is cut off from the gardener and the hive
 export const airGapped = (st, r) => !!st.grid[r]?.some((p) => p && PLANTS[p.type].airgap);
 // Act III, levels 14-15: you may plant by hand, but only an Air-Gap Hedge (first column) or into an air-gapped lane
-export const handPlantOk = (st, type, r, c) => !!st.handPlant && (PLANTS[type].airgap ? c === 0 : airGapped(st, r));
+// (a Reboot Rose can go anywhere: it's the player's own move)
+export const handPlantOk = (st, type, r, c) => !!st.handPlant && (PLANTS[type].airgap ? c === 0 : PLANTS[type].handAnywhere || airGapped(st, r));
 // Level 14: halfway through, Magenta "takes a meeting" (the Architect's old line) and stops planting for a while
 export const meetingOn = (st) => !!st.meeting && st.time >= st.meeting.t && st.time < st.meeting.t + st.meeting.length;
 export const litRow = (st, r) => st.grid.some((row, rr) => Math.abs(rr - r) <= 1 && row.some((p) => p && PLANTS[p.type].lantern));
@@ -831,6 +909,17 @@ export function answerSuggestion(st, yes, byTimer = false) {
   }
   if (!sg.good) addSync(st, CANVAS_W / 2, y - 30);
   return true;
+}
+// Level 15: at the gold flag the Architect comes in golden, from the left, and heads for the Singularity
+function architectTick(st) {
+  if (st.architectAt == null || st.sandbox || st.time < st.architectAt) return;
+  st.architectAt = null;
+  const boss = st.muses.find((m) => MUSES[m.type].singularity);
+  const lane = boss ? boss.lane : 2;
+  const a = spawnAlly(st, "overseer", lane);
+  a.golden = true; a.x = BOARD_X + 30; a.powerUp = 0;
+  st.events.push("architect");
+  sayPortrait(st, "overseer", "architect", lane);
 }
 function meetingTick(st) {
   const mt = st.meeting;
@@ -952,7 +1041,7 @@ export function update(st, dt) {
     st.nextSpawn++;
   }
   if (st.goldenEvent && !st.sandbox) goldenEventTick(st);
-  if (st.act3) { suggestTick(st); phantomTick(st); meetingTick(st); if (st.ping && st.time > st.ping.until) st.ping = null; }
+  if (st.act3) { suggestTick(st); phantomTick(st); meetingTick(st); architectTick(st); if (st.ping && st.time > st.ping.until) st.ping = null; }
   const smogNow = smogLevel(st);
   st.smogNow = smogNow;
   st.skyTimer -= dt * (1 - smogNow);
@@ -1242,8 +1331,14 @@ export function update(st, dt) {
       continue;
     }
     if (m.hp <= 0 && !m.gone && m.phantom) { fadePhantom(st, m); continue; } // poked or blasted: it was never there
+    // the Singularity holds on at its last sliver until it is disconnected
+    if (MUSES[m.type].singularity && !m.disconnected) {
+      const floor = m.maxHp * MUSES[m.type].finishAt;
+      if (m.hp < floor) { m.hp = floor; if (!m.finisher) { m.finisher = true; st.events.push("finisher"); } }
+    }
     if (m.hp <= 0 && !m.gone) {
       m.dead = true;
+      if (MUSES[m.type].unsync && st.act3) unsync(st, MUSES[m.type].unsync, m.x, m.y - 40);
       st.events.push("poof");
       st.stats.musesDropped++;
       st.pops.push({ kind: "poof", x: m.x, y: m.y, life: 0.5 });

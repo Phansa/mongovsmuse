@@ -21,7 +21,7 @@ import { level1 } from "./game/level1.js";
 import { DEFAULT_ORDERS, gardenerTick } from "./game/gardener.js";
 import SideCharacter from "./components/SideCharacter.jsx";
 import { MUSE_LINES, TUSKER_LINES, COALITION_LINES, ROOT_LINES, FOE_DEFEAT, banterFor, foeName, pick } from "./game/quotes.js";
-import { cellAt as boardCell, handPlantOk, airGapped } from "./game/engine.js";
+import { cellAt as boardCell, handPlantOk, airGapped, finisherReady, disconnect } from "./game/engine.js";
 import { getVolumes, setMusicVolume, setMusicHold, setSfxVolume, unlock, isMuted, setMuted, restartMusic, trackName, nextTrack, playVictory, playHome, playGrove, setPlaylist, playBoss, pickableTracks, playTrackNamed, isShuffle, setShuffle, isRepeat, setRepeat } from "./game/audio.js";
 import "./App.css";
 
@@ -49,6 +49,7 @@ function snapshot(st) {
     act3: !!st.act3, sync: st.act3 ? syncLevel(st) : 0, foe: st.act3 ? 3 : st.vents.length > 0 || st.smog > 0,
     suggestion: st.suggestion ? { ...st.suggestion, left: Math.max(0, st.suggestion.until - st.time), window: st.suggestCfg.window, veto: !!st.suggestCfg.veto } : null,
     handPlant: !!st.handPlant,
+    finisher: st.act3 && finisherReady(st), // level 15: the Singularity is ready to be disconnected
     rootAccess: rootAccessLeft(st), timeStop: !!st.timeStop, hard: !!st.hard,
     tutorial: st.tutorial && st.tutorial.step !== "over" ? st.tutorial.step : null,
     bossCast: st.bossCast && st.time < st.bossCast.until ? { id: st.bossCast.id, warn: st.time < st.bossCast.castAt } : null,
@@ -145,6 +146,12 @@ export default function App() {
       setMgLog((x) => [...x.slice(-20), "Magenta: Sorry, I'm taking a meeting.", "The Architect: I know that line. I said that line. Don't make my mistake, kid."]);
       say("muse", ["Take your time, Magenta. We'll look after the Grove."], { hold: 5 });
     }
+    if (events.includes("finisher")) {
+      setMgLog((x) => [...x.slice(-20), "The Architect: It's hanging by a thread! Give it the one real order: disconnect!"]);
+      say("mongo", ["It's hanging by a thread! Type: disconnect!"], { hold: 6 });
+    }
+    if (events.includes("disconnect")) say("mongo", ["Disconnected. Welcome home, Magenta."], { hold: 6 });
+    if (events.includes("architect")) setMgLog((x) => [...x.slice(-20), "The Architect: I wore that chip for years. My turn to talk."]);
     if (events.includes("meetingEnd")) setMgLog((x) => [...x.slice(-20), "Magenta: …You're right. Meeting's over. I'm back."]);
     if (events.includes("won")) say("muse", FOE_DEFEAT[act2 === 3 ? "coalition" : act2 ? "tusker" : "muse"], { hold: 6 });
   }, [say]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -541,7 +548,7 @@ export default function App() {
         <Hud snap={snap} selected={selected} onPick={onPick} onRootAccess={triggerRootAccess} meters={!intro && !!snap.demo && !!DEMOS[snap.demo.id].meters} highlight={intro ? null : snap.demo ? DEMOS[snap.demo.id].card : snap.tutorial ? TUTORIAL[snap.tutorial].card : null} />
         {mode === "magenta" && <MagentaPanel orders={orders} setOrders={setOrders} log={mgLog} addLog={addLog} plants={snap.plants} history={<MagentaHistory runs={magentaRuns()} best={magentaBest()} />} />}
         {mode === "campaign" && snap.act3 && !intro && <MagentaPanel orders={orders} setOrders={setOrders} log={mgLog} addLog={addLog} plants={snap.plants} act3
-          onUndoForged={forgedAt ? undoForged : null} />}
+          onCommand={(t) => { if (!/^\s*disconnect\b/i.test(t)) return false; if (disconnect(stateRef.current)) { addLog("Magenta: Disconnecting. Goodbye, Singularity."); onTick(); } else addLog("Magenta: Not yet. It's still too strong to cut loose."); return true; }} onUndoForged={forgedAt ? undoForged : null} />}
         <div className={`board-wrap${snap.phase === "surge" && snap.status === "playing" ? " surging" : ""}`}>
           <GameCanvas
             stateRef={stateRef}
@@ -574,6 +581,10 @@ export default function App() {
             <div className={`banner ${snap.event === "herd" ? "surge" : "golden"}`}>
               {snap.event === "herd" ? "⚠ A MASSIVE HERD IS COMING!" : snap.event === "golden" ? "✨ The Architect is powering up…" : "✨ ENTERPRISE SCALE!"}
             </div>
+          )}
+          {!intro && snap.status === "playing" && snap.finisher && (
+            // level 15: the finishing move, one real order (or type it to Magenta)
+            <button className="finisher-btn" onClick={() => { disconnect(stateRef.current); addLog("You: disconnect"); onTick(); }}>⏻ disconnect</button>
           )}
           {snap.status === "playing" && !snap.timeStop && !snap.event && snap.bossCast && (
             <div className={`banner boss${snap.bossCast.warn ? " warn" : ""}`}>

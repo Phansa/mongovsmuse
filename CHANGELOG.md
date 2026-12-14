@@ -2,6 +2,14 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 2.2.0
+- New: **Level 15, The Singularity**, the boss fight that ends Act III. Inside the hive's data centre, Sync starts at 90%: Magenta is slow and seeing things, and you plant by hand where you need to.
+- The Singularity (an original design: a knot of cables and old screens around one hexagon eye) has three telegraphed moves: **Brood** (hatches Spawnlings), **Assimilate** (two plants stop working) and **Many Voices** (forged orders flood Magenta and Sync rises).
+- New plant: **Reboot Rose** (125 dew). You plant it yourself, anywhere. It blooms like a Drop Bloom but reboots instead of wiping: captured Muses, Duets and Dots in its 3x3 wake up and fight for the Grove, plants the hive took over work again, bots take a big hit, and Sync drops.
+- New enemy: **Spawnlings**, little cable grubs. Every one you drop lowers Sync.
+- At the gold flag, the Architect comes in golden to fight the Singularity. It can't be beaten by damage alone: at its last sliver, type "disconnect" to Magenta (or press the button) to finish it.
+- Level 14 now leads into level 15, and Act III ends with a new finale scene where the freed Coalition apologises and Magenta comes home.
+
 ## 2.1.1
 - Tests: the level 14 meeting test no longer depends on how a random game goes before the meeting.
 

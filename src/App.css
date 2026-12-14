@@ -746,3 +746,8 @@ button.on { border-color: #8be05a; background: #24502f; }
   .sg-buttons button { padding: 3px 6px; font-size: 12px; }
   .sg-timer { margin-top: 4px; }
 }
+/* level 15: the finishing move */
+.finisher-btn { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 31; padding: 12px 26px; font-size: 22px; font-weight: 900;
+  border-radius: 14px; border: 2px solid #7dff9a; background: rgba(10, 40, 24, .92); color: #eaffef; box-shadow: 0 0 22px rgba(125, 255, 154, .7); animation: finisher-pulse 1s ease-in-out infinite; }
+@keyframes finisher-pulse { 50% { box-shadow: 0 0 34px rgba(125, 255, 154, 1); } }
+@media (max-width: 760px) { .finisher-btn { font-size: 16px; padding: 8px 16px; bottom: 8px; } }

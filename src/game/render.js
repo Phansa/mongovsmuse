@@ -4,7 +4,7 @@ import {
 } from "./config.js";
 import { cellAt, cellCenter, canPlant, smogLevel, syncLevel, airGapped, handPlantOk, CLEARING_TIME } from "./engine.js";
 import {
-  roundRect, drawLeafPlant, drawBraceSprout, drawTwinBrace, drawReplicaRoot, drawIndexIvy, drawShardShrub, drawDropBloom, drawTTLThistle, drawThermalMoss, drawArcOrchid, drawScrubberFern, drawStormOrchid, drawCoolantLily, drawMigrationVine, drawFirewallGourd, drawFanPalm, drawKanopyLeaf, drawGroveNode, drawAllyMuse, drawCaptchaCactus, drawNeonNettle, drawChecksumClover, drawLanternLichen, drawAirGapHedge, drawMuse, drawDrop, drawDoc, drawRollback,
+  roundRect, drawLeafPlant, drawBraceSprout, drawTwinBrace, drawReplicaRoot, drawIndexIvy, drawShardShrub, drawDropBloom, drawTTLThistle, drawThermalMoss, drawArcOrchid, drawScrubberFern, drawStormOrchid, drawCoolantLily, drawMigrationVine, drawFirewallGourd, drawFanPalm, drawKanopyLeaf, drawGroveNode, drawAllyMuse, drawCaptchaCactus, drawNeonNettle, drawChecksumClover, drawLanternLichen, drawAirGapHedge, drawRebootRose, drawMuse, drawDrop, drawDoc, drawRollback,
 } from "./sprites.js";
 import { SHOT_COLORS, ROOT_ACCESS_DUR, HARD } from "./engine.js";
 
@@ -17,7 +17,7 @@ export function drawPlant(ctx, type, x, y, s, t, opts = {}) {
     leaf: drawLeafPlant, brace: drawBraceSprout, twin: drawTwinBrace, root: drawReplicaRoot,
     ivy: drawIndexIvy, shard: drawShardShrub, drop: drawDropBloom, ttl: drawTTLThistle,
     moss: drawThermalMoss, orchid: drawArcOrchid, fern: drawScrubberFern, storm: drawStormOrchid, lily: drawCoolantLily, vine: drawMigrationVine, gourd: drawFirewallGourd, palm: drawFanPalm, kanopy: drawKanopyLeaf, node: drawGroveNode,
-    captcha: drawCaptchaCactus, nettle: drawNeonNettle, clover: drawChecksumClover, lichen: drawLanternLichen, airgap: drawAirGapHedge,
+    captcha: drawCaptchaCactus, nettle: drawNeonNettle, clover: drawChecksumClover, lichen: drawLanternLichen, airgap: drawAirGapHedge, reboot: drawRebootRose,
   }[type];
   draw(ctx, x, y, s, t, !!opts.hit, !!opts.firing, opts.plant);
 }
@@ -465,7 +465,7 @@ function renderScene(ctx, st, ui) {
         ctx.strokeStyle = frozen ? "rgba(220,245,255,.9)" : "rgba(220,170,255,.9)"; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.roundRect(p.x - 32, p.y - 38, 64, 72, 12); ctx.fill(); ctx.stroke();
         ctx.font = "18px sans-serif"; ctx.textAlign = "center";
-        ctx.fillText(frozen ? "❄" : "💼", p.x + 22, p.y - 22);
+        ctx.fillText(frozen ? "❄" : p.assimilated ? "⬢" : "💼", p.x + 22, p.y - 22);
         ctx.restore();
       }
       if (PLANTS[p.type].checksum) {

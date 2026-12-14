@@ -131,6 +131,13 @@ export const PLANTS = {
     // Magenta won't plant there and no suggestion or forged order can touch it: you plant that lane by hand.
     act3: true, airgap: 1, firstColOnly: true, cooldown: 4,
   },
+  reboot: {
+    name: "Reboot Rose", cost: 125, hp: 300, blurb: "Frees the hive's captives 3×3",
+    // level 15: a one-shot like Drop Bloom, but it reboots instead of wiping. In the 3x3 around it,
+    // assimilated Muses, Duets and Dots wake up and fight for the Grove, plants the hive took over come
+    // back, bots take a heavy hit and the Singularity a light one. Every bloom lowers Sync too.
+    act3: true, fuse: 1, bomb: "reboot", cooldown: 25, handAnywhere: true,
+  },
 };
 // Plants for Quick Battle, Atlas Infinite and Magenta (Act II and III plants need their acts).
 export const BASE_PLANTS = Object.keys(PLANTS).filter((k) => !PLANTS[k].act2 && !PLANTS[k].act3);
@@ -174,12 +181,17 @@ export const MUSES = {
   injector: { hp: 210, speed: 18, dps: 30, color: "#3a1f5c", dark: "#9b7fc9", neon: "#ffd84d", size: 1, act3: true, bot: true, inject: 1 },
   // Duet: one fuzzy body, two singing heads. While both sing, enemies near it (its lane and the
   // lanes beside it) march faster. Knock it to half health and one head quits: it goes solo, faster.
-  duet: { hp: 520, speed: 13, dps: 45, color: "#e9dff7", dark: "#b9a8d6", neon: "#5ef2ff", size: 1.1, act3: true, sing: 1.35, soloSpeed: 1.5 },
+  duet: { hp: 520, speed: 13, dps: 45, color: "#e9dff7", dark: "#b9a8d6", neon: "#5ef2ff", size: 1.1, act3: true, sing: 1.35, soloSpeed: 1.5, freeAs: "mega" },
   // Dots: three glowing orbs moving as one. Drop it and it splits into three Dots across three lanes.
-  dots: { hp: 270, speed: 17, dps: 40, color: "#1a1030", dark: "#7dff9a", neon: "#ffd84d", size: 1, act3: true, bot: true, splitsInto: "dot" },
+  dots: { hp: 270, speed: 17, dps: 40, color: "#1a1030", dark: "#7dff9a", neon: "#ffd84d", size: 1, act3: true, bot: true, splitsInto: "dot", freeAs: "scout" },
   // Assimilated Muse (level 14 on): a Coalition Muse the hive has taken over, hex-eyed and violet.
   // Tougher and quicker than a Muse of Act I; drawn with the Muse art.
-  amuse: { hp: 240, speed: 18, dps: 45, color: "#b48ad8", dark: "#6f4596", neon: "#ff3fd8", size: 1, act3: true, assimilated: true },
+  amuse: { hp: 240, speed: 18, dps: 45, color: "#b48ad8", dark: "#6f4596", neon: "#ff3fd8", size: 1, act3: true, assimilated: true, freeAs: "muse" },
+  // Spawnling (level 15): a little cable grub the Singularity hatches. Each one you drop lowers Sync.
+  spawnling: { hp: 80, speed: 27, dps: 22, color: "#1a1030", dark: "#9b4dff", neon: "#ff3fd8", size: 0.75, act3: true, bot: true, unsync: 0.04 },
+  // The Singularity (level 15 boss): a hive of fused cables and old screens around one hexagon eye.
+  // It can't be finished off by damage alone: at the end it has to be disconnected (a typed order).
+  singularity: { hp: 5200, speed: 3.6, dps: 140, color: "#1a1030", dark: "#9b4dff", neon: "#ff3fd8", size: 1.9, act3: true, boss: true, singularity: true, finishAt: 0.1 },
   dot: { hp: 55, speed: 28, dps: 18, color: "#1a1030", dark: "#5ef2ff", neon: "#5ef2ff", size: 0.6, act3: true, bot: true },
   overseer: { hp: 2800, speed: 4.5, dps: 120, color: "#9b86c9", dark: "#5e4a8a", neon: "#ffe75e", size: 1.75, boss: true, summonEvery: 14 },
 };

@@ -1590,6 +1590,8 @@ function drawDots(ctx, m) {
   act3Bar(ctx, m, m.type === "dot" ? 24 : 40, m.y - 24 * def.size, "#7dff9a");
 }
 export function drawAct3Foe(ctx, m) {
+  if (m.type === "singularity") return drawSingularity(ctx, m);
+  if (m.type === "spawnling") return drawSpawnling(ctx, m);
   if (m.type === "scraper" || m.type === "crawler") return drawScraperBot(ctx, m);
   if (m.type === "injector") return drawInjector(ctx, m);
   if (m.type === "duet") return drawDuet(ctx, m);
@@ -1687,5 +1689,83 @@ export function drawAirGapHedge(ctx, x, y, s, t, hit, firing, plant) {
   ctx.beginPath(); ctx.moveTo(-3, -13); ctx.lineTo(3, -1); ctx.stroke(); // the gap is slashed: no connection
   faceA3(ctx, 0, 6, "#0d3b2e", hit);
   if (dmg > 0.4) { ctx.strokeStyle = "rgba(13,59,46,.8)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-14, -20); ctx.lineTo(-8, -12); ctx.lineTo(-12, -6); ctx.stroke(); }
+  ctx.restore();
+}
+
+// Spawnling (level 15): a little grub of braided cable with one hexagon eye, wriggling forward.
+function drawSpawnling(ctx, m) {
+  const t = m.phase;
+  ctx.save(); ctx.translate(m.x, m.y + 18); ctx.scale(MUSES.spawnling.size, MUSES.spawnling.size);
+  ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(0, 18, 24, 5, 0, 0, Math.PI * 2); ctx.fill();
+  for (let i = 3; i >= 0; i--) {
+    const x = i * 11, y = Math.sin(t * 9 - i) * 3;
+    ctx.fillStyle = m.flash > 0 ? "#ffffff" : i % 2 ? "#2a2f45" : "#3a2f5c";
+    ctx.beginPath(); ctx.arc(x, y + 4, 12 - i * 1.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "rgba(155,77,255,.7)"; ctx.lineWidth = 1.5; ctx.stroke();
+  }
+  ctx.fillStyle = "#ff3fd8"; ctx.shadowColor = "#ff3fd8"; ctx.shadowBlur = 8;
+  hexAt(ctx, -2, 2, 4.5); ctx.fill(); ctx.shadowBlur = 0;
+  ctx.restore();
+}
+// The Singularity (level 15 boss): a brood-mother of fused cables and old screens hanging down from
+// the dark, around one great hexagon eye. Each screen shows something it absorbed. Original design.
+function drawSingularity(ctx, m) {
+  const t = m.phase, s = MUSES.singularity.size;
+  ctx.save(); ctx.translate(m.x, m.y - 10);
+  // cables up into the dark
+  ctx.lineCap = "round";
+  for (let i = 0; i < 7; i++) {
+    const x0 = -60 + i * 20, sway = Math.sin(t * 1.3 + i) * 8;
+    ctx.strokeStyle = i % 2 ? "#2a2f45" : "#3a2f5c"; ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.moveTo(x0 * 0.6, -40); ctx.bezierCurveTo(x0 + sway, -120, x0 * 1.4, -170, x0 * 1.6 + sway, -260); ctx.stroke();
+    ctx.strokeStyle = "rgba(255,79,216,.35)"; ctx.lineWidth = 1.5; ctx.stroke();
+  }
+  ctx.scale(s, s);
+  // the body: a knot of cable
+  ctx.fillStyle = m.flash > 0 ? "#ffffff" : "#1a1030";
+  ctx.beginPath(); ctx.ellipse(0, 0, 46, 40, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "#9b4dff"; ctx.lineWidth = 2.5;
+  for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.ellipse(0, 0, 46 - i * 6, 40 - i * 7, i * 0.6 + t * 0.2, 0, Math.PI * 2); ctx.stroke(); }
+  // screens it absorbed, orbiting
+  const screens = ["eyes", "notes", "dots", "orb"];
+  screens.forEach((k, i) => {
+    const a = t * 0.5 + (i * Math.PI) / 2, x = Math.cos(a) * 62, y = Math.sin(a) * 30 - 8;
+    ctx.save(); ctx.translate(x, y);
+    ctx.fillStyle = "#2a2f45"; roundRect(ctx, -13, -10, 26, 20, 3); ctx.fill();
+    ctx.fillStyle = "#0b0424"; ctx.fillRect(-10, -7, 20, 14);
+    ctx.fillStyle = "#ff3fd8"; ctx.strokeStyle = "#5ef2ff"; ctx.lineWidth = 1.5;
+    if (k === "eyes") { ctx.beginPath(); ctx.arc(-4, -1, 2, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); ctx.beginPath(); ctx.arc(4, -1, 2, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); }
+    else if (k === "notes") { ctx.fillRect(-5, 0, 3, 3); ctx.fillRect(2, -2, 3, 3); ctx.fillRect(-3, -5, 1, 5); ctx.fillRect(4, -7, 1, 5); }
+    else if (k === "dots") { for (const dx of [-5, 0, 5]) { ctx.beginPath(); ctx.arc(dx, 0, 1.8, 0, Math.PI * 2); ctx.fill(); } }
+    else { ctx.fillStyle = "#ffd84d"; ctx.beginPath(); ctx.arc(0, 0, 4, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
+  });
+  // the hexagon eye, pulsing
+  const pulse = 0.7 + 0.3 * Math.sin(t * 3);
+  ctx.fillStyle = "#0b0424"; hexAt(ctx, 0, -2, 22); ctx.fill();
+  ctx.strokeStyle = "#ff3fd8"; ctx.lineWidth = 3; ctx.shadowColor = "#ff3fd8"; ctx.shadowBlur = 16 * pulse; ctx.stroke();
+  ctx.fillStyle = `rgba(255,79,216,${0.6 + 0.4 * pulse})`; hexAt(ctx, 0, -2, 9); ctx.fill();
+  ctx.fillStyle = "#fff"; hexAt(ctx, 2, -4, 3); ctx.fill(); ctx.shadowBlur = 0;
+  if (m.finisher) { ctx.fillStyle = `rgba(125,255,154,${0.5 + 0.5 * Math.sin(t * 8)})`; ctx.font = "bold 13px Trebuchet MS"; ctx.textAlign = "center"; ctx.fillText("⏻ disconnect", 0, -56); }
+  ctx.restore();
+}
+// Reboot Rose (level 15): a rose whose bud is a power button, glowing green before it blooms.
+export function drawRebootRose(ctx, x, y, s, t, hit, firing, plant) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  potA3(ctx);
+  ctx.strokeStyle = "#1f8a52"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, 14); ctx.quadraticCurveTo(-4, -4, 0, -14); ctx.stroke();
+  ctx.fillStyle = hit ? "#ffffff" : "#2aa866";
+  ctx.beginPath(); ctx.ellipse(-9, 2, 8, 4, -0.5, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.ellipse(8, -4, 8, 4, 0.5, 0, Math.PI * 2); ctx.fill();
+  const fuse = plant ? Math.max(0, Math.min(1, 1 - plant.timer / (PLANTS.reboot.fuse || 1))) : 0;
+  const glow = 0.5 + 0.5 * Math.sin(t * (6 + fuse * 20));
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2 + t * 0.3;
+    ctx.fillStyle = hit ? "#ffffff" : "#e0336f";
+    ctx.beginPath(); ctx.ellipse(Math.cos(a) * 9, -24 + Math.sin(a) * 9, 9, 6, a, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.fillStyle = "#1a1030"; ctx.beginPath(); ctx.arc(0, -24, 9, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = `rgba(125,255,154,${0.6 + 0.4 * glow})`; ctx.lineWidth = 2.2; ctx.shadowColor = "#7dff9a"; ctx.shadowBlur = 8 * glow;
+  ctx.beginPath(); ctx.arc(0, -24, 5, -Math.PI * 0.3, Math.PI * 1.3); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, -31); ctx.lineTo(0, -24); ctx.stroke(); ctx.shadowBlur = 0;
   ctx.restore();
 }

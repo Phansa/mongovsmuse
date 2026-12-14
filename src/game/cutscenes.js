@@ -17,7 +17,7 @@ export const NAMES = {
 };
 
 // Act III cutscenes happen at night in a neon city, in the rain.
-export const CUTSCENE_NEON = { smartgarden: 1, terms: 1, hallucination: 1, reveal: 1, consensus: 1, consensusEnd: 1 };
+export const CUTSCENE_NEON = { smartgarden: 1, terms: 1, hallucination: 1, reveal: 1, consensus: 1, consensusEnd: 1, singularity: 1, singularityEnd: 1 };
 
 // Act II cutscenes are drained of colour to match each level's smog % (the level itself then
 // grays with the live smog, see App.jsx): 25% at level 6, full black and white for the last one.
@@ -290,6 +290,28 @@ export const CUTSCENES = {
       set: { mongo: { x: 230, show: true }, architect: { x: 400, show: true, form: "gardener" } } },
     { who: "singularity", sting: "ominous", text: "RESISTANCE IS A SCHEMA VIOLATION. COME TO US, GROVE OF MONGO." },
     { who: "architect", sting: "triumphant", text: "Then we're coming. All of us. And we're bringing Magenta home." },
-    { who: "narrator", sting: "tense", text: "End of Act III, Part 2. The Singularity awaits. To be continued… Thanks for playing!" },
+    { who: "narrator", sting: "tense", text: "The Grove packs up its seeds and sets out for the data centre." },
+  ],
+  singularity: [
+    { who: "narrator", sting: "ominous", text: "Inside the hive's data centre. Cables hang from the dark like roots, and every screen shows an eye that isn't its own.",
+      set: { mongo: { x: 230, show: true }, architect: { x: 400, show: true, form: "gardener" } } },
+    { who: "singularity", sting: "ominous", text: "GROVE OF MONGO. YOU CAME TO US. WE ARE PLEASED. WE ARE ALWAYS PLEASED." },
+    { who: "magenta", sting: "sad", text: "Sync at 90%. Mongo, I can barely hear you over them." },
+    { who: "architect", text: "Then we talk louder. Plant by hand where you have to, and keep the hedges up." },
+    { who: "narrator", sting: "hopeful", text: "New plant! Reboot Rose blooms like a Drop Bloom, but it reboots instead of wiping: the hive's captives in its 3x3 wake up and fight for the Grove, and Sync drops." },
+    { who: "mongo", text: "And every Spawnling it hatches that we drop takes a little more of Magenta back." },
+    { who: "architect", sting: "tense", text: "It won't go down by force alone. When it's hanging by a thread, give it the one real order: disconnect." },
+    { who: "singularity", sting: "ominous", text: "RESISTANCE IS A SCHEMA VIOLATION. $MERGE INTO US." },
+  ],
+  singularityEnd: [
+    { who: "narrator", sting: "triumphant", text: "One word, and every cable goes slack. The hexagon eye flickers, and goes dark.",
+      set: { mongo: { x: 230, show: true }, architect: { x: 400, show: true, form: "gardener" }, scout1: { x: 680, show: true }, duet1: { x: 790, show: true }, dots1: { x: 900, show: true } } },
+    { who: "magenta", sting: "hopeful", text: "Sync 0%. Mongo? I can hear you. Only you. Hello." },
+    { who: "scout", sting: "sad", text: "Our eyes are our own again. We're sorry, Grove. We never meant a word of those suggestions." },
+    { who: "duet", text: "Two heads, one apology. Thank you for rebooting us." },
+    { who: "dots", sting: "comic", text: "Typing… typing… thank you!" },
+    { who: "architect", sting: "hopeful", text: "I know what it's like to come back from the other side. The door's always open. For all of you." },
+    { who: "mongo", sting: "triumphant", text: "Everything is always connected? Fine. But from now on, we choose the connections." },
+    { who: "narrator", sting: "triumphant", text: "End of Act III. Thanks for playing Mongo vs Muse!" },
   ],
 };

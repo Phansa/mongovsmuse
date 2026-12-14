@@ -241,6 +241,22 @@ export const DEMOS = {
     setup: ({ plant, muse }) => { plant("airgap", 2, 0); muse("amuse", 2, 8, { speedMul: 1.2 }); },
     at: [{ t: 2.2, fn: ({ plant }) => plant("leaf", 2, 1) }, { t: 3.6, fn: ({ plant }) => plant("brace", 2, 2) }, { t: 5, fn: ({ plant }) => plant("nettle", 2, 3) }],
   },
+  reboot: {
+    title: "Reboot Rose", card: "reboot", dur: 8, act3: true, sync: 0.9,
+    text: "Reboot Rose blooms like a Drop Bloom, but it reboots instead of wiping. Captured Muses, Duets and Dots in its 3x3 wake up and fight for the Grove, plants the hive took over come back, and bots take a big hit. You plant it yourself, anywhere.",
+    setup: ({ muse }) => { muse("amuse", 2, 5.2, { speedMul: 0.4 }); muse("dots", 1, 5.4, { speedMul: 0.4 }); muse("scraper", 3, 5.6, { speedMul: 0.4 }); },
+    at: [{ t: 2, fn: ({ plant }) => plant("reboot", 2, 4) }],
+  },
+  spawnling: {
+    title: "New enemy: Spawnlings", dur: 6.5, act3: true, sync: 0.9,
+    text: "The Singularity hatches Spawnlings, little cable grubs. They're weak, and every one you drop lowers Sync, so Magenta thinks faster again.",
+    setup: ({ plant, muse }) => { plant("nettle", 2, 1); plant("brace", 1, 1); for (const c of [6, 7]) muse("spawnling", 2, c, { speedMul: 1.5 }); muse("spawnling", 1, 7.5, { speedMul: 1.5 }); },
+  },
+  disconnect: {
+    title: "The one real order", dur: 7, act3: true, sync: 0.9,
+    text: "The Singularity can't be beaten by damage alone. When it's down to its last sliver, it shows ⏻ disconnect: type \"disconnect\" to Magenta (or press the button) and everyone hits at once.",
+    setup: ({ plant }) => { for (const r of [0, 1, 2, 3, 4]) plant("leaf", r, 1); plant("nettle", 2, 2); },
+  },
   amuse: {
     title: "New enemy: Assimilated Muse", dur: 7, act3: true, sync: 0.75,
     text: "New enemy: the Assimilated Muse! A Coalition Muse the hive has taken over, with hexagon eyes. It's tougher and quicker than the Muses you met on Day One.",

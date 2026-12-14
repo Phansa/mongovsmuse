@@ -190,3 +190,70 @@ test("Magenta and a fair player who runs two lanes by hand win consensus", () =>
   }
   assert.ok(wins >= 2, `won ${wins}/3 seeded games`);
 });
+
+// ---- Level 15 "The Singularity": Reboot Rose, Spawnlings, the finishing move ----
+test("a Reboot Rose frees captured Muses to fight for the Grove and wakes up taken-over plants", () => {
+  const { st, m } = sandbox("amuse", 2, ["reboot", "brace"], { handPlant: true, sync: 0.9 });
+  m.x = E.cellCenter(2, 4).x + 20;
+  E.plant(st, "brace", 1, 3); st.grid[1][3].hijacked = 10;
+  assert.ok(E.handPlantOk(st, "reboot", 2, 4), "a Reboot Rose can be planted by hand anywhere");
+  E.plant(st, "reboot", 2, 4);
+  const syncBefore = E.syncLevel(st);
+  run(st, 1.5);
+  assert.ok(st.allies.some((a) => a.type === "muse"), "the Muse now fights for the Grove");
+  assert.ok(!st.muses.includes(m), "and has left the hive's side");
+  assert.equal(st.grid[1][3].hijacked, 0, "the taken-over Brace Sprout works again");
+  assert.ok(E.syncLevel(st) < syncBefore, "and Sync came down");
+});
+
+test("every Spawnling dropped lowers Sync", () => {
+  const { st, m } = sandbox("spawnling", 2, [], { sync: 0.9 });
+  const before = E.syncLevel(st);
+  m.hp = 0; run(st, DT * 2);
+  assert.ok(Math.abs(E.syncLevel(st) - (before - MUSES.spawnling.unsync)) < 1e-9);
+});
+
+test("the Singularity holds on at its last sliver until it is disconnected", () => {
+  const { st, m } = sandbox("singularity", 2, [], { sync: 0.9 });
+  assert.ok(!E.disconnect(st), "not while it's strong");
+  m.hp = 1; run(st, DT * 2);
+  assert.ok(st.muses.includes(m) && m.hp > 0, "damage alone doesn't finish it");
+  assert.ok(E.finisherReady(st));
+  assert.ok(E.disconnect(st)); run(st, DT * 2);
+  assert.ok(!st.muses.includes(m), "disconnected");
+  assert.equal(E.syncLevel(st), 0, "and Magenta is free");
+});
+
+test("Magenta and a fair player (Reboot Roses, then disconnect) win the Singularity", () => {
+  let wins = 0;
+  for (const seed of [1, 3, 4]) {
+    const realRandom = Math.random; Math.random = seeded(seed);
+    try {
+      const st = E.createState(L.campaignLevel(idx("singularity"))); st.gardener = true;
+      let next = 0;
+      while (st.status === "playing" && st.time < 500) {
+        G.gardenerTick(st, G.DEFAULT_ORDERS, DT); E.update(st, DT);
+        st.forged.length = 0;
+        for (const m of st.muses) if (m.phantom && !m.gone && m.x < 700) E.dispelAt(st, m.x, m.y);
+        if (st.time > next) { next = st.time + 1.5; rose(st); }
+        if (E.finisherReady(st)) E.disconnect(st);
+        st.events.length = 0;
+      }
+      if (st.status === "won") wins++;
+    } finally { Math.random = realRandom; }
+  }
+  assert.ok(wins >= 2, `won ${wins}/3 seeded games`);
+});
+// a Reboot Rose wherever the hive's crowd (or its captives) is thickest
+function rose(st) {
+  if (E.cooldownLeft(st, "reboot") > 0 || st.dew < PLANTS.reboot.cost) return;
+  let best = null;
+  for (const m of st.muses) {
+    if (m.phantom || !E.targetable(m)) continue;
+    const c = Math.floor((m.x - 110) / 92); if (c < 1 || c > 8) continue;
+    const n = st.muses.filter((x) => !x.phantom && Math.abs(x.lane - m.lane) <= 1 && Math.abs(x.x - m.x) < 120).length + (m.type === "singularity" ? 2 : 0)
+      + st.grid.flat().filter((p) => p && p.hijacked > 0 && Math.abs(p.r - m.lane) <= 1 && Math.abs(p.x - m.x) < 140).length * 2;
+    if (!best || n > best.n) best = { n, r: m.lane, c: Math.max(0, c - 1) };
+  }
+  if (best && best.n >= 3) for (let c = best.c; c >= 0; c--) if (E.handPlantOk(st, "reboot", best.r, c) && E.plant(st, "reboot", best.r, c)) return;
+}

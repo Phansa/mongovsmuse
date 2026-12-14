@@ -11,7 +11,7 @@ const GROUPS = [
 // Magenta mode: the player gives the AI gardener standing orders.
 // plants: the plants this level has (only those can be a focus); act3: the campaign's Act III,
 // where there are no high scores but forged orders can be undone.
-export default function MagentaPanel({ orders, setOrders, log, addLog, history, plants, act3, onUndoForged }) {
+export default function MagentaPanel({ orders, setOrders, log, addLog, history, plants, act3, onUndoForged, onCommand }) {
   const [text, setText] = useState("");
   const [showRuns, setShowRuns] = useState(false);
   const change = (key, v) => {
@@ -27,6 +27,8 @@ export default function MagentaPanel({ orders, setOrders, log, addLog, history, 
     e.preventDefault();
     if (!text.trim()) return;
     addLog(`You: ${text.trim()}`);
+    // level 15: a command for the game itself ("disconnect"), not an order for the gardener
+    if (onCommand && onCommand(text)) { setText(""); return; }
     // interpretOrders may become async (an agent); await keeps that drop-in
     const { orders: next, notes } = await interpretOrders(text, orders);
     setOrders(next);

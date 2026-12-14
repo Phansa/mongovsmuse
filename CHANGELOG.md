@@ -2,6 +2,9 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.16.3
+- Iron Bloom (Last Light, Part II): one steady tempo (160 bpm) the whole way through. The opening plays at half speed on that tempo, and the breakcore no longer speeds up.
+
 ## 1.16.2
 - Fixed: Day One could get stuck. If your plants finished off the Rollback demo Muse before it reached the Rollback, the tutorial waited forever and the level never ended. Demo steps now move on, a demo Muse can't spend a real Rollback, and leftover tutorial Muses can't block the win.
 - Added automated tests for the Day One tutorial (npm test); the deploy runs them first.

@@ -567,12 +567,13 @@ function smogcoreAt(T, i) {
 function scheduleStep(i, t) {
   const T = curTrack();
   const sk = smogcoreAt(T, i);
-  liveBpm = sk >= 0 ? T.smogcore.bpm[0] + (T.smogcore.bpm[1] - T.smogcore.bpm[0]) * sk : null;
+  liveBpm = sk >= 0 && T.smogcore.bpm ? T.smogcore.bpm[0] + (T.smogcore.bpm[1] - T.smogcore.bpm[0]) * sk : null;
   const STEP = stepLen();
   // songs that don't choke the sound open the smog filter back up
   if (!T.decay && sk < 0 && i % BAR === 0 && decayFilter && decayFilter.frequency.value < 19000) decayFilter.frequency.setTargetAtTime(20000, t, 0.3);
   if (s0Mix !== T.mix) { s0Mix = T.mix; applyMix(T); }
   calloutStep(T, i, t);
+  if (T.halfTime && sk < 0) return halfTimeStep(T, i, t, STEP);
   if (T.steam && sk < 0) steamStep(T, i, t, STEP); // in smogcore the "smog" section brings its own foundry kit
   if (T.motif?.length) motifStep(T, i, t, STEP);
   if (T.arps) arpStep(T, i, t, STEP);
@@ -751,6 +752,23 @@ function titleStep(T, section, s, barNo, root, shape, t, STEP) {
 
 // Where "Last Light Over the Grove" leaves off: the cold mechanical tick, a slow
 // heartbeat, a low minor pad behind the gramophone crackle. Part II grows out of it.
+// track.halfTime: until the smogcore bar, the song plays at half speed on the same tempo (every
+// other step, twice as long), so a slow opening can lead into a fast part without changing tempo.
+function halfTimeStep(T, i, t, STEP) {
+  const barNo = Math.floor(i / BAR), s = i % BAR, b = editorTrack ? barNo % 16 : barNo;
+  const from = T.smogcore?.from ?? 16;
+  if (b === from - 1 && s >= 8) { // into the change: a snare roll and a riser
+    const n = s >= 12 ? 4 : 2;
+    for (let k = 0; k < n; k++) snare(t + (STEP / n) * k, 0.18 + (s - 8) * 0.04, 1 + (s - 8) * 0.06);
+    if (s === 8) noise(P.fx, t, STEP * 8, { vol: 0.2, freq: 300, q: 1, sweepTo: 9000 });
+  }
+  if (b >= from - 2 && b < from - 1) hat(t, s % 2 ? 0.04 : 0.07); // the full-speed pulse creeps in just before
+  if (b === 0 && s === 0 && decayFilter) decayFilter.frequency.setTargetAtTime(20000, t, 0.2);
+  if (i % 2) return;
+  const j = i / 2, S2 = STEP * 2, hb = Math.floor(j / BAR), hs = j % BAR;
+  if (T.steam) steamStep(T, j, t, S2);
+  foundryStep(T, j, hs, hb, T.roots[hb % 4], T.shapes[hb % 4], t, S2);
+}
 function foundryStep(T, i, s, barNo, root, shape, t, STEP) {
   if (s === 0) for (const iv of shape.slice(0, 3)) tone(P.chords, midi(root + iv), t, STEP * 16, { type: "triangle", vol: 0.05, attack: STEP * 3, cutoff: 900 });
   if (s === 0 || s === 3) tone(P.kick, 70, t, 0.25, { type: "sine", vol: s ? 0.18 : 0.26, slideTo: 40 });

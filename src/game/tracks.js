@@ -11,8 +11,9 @@
 // motif (optional): stamped copies of a locked motif from motifs.js ("mongo-vs-muse" leitmotif, or Act II's "foundry"):
 //   [{ id, bar: start bar 0-15 (lasts 2 bars), inst: "lead"|"brass"|"musicbox"|"organ"|"calliope"|"bell"|"gearbell", minor, key?, oct?,
 //      alt?: a voice per pass through the song in the game }].
-// smogcore (optional): { from: bar, bpm: [start, end], sections }: from that bar the song plays those sections at the
-//   new tempo, speeding up and getting grittier; the steam kit stops ("smog" sections bring their own).
+// smogcore (optional): { from: bar, bpm?: [start, end], sections }: from that bar the song plays those sections and gets
+//   grittier (and, only if bpm is given, changes tempo and speeds up); the steam kit stops ("smog" sections bring their own).
+// halfTime (optional): with smogcore, everything before its bar plays at half speed on the same tempo.
 // act2 (optional): only plays on Act II levels (6-10), which play nothing else.
 // decay (optional): the song rots as it plays (filter closes, detune, minor via decayShapes, crackle); used with "meadow" sections.
 // steam (optional): steampunk colour: { clank: 16-step "x" metal / "o" pipe hits, anvil: 16-step "a" foundry strikes,
@@ -129,21 +130,21 @@ export const DEFAULT_TRACKS = [
     mix: { kick: 0.8, snare: 0, hats: 0.6, bass: 0.8, chords: 1.2, lead: 1, vocals: 0, fx: 1 },
   },
   {
-    // Part two of "Last Light Over the Grove". It opens where part one ends (the cold tick,
-    // the heartbeat, a low minor pad), then about 12 seconds in a factory whistle snaps it into
-    // fast foundry breakcore ("smog" sections, cut up fresh every bar) that keeps speeding up
-    // (160 to 196 bpm) and gets grittier as the smog spreads. No "Mongo vs Muse" leitmotif:
-    // it carries Act II's own "Foundry" theme on gear bells, calliope and organ instead.
-    name: "Iron Bloom (Last Light, Part II)", bpm: 80, vocals: false, act2: true, partTwo: true,
+    // Part two of "Last Light Over the Grove". One steady tempo (160) all the way through: it
+    // opens at half speed where part one ends (the cold tick, the heartbeat, a low minor pad),
+    // then about 12 seconds in a factory whistle breaks it into fast foundry breakcore ("smog"
+    // sections, cut up fresh every bar) that gets grittier as the smog spreads. No "Mongo vs
+    // Muse" leitmotif: it carries Act II's own "Foundry" theme on gear bells, calliope and organ.
+    name: "Iron Bloom (Last Light, Part II)", bpm: 160, vocals: false, act2: true, partTwo: true,
     roots: [48, 44, 39, 43], // Cm Ab Eb G: out of part one's C minor, pulling somewhere new
     shapes: [[0, 3, 7, 10], [0, 4, 7, 11], [0, 4, 7, 9], [0, 4, 7, 10]],
-    sections: ["foundry", "smog", "smog", "smog"],
-    smogcore: { from: 4, bpm: [160, 196], sections: ["smog"] },
+    sections: ["foundry", "foundry", "smog", "smog"],
+    halfTime: true, // the opening plays at half speed (feels like part one's 80 bpm) on the same tempo
+    smogcore: { from: 8, sections: ["smog"] },
     // in the game, each pass through the song moves the theme to a different voice (alt)
     motif: [
-      { id: "foundry", bar: 4, inst: "gearbell", minor: true, alt: ["gearbell", "organ", "calliope", "gearbell"] },
-      { id: "foundry", bar: 8, inst: "calliope", minor: true, alt: ["calliope", "gearbell", "organ", "brass"] },
-      { id: "foundry", bar: 12, inst: "gearbell", minor: true, oct: 2, alt: ["gearbell", "calliope", "gearbell", "organ"] },
+      { id: "foundry", bar: 8, inst: "gearbell", minor: true, alt: ["gearbell", "organ", "calliope", "gearbell"] },
+      { id: "foundry", bar: 12, inst: "calliope", minor: true, alt: ["calliope", "gearbell", "organ", "brass"] },
     ],
     breaks: ["k.....k.s.......", "k.k...k.s..k.s.g"],
     hook: Array(32).fill(-1),

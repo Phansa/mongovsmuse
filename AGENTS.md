@@ -17,6 +17,7 @@ Run `npm test` before every push. The tests live in `tests/` and use Node's buil
 ## Workflow
 
 - The owner asked for commits straight to `main` (no pull requests).
+- Never put a Claude session id or session link in a commit message (no `Claude-Session:` line, no claude.ai/code/session URL). This applies to every repo the owner works in.
 - After pushing, check that the GitHub Pages deploy run finished green.
 - Bugs are reported as GitHub issues.
 

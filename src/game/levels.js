@@ -40,9 +40,9 @@ export const CAMPAIGN = [
     }),
   },
   {
-    id: "takeover", title: "The Hostile Takeover", blurb: "The first huge surge. Replica Set Root joins.",
-    plants: ["leaf", "brace", "twin", "ivy", "root"], startDew: 175,
-    intro: "takeover", unlocks: ["root"],
+    id: "takeover", title: "The Hostile Takeover", blurb: "The first huge surge. Replica Set Root and Drop Bloom join.",
+    plants: ["leaf", "brace", "twin", "ivy", "root", "drop"], startDew: 175,
+    intro: "takeover", unlocks: ["root", "drop"],
     build: () => {
       const lvl = level1();
       // the classic level, with recruits mixed in and a meaner surge
@@ -52,9 +52,9 @@ export const CAMPAIGN = [
     },
   },
   {
-    id: "merger", title: "The Merger", blurb: "Muses that split across lanes. Shard Shrub, Drop Bloom and TTL Thistle join.",
+    id: "merger", title: "The Merger", blurb: "Muses that split across lanes. Shard Shrub and TTL Thistle join.",
     plants: ["leaf", "brace", "twin", "ivy", "root", "shard", "drop", "ttl"], startDew: 175,
-    intro: "merger", unlocks: ["shard", "drop", "ttl"],
+    intro: "merger", unlocks: ["shard", "ttl"],
     build: () => ({
       spawns: waves((add) => {
         add(20, "muse"); add(36, "merger"); add(52, "muse", 2, 3); add(66, "merger", 2, 5);

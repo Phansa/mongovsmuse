@@ -189,6 +189,7 @@ export default function App() {
     };
   }, [onTick]);
   const loadLevel = (lvl) => {
+    setMusicHold(false);
     stateRef.current = createState(lvl);
     setSelected(null);
     setPaused(false);
@@ -209,7 +210,8 @@ export default function App() {
   };
   const endScene = () => {
     const then = scene?.then;
-    setMusicHold(false);
+    // music stays off if the level is already over (win/lose screens are quiet)
+    setMusicHold(stateRef.current.status !== "playing");
     setScene(null);
     setIntro(null);
     then?.();
@@ -256,8 +258,13 @@ export default function App() {
     const out = CAMPAIGN[levelIdx].outro;
     const last = levelIdx === CAMPAIGN.length - 1;
     // after the final level: ending cutscene, then the victory dance and credits
-    if (out) setTimeout(() => playScene(out, last ? () => { restartMusic(); setIntro("finale"); } : () => {}), 1200);
+    if (out) setTimeout(() => playScene(out, last ? () => { setMusicHold(false); restartMusic(); setIntro("finale"); } : () => {}), 1200);
   }, [snap.status, mode, levelIdx]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // win and lose screens are quiet: no background music until the next game starts
+  useEffect(() => {
+    if (snap.status !== "playing") setMusicHold(true);
+  }, [snap.status]);
 
   // the tutorial only plays by itself once
   useEffect(() => { if (snap.tutorial === "done") markTutorialSeen(); }, [snap.tutorial]);

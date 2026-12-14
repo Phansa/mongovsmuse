@@ -440,7 +440,7 @@ function supersaw(rootMidi, shape, t, dur, vol) {
 
 // A synthesized vocal-like chop: a buzzy source through vowel formant filters.
 const VOWELS = { ah: [800, 1150, 2900], oh: [450, 800, 2830], ee: [300, 2300, 3000], oo: [330, 700, 2500] };
-function vox(freq, t, dur, vowel, vol = 0.12, slideTo = 0) {
+function vox(freq, t, dur, vowel, vol = 0.12, slideTo = 0, attack = 0.01) {
   const o = ac.createOscillator();
   o.type = "sawtooth";
   o.frequency.setValueAtTime(freq, t);
@@ -450,8 +450,8 @@ function vox(freq, t, dur, vowel, vol = 0.12, slideTo = 0) {
   vib.connect(vg); vg.connect(o.frequency);
   const g = ac.createGain();
   g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
-  g.gain.setValueAtTime(vol, t + dur * 0.7);
+  g.gain.exponentialRampToValueAtTime(vol, t + attack);
+  g.gain.setValueAtTime(vol, t + Math.max(attack, dur * 0.7));
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   VOWELS[vowel].forEach((f, k) => {
     const bp = ac.createBiquadFilter();
@@ -607,6 +607,8 @@ export function motifNote(inst, freq, t, dur, bus) {
   } else if (inst === "calliope") {
     if (bus) { tone(b, freq, t, dur, { type: "triangle", vol: 0.08, attack: 0.02 }); tone(b, freq * 1.004, t, dur, { type: "sine", vol: 0.05, attack: 0.03 }); noise(b, t, 0.1, { vol: 0.06, freq: Math.min(9000, freq * 3), q: 3 }); }
     else calliope(freq, t, dur, 0.08);
+  } else if (inst === "voice") {
+    voiceNote(freq, t, dur, VOWEL_SEQ[Math.round(Math.log2(freq) * 12) % VOWEL_SEQ.length]);
   } else if (inst === "pan") {
     // steel pan: a round, slightly hollow FM tone with a strong octave
     gearBell(freq, t, Math.max(dur * 1.4, 0.45), 0.07, { ratio: 2, depth: 0.9, bus: b });
@@ -1011,7 +1013,10 @@ function lineStep(T, i, t, STEP) {
     if (at < 0) continue;
     const inst = L.alt && !editorTrack ? L.alt[Math.floor(Math.floor(i / BAR) / 16) % L.alt.length] : L.inst;
     const key = (L.key ?? T.roots[0]) + 12 * (L.oct ?? 1);
-    for (const [st, n, len] of L.notes) if (st === at) for (const v of [].concat(inst)) motifNote(v, midi(key + n), t, STEP * len * 0.95);
+    for (const [st, n, len, vowel] of L.notes) if (st === at) for (const v of [].concat(inst)) {
+      if (v === "voice" && vowel) voiceNote(midi(key + n), t, STEP * len * 0.95, vowel);
+      else motifNote(v, midi(key + n), t, STEP * len * 0.95);
+    }
   }
 }
 
@@ -1024,6 +1029,17 @@ function kalimba(freq, t, vol = 0.055) {
   tone(P.lead, freq, t, 0.55, { type: "triangle", vol });
   tone(P.lead, freq * 4.2, t, 0.07, { type: "sine", vol: vol * 0.18 }); // the tine's bright, slightly off partial
   noise(P.lead, t, 0.012, { vol: vol * 0.4, freq: Math.min(9000, freq * 6), q: 2 });
+}
+// A sung synth voice (formant chops, no real voices): the note, plus a thin octave-up double
+// for that pitched-up digicore sheen. Long notes stutter once at the end.
+function voiceNote(freq, t, dur, vowel = "ah", vol = 0.12) {
+  vox(freq, t, dur, vowel, vol);
+  vox(freq * 2, t, dur * 0.9, vowel === "oo" ? "oh" : vowel, vol * 0.3);
+  if (dur > 0.5) vox(freq, t + dur, Math.min(0.12, dur * 0.2), vowel, vol * 0.6);
+}
+// A soft formant choir: the chord on "oo" or "ah", fading in slowly.
+function choir(root, tri, t, dur, vowel = "oo", vol = 0.035) {
+  for (const iv of tri) vox(midi(root + 12 + iv), t, dur, vowel, vol, 0, dur * 0.35);
 }
 function marimba(freq, t, vol = 0.07) {
   tone(P.lead, freq, t, 0.4, { type: "sine", vol });
@@ -1062,12 +1078,14 @@ function sunriseStep(T, i, t, STEP) {
   // ---- dawn: no band yet ----
   if (blk === 0 && !surge) {
     if (lb === 0 && s === 0) noise(P.fx, t, STEP * 16, { vol: 0.03, freq: 9000, q: 0.5, sweepTo: 4000 }); // first light
-    if (lb >= 1 && s % 2 === 0 && rnd(i, 3) > (lb === 1 ? 0.45 : 0.12)) { // the kalimba wakes up in bar 2
+    if (s % 2 === 0 && rnd(i, 3) > (lb < 2 ? 0.4 : 0.12)) { // the kalimba wakes up, then fills in
       const ORDER = [0, 2, 1, 3, 2, 1, 3, 2];
-      kalimba(midi(root + 24 + shape[ORDER[s / 2]] + (s >= 8 && lb === 3 ? 12 : 0)), t, lb === 1 ? 0.04 : 0.055);
+      kalimba(midi(root + 24 + shape[ORDER[s / 2]] + (s >= 8 && lb === 3 ? 12 : 0)), t, lb < 2 ? 0.045 : 0.055);
     }
     if (s === 5 || s === 13) birdsong(i, t, 0.45);
     if (lb >= 1 && s === 0) tone(P.bass, midi(root - 12), t, STEP * 15, { type: "sine", vol: 0.26, attack: STEP * 2 });
+    if (s === 0) choir(root, tri, t, STEP * 16, "oo", 0.028); // a hummed choir wakes up
+    if (lb === 3 && s === 8) vox(midi(root + 12 + tri[0]), t, STEP * 8, "ah", 0.08, midi(root + 24 + tri[0]), STEP * 4); // a voice rising into the band
     if (lb >= 1 || pass) noise(P.hats, t, 0.03, { vol: s % 4 === 2 ? 0.045 : 0.022, freq: 7500, q: 3 }); // shaker
     if (lb >= 2 || pass) {
       if (s === 4 || s === 12) noise(P.snare, t, 0.07, { vol: 0.12, freq: 2200, q: 1.2 }); // finger snaps
@@ -1149,9 +1167,17 @@ function sunriseStep(T, i, t, STEP) {
       tone(P.fx, midi(T.roots[0] + 36 + PENTA[Math.floor(rnd(i, 52) * 5)]), t, 0.7, { type: "sine", vol: 0.016 });
     }
     if (s === 13) birdsong(i, t, 0.2);
+    if (s === 0) choir(root, tri, t, STEP * 16, lb % 2 ? "oh" : "ah", 0.03); // the choir opens up to "ah"
+    if (lb === 11 && s >= 8 && s % 2 === 0) vox(midi(root + 24 + tri[(s - 8) / 2 % 3]), t, STEP * 0.8, "ee", 0.07); // "ee-ee-ee" stutter into the finale
     if (lb >= 10 && s >= 8) motifNote("bell", midi(root + 12 + tri[(s - 8) % 3] + 12 * Math.floor((s - 8) / 3)), t, STEP * 1.5);
   }
 
+  // full grove: vocal chops bounce on the offbeats under the brass theme
+  if (blk === 3 && lb <= 13 && !(lb === 13 && s >= 14)) {
+    const CH = [-1, -1, 2, -1, -1, -1, 1, -1, -1, -1, 2, -1, 0, -1, 2, 2];
+    const k = CH[s];
+    if (k >= 0) vox(midi(root + 24 + tri[k]), t, STEP * (s === 15 ? 0.5 : 1), ["oh", "ah", "ee", "ah"][(s + lb) % 4], 0.07);
+  }
   // the last beat of the song rings out before dawn comes round again
   if (lb === 15 && s === 12) { motifNote("bell", midi(T.roots[0] + 12), t, STEP * 8); noise(P.fx, t, STEP * 6, { vol: 0.1, freq: 6000, q: 0.5, sweepTo: 800 }); }
 }

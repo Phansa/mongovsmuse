@@ -27,16 +27,14 @@ test("songs made from scratch are kept", () => {
   assert.ok(T.loadTracks().some((t) => t.name === "My Track 1"));
 });
 
-test("First Light in the Grove is an Act I track, in D major, with the leitmotif and one tempo", async () => {
-  const { MOTIFS, motifPitch } = await import("../src/game/motifs.js");
+test("First Light in the Grove is an Act I track, in D major, with its own theme and one tempo", async () => {
   const t = T.DEFAULT_TRACKS.find((x) => x.name === "First Light in the Grove");
   assert.ok(t && !t.act2 && !t.editorOnly && !t.victory, "plays in the Act I / main playlist");
   assert.ok(!t.smogcore, "no tempo change");
-  assert.ok(t.motif.every((m) => m.id === "mongo-vs-muse"), "Act I's leitmotif, never the Foundry theme");
+  assert.ok(!t.motif?.length, "its own theme: no stamped motifs (owner asked it not to quote the main theme)");
   const D = new Set([0, 2, 4, 5, 7, 9, 11]); // D major, relative to D
   const inKey = (midiNote) => D.has((((midiNote - 50) % 12) + 12) % 12);
   for (const [root, shape] of t.prog) for (const n of shape) assert.ok(inKey(root + n), `chord tone ${root + n} is in D major`);
   for (const L of t.lines) for (const [, n] of L.notes) assert.ok(inKey(t.roots[0] + n), `line note ${n} is in D major`);
-  for (const m of t.motif) for (const nt of MOTIFS[m.id].notes) assert.ok(inKey(t.roots[0] + motifPitch(nt.n, m.minor)));
   for (const v of t.bass) if (v !== null) assert.ok([0, 7, 12].includes(v), "bass sticks to root, fifth and octave");
 });

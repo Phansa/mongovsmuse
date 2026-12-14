@@ -2,6 +2,9 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.24.2
+- First Light in the Grove: now has a theme of its own instead of quoting the Mongo vs Muse leitmotif (owner's ask), plus synth vocals (formant chops, no real voices): a hummed choir at dawn, a sung hook in bars 7-8, an "ah" choir in the bridge, bouncing chops in the finale. New "voice" instrument for written lines.
+
 ## 1.24.1
 - Magenta: a gardener told to focus a plant now waits for it when it is only short of dew, instead of filling up on Brace Sprouts. The focus test uses a fixed random seed, so it no longer fails now and then (this was blocking deploys).
 

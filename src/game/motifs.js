@@ -36,7 +36,7 @@ export const MOTIFS = Object.freeze({
     ].map(Object.freeze)),
   }),
 });
-export const MOTIF_INSTRUMENTS = ["lead", "brass", "musicbox", "organ", "calliope", "bell", "gearbell", "harp", "pan", "flute"];
+export const MOTIF_INSTRUMENTS = ["lead", "brass", "musicbox", "organ", "calliope", "bell", "gearbell", "harp", "pan", "flute", "voice"];
 
 // Semitone offset of a motif note in major or minor.
 export function motifPitch(n, minor) {

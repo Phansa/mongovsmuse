@@ -102,7 +102,7 @@ export const CUTSCENES = {
     { who: "architect", text: "That smell... I know it. That's legacy infrastructure.", smog: 0.35 },
     { who: "narrator", sting: "ominous", text: "Upriver hums Monolith: an ancient relational empire and its endless data center. Its smokestacks pour waste heat and smog into the sky, day and night.", smog: 0.6 },
     { who: "architect", text: "Monolith never deletes anything. It just builds another server hall and vents the heat downstream." },
-    { who: "narrator", sting: "tense", text: "Out of the haze stomps something that is not a Muse: a Tusker, one of Monolith's machine-elephants. Gunmetal plates. Red eyes.",
+    { who: "narrator", sting: "tense", text: "Out of the haze stomps something that is not a Muse: a Tusker, one of Monolith's machine-elephants. Cobalt plates, steel-grey trunk, cold silver eyes.",
       set: { tusker1: { x: 870, show: true } } },
     { who: "mongo", sting: "comic", text: "That's... an elephant. A very large, very angry, very legacy elephant." },
     { who: "tusker", sting: "shock", text: "PRRRAAAWWNNK. ROW. LOCKED." },

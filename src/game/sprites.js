@@ -952,7 +952,7 @@ export function drawWattSpark(ctx, o) {
   ctx.restore();
 }
 
-// Lock Drone: Monolith's flying padlock. A squat gunmetal drone on two rotors, one amber eye,
+// Lock Drone: Monolith's flying padlock. A squat cobalt drone on two rotors, one amber eye,
 // with a heavy padlock hanging under it on a short chain. Over a plant the shackle snaps shut.
 export function drawLockDrone(ctx, m) {
   const def = MUSES[m.type];

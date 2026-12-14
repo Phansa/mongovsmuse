@@ -2,6 +2,9 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.36.2
+- Fixed the Act II opening cutscene describing the Tusker as gunmetal with red eyes: it now matches the cobalt redesign (cobalt plates, steel-grey trunk, silver eyes).
+
 ## 1.36.1
 - Music comes back after switching to another app on a phone. The game now pauses its sound while the page is hidden and resumes it when you return (or on your next tap, if the phone insists on one), picking the song up where it left off instead of staying silent.
 

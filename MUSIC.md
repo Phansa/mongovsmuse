@@ -2,6 +2,8 @@
 
 All songs are generated live in the browser from plain data in `src/game/tracks.js`. There are no audio files.
 
+Composing a new song or reworking one? Read [the compose-music skill](.claude/skills/compose-music/SKILL.md) first: the style rules, motifs and ship checklist.
+
 ## The visual editor
 
 Open **https://phansa.github.io/mongovsmuse/?editor** (or click **🎛 Song editor** under the game). Space bar plays and stops.

@@ -19,3 +19,7 @@ Run `npm test` before every push. The tests live in `tests/` and use Node's buil
 - The owner asked for commits straight to `main` (no pull requests).
 - After pushing, check that the GitHub Pages deploy run finished green.
 - Bugs are reported as GitHub issues.
+
+## Music
+
+Before composing or changing any song (`src/game/tracks.js`, `src/game/motifs.js`), follow the skill in `.claude/skills/compose-music/SKILL.md`: the owner's taste rules, which motif belongs to which act, worked examples, and a checklist to run before shipping a track.

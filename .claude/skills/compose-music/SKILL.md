@@ -19,7 +19,7 @@ Every song is data in `src/game/tracks.js`, played live by the Web Audio engine 
 
 ## The motifs (src/game/motifs.js, locked)
 
-Motifs are stamped into a track with `motif: [{ id, bar, inst, minor?, oct?, alt?, solo? }]`. `bar` is 0-15 (shown 1-16 in the editor). `inst` is one of `lead, brass, musicbox, organ, calliope, bell, gearbell, harp`. `minor: true` flattens the 3rd/6th/7th so it stays in key over minor chords. `alt` rotates the instrument each time the song loops in-game. `solo: true` rests the hook under it.
+Motifs are stamped into a track with `motif: [{ id, bar, inst, minor?, oct?, alt?, solo? }]`. `bar` is 0-15 (shown 1-16 in the editor). `inst` is one of `lead, brass, musicbox, organ, calliope, bell, gearbell, harp, pan, flute`. `minor: true` flattens the 3rd/6th/7th so it stays in key over minor chords. `alt` rotates the instrument each time the song loops in-game. `solo: true` rests the hook under it.
 
 | Motif | Meaning | Where it belongs |
 |---|---|---|
@@ -36,6 +36,7 @@ Don't edit locked motifs. To add a new one, add a new frozen entry with a clear 
 - **Ashen Gears**: slow (84 bpm) and mournful, Dm Bb Gm A. Foundry on low organ (bar 4, `oct: 0`), answered on music box (bar 12). Subtle radio static on bars 2-3 (`steam.static: [1, 2]`). Full steam kit used sparingly. The owner called it "fire".
 - **Mongo vs Muse (Main Theme)**: every 2 bars a different voice takes the leitmotif (music box, lead, brass, organ, bell). Bars 11-16 were rejected twice for "pitching down"; the fix was a bridge with no theme: `grove-rise` harp climbing, rising bell `arps`, then brass and bell together an octave up (`oct: 2`) for the finale.
 - **Mongo vs Muse (Home Screen)**: the theme reworked gently (`title`/`anthem` sections, `home: true`, no bass, `editorOnly`).
+- **First Light in the Grove** (Act I, 120 bpm, D major): one `sunrise` section that plays a whole 16-bar arc itself (dawn with no drums, the band, a half-time bridge with new harmony from `prog`, the full grove). The leitmotif moves music box, steel pan, brass + bells; new in-key melodies are written as `lines`. Drums and bass are re-cut every bar from per-bar random choices, so no two bars or passes match.
 - **Piston March / Soot Lullaby**: Foundry only. Piston March alternates brass and square lead per pass; Soot Lullaby opens with Foundry alone on a music box like a wind-up toy, brings it back on calliope with `solo: true`, and answers an octave up at the end.
 
 ## Palette by act

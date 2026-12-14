@@ -2,6 +2,9 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.24.0
+- New Act I track "First Light in the Grove" (120 bpm, D major): a sunrise arc with the "Mongo vs Muse" theme passed from music box to steel pan to brass and bells, a half-time bridge with new marimba, flute and bell lines, and drums and bass cut up fresh every bar. New motif voices: steel pan and flute. Plays in Act I, Quick Battle, Atlas Infinite and Magenta.
+
 ## 1.23.0
 - Magenta: typed orders understand "focus <plant>" (short names, synonyms, typos, "stop the focus"), and the gardener builds mostly that plant, saving dew while it cools down. New Focus plant buttons.
 - Magenta high scores over time: every run is saved with its date; the end screen says if you beat your best, and a 📈 High scores panel shows your best wave and recent runs.

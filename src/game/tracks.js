@@ -20,6 +20,8 @@
 //   hiss: steam bursts, organ: wheezing organ pad, musicbox: detuned music-box lead, calliope: steam-calliope lead,
 //   whistle: brief factory whistle, crackle: gramophone hiss and pops, drone: hurdy-gurdy drone,
 //   bellows: breathing air swells, chime: 16-step "c" clockwork bell, static: loop bars (0-15) with radio static }.
+// prog (optional): 16 chords, one per bar, [root, shape], for sections that follow it ("sunrise").
+// lines (optional): written melodies, [{ bar, inst (or a list), alt?, oct?, notes: [[step, semitones above the key, length]] }].
 export const DEFAULT_TRACKS = [
   {
     name: "Grove Overdrive", bpm: 172, vocals: false,
@@ -69,6 +71,47 @@ export const DEFAULT_TRACKS = [
     bass: [0, null, 0, null, 7, null, 0, null, 12, null, 7, null, 5, null, 7, null,
            0, null, 0, 12, null, 7, null, 0, 5, null, 7, null, 12, 7, 5, 4],
     mix: { kick: 1, snare: 1, hats: 0.9, bass: 0.6, chords: 1.15, lead: 1.2, vocals: 0.8, fx: 0.9 },
+  },
+  {
+    // Act I's sunrise: the bright Grove before the smog, and the "Mongo vs Muse" leitmotif passed
+    // from voice to voice. One steady 120 bpm. Bars 1-4: dawn, no drums (kalimba, birdsong, the
+    // theme on a music box). Bars 5-8: the band arrives (snare-forward chopped breaks, a bouncy
+    // bass, stabs) and the theme on a steel pan, answered by a new pan line. Bars 9-12: a bridge
+    // with no theme and new harmony (Bm G D A): half-time drums, a climbing marimba, a flute
+    // melody and rising bells. Bars 13-16: the full grove, the theme an octave up on brass and
+    // bells, then a closing phrase on harp and bell that lands on the fifth. The drums and bass
+    // are cut up fresh every bar, and in the game each pass hands the theme to other voices.
+    name: "First Light in the Grove", bpm: 120, vocals: false,
+    roots: [50, 45, 54, 43], // D A F#m G (bars 9-12 and 15-16 change it up: see prog)
+    shapes: [[0, 4, 7, 14], [0, 4, 7, 12], [0, 3, 7, 10], [0, 4, 7, 11]],
+    // one chord per bar, all in D major: [root, shape]
+    prog: [
+      [50, [0, 4, 7, 14]], [45, [0, 4, 7, 12]], [54, [0, 3, 7, 10]], [43, [0, 4, 7, 11]],
+      [50, [0, 4, 7, 14]], [45, [0, 4, 7, 12]], [54, [0, 3, 7, 10]], [43, [0, 4, 7, 11]],
+      [47, [0, 3, 7, 10]], [43, [0, 4, 7, 11]], [50, [0, 4, 7, 14]], [45, [0, 4, 7, 12]],
+      [50, [0, 4, 7, 14]], [45, [0, 4, 7, 12]], [52, [0, 3, 7, 10]], [45, [0, 4, 7, 10]],
+    ],
+    sections: ["sunrise", "sunrise", "sunrise", "sunrise"],
+    motif: [
+      { id: "mongo-vs-muse", bar: 0, inst: "musicbox", alt: ["musicbox", "harp", "musicbox", "harp"] },
+      { id: "mongo-vs-muse", bar: 4, inst: "pan", oct: 2, alt: ["pan", "lead", "flute", "pan"] },
+      { id: "mongo-vs-muse", bar: 12, inst: "brass", oct: 2 }, { id: "mongo-vs-muse", bar: 12, inst: "bell", oct: 2 },
+    ],
+    // new in-key melodies (semitones above D, an octave up): the pan's answer, the bridge's flute, the closing phrase
+    lines: [
+      { bar: 6, inst: "pan", alt: ["pan", "flute", "pan", "lead"], notes: [[0, 16, 2], [2, 14, 2], [4, 16, 2], [6, 19, 4], [10, 16, 2], [12, 14, 2], [14, 11, 2],
+        [16, 12, 2], [18, 14, 2], [20, 16, 2], [22, 19, 3], [25, 17, 3], [28, 19, 2], [30, 21, 2]] },
+      { bar: 8, inst: "flute", notes: [[0, 9, 6], [6, 7, 2], [8, 4, 8], [16, 5, 4], [20, 7, 2], [22, 9, 2], [24, 12, 8],
+        [32, 12, 4], [36, 14, 2], [38, 16, 2], [40, 19, 8], [48, 19, 4], [52, 21, 2], [54, 23, 10]] },
+      { bar: 14, inst: ["harp", "bell"], oct: 0, notes: [[0, 21, 2], [2, 19, 2], [4, 17, 2], [6, 14, 2], [8, 12, 2], [10, 14, 2], [12, 17, 4],
+        [16, 16, 2], [18, 14, 2], [20, 11, 4], [24, 9, 2], [26, 11, 2], [28, 7, 4]] },
+    ],
+    breaks: ["k..ks.gk.ks..s.g", "k.gks..sk..ks.ss"],
+    hook: Array(32).fill(-1), // the theme and the written lines are the melody
+    // root, fifth and octave only, so it sits in key under every chord
+    bass: [0, null, 0, 12, null, 0, 7, null, 0, null, 12, null, 7, null, 12, 7,
+           0, null, 0, null, 12, null, 7, 0, null, 0, 12, null, 7, 12, null, 7],
+    mix: { kick: 1, snare: 1.25, hats: 0.85, bass: 0.6, chords: 0.9, lead: 1.15, vocals: 0, fx: 0.9 },
   },
   // ---- Act II: bleak steampunk, for the smog levels ----
   {

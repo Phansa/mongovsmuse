@@ -22,6 +22,7 @@ const SECTION_INFO = {
   anthem: "Home screen, fuller: the title groove with a stronger beat and a counter-line",
   foundry: "Cold tick, slow heartbeat and a low minor pad: where Last Light leaves off",
   smog: "Fast foundry breakcore, cut up fresh every bar: reese bass, steam-organ stabs, anvil, pistons, gear-bell sparks",
+  sunrise: "Act I's sunny arc, all 16 bars: dawn (no drums), the band, a half-time bridge, the full grove. Drums and bass vary every bar",
   meadow: "No machines: warm pad, plucked figure, birdsong. In a decay song it sours into soot as it plays",
 };
 const DRUMS = [["k", "Kick"], ["s", "Snare"], ["g", "Ghost"]];

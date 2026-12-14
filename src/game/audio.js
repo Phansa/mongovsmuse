@@ -116,16 +116,21 @@ export function editorStop() {
 // Render a whole song (bar 1 to 16, once, ignoring any loop) into an audio buffer, silently
 // and faster than real time: the same engine schedules every note into an OfflineAudioContext.
 let rendering = false;
-export async function renderSong(track) {
+// { passes: n, from: p } renders n passes starting at pass p as the game plays them (pass p of 4),
+// voices and variations included. Long renders are faster done one pass at a time.
+export async function renderSong(track, { passes = 1, from = 0 } = {}) {
+  const game = passes > 1 || from > 0;
   const Off = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   if (!Off) return null;
   const keep = { ac, master, musicBus, trackBus, padBus, sfxBus, P, decayFilter, editorTrack, editorLoop, liveBpm, s0Mix, surge, special, tempoScale, noiseBuf };
   let ctx;
   try {
-    editorTrack = track; editorLoop = null; surge = false; special = null; tempoScale = 1;
+    editorTrack = game ? null : track; editorLoop = null; surge = false; special = game ? track : null; tempoScale = 1;
+    const steps = 16 * BAR * passes;
     // how long one pass lasts (a song may change tempo as it goes)
     let len = 0;
-    for (let i = 0; i < 16 * BAR; i++) {
+    const first = from * 16 * BAR;
+    for (let i = first; i < first + steps; i++) {
       const sk = smogcoreAt(track, i);
       const bpm = sk >= 0 && track.smogcore.bpm ? track.smogcore.bpm[0] + (track.smogcore.bpm[1] - track.smogcore.bpm[0]) * sk : track.bpm;
       len += 60 / bpm / 4;
@@ -140,7 +145,7 @@ export async function renderSong(track) {
     sfxBus = ac.createGain(); sfxBus.connect(master);
     s0Mix = null; newTrackBus();
     let t = 0.1;
-    for (let i = 0; i < 16 * BAR; i++) { scheduleStep(i, t); t += stepLen(); }
+    for (let i = first; i < first + steps; i++) { scheduleStep(i, t); t += stepLen(); }
   } finally {
     // put the live engine back before the (async) render runs
     ({ ac, master, musicBus, trackBus, padBus, sfxBus, P, decayFilter, editorTrack, editorLoop, liveBpm, s0Mix, surge, special, tempoScale, noiseBuf } = keep);
@@ -602,6 +607,15 @@ export function motifNote(inst, freq, t, dur, bus) {
   } else if (inst === "calliope") {
     if (bus) { tone(b, freq, t, dur, { type: "triangle", vol: 0.08, attack: 0.02 }); tone(b, freq * 1.004, t, dur, { type: "sine", vol: 0.05, attack: 0.03 }); noise(b, t, 0.1, { vol: 0.06, freq: Math.min(9000, freq * 3), q: 3 }); }
     else calliope(freq, t, dur, 0.08);
+  } else if (inst === "pan") {
+    // steel pan: a round, slightly hollow FM tone with a strong octave
+    gearBell(freq, t, Math.max(dur * 1.4, 0.45), 0.07, { ratio: 2, depth: 0.9, bus: b });
+    tone(b, freq * 2, t, Math.max(dur, 0.25), { type: "sine", vol: 0.03 });
+  } else if (inst === "flute") {
+    // breathy flute: a sine with gentle vibrato, a touch of triangle and a puff of air
+    vibTone(b, freq, t, dur, { type: "sine", vol: 0.075, attack: 0.05, rate: 5, depth: 9 });
+    vibTone(b, freq, t, dur, { type: "triangle", vol: 0.02, attack: 0.06, rate: 5, depth: 9 });
+    noise(b, t, 0.09, { vol: 0.035, freq: Math.min(9000, freq * 2), q: 2 });
   } else tone(b, freq, t, dur, { type: "square", vol: 0.075 });
 }
 // How far a "decay" song has rotted, 0 (clear and sunny) to 1 (soot): across the whole
@@ -667,6 +681,8 @@ function scheduleStep(i, t) {
   if (T.steam && sk < 0) steamStep(T, i, t, STEP); // in smogcore the "smog" section brings its own foundry kit
   if (T.motif?.length) motifStep(T, i, t, STEP);
   if (T.arps) arpStep(T, i, t, STEP);
+  if (T.lines) lineStep(T, i, t, STEP);
+  if (T.sections.includes("sunrise")) return sunriseStep(T, i, t, STEP);
   const ROOTS = T.roots, SHAPES = T.shapes, SECTIONS = T.sections, HOOK = T.hook;
   const BREAK_A = T.breaks[0], BREAK_B = T.breaks[1];
   const barNo = Math.floor(i / BAR);
@@ -985,6 +1001,160 @@ const HANDOVER_KIT = (first) => ({
   drone: true, bellows: true, crackle: true,
   clank: first ? "........x.....x." : "..x...x...x..x..", anvil: first ? "................" : "a...........a...", chime: "c.......c.......",
 });
+
+// Written melodies: track.lines = [{ bar: start bar 0-15, inst (or a list, layered), alt?: a voice
+// per pass in the game, key?, oct?, notes: [[step from the start bar, semitones above the key, length]] }].
+function lineStep(T, i, t, STEP) {
+  const bar = Math.floor(i / BAR) % 16, s = i % BAR;
+  for (const L of T.lines) {
+    const at = (bar - L.bar) * 16 + s;
+    if (at < 0) continue;
+    const inst = L.alt && !editorTrack ? L.alt[Math.floor(Math.floor(i / BAR) / 16) % L.alt.length] : L.inst;
+    const key = (L.key ?? T.roots[0]) + 12 * (L.oct ?? 1);
+    for (const [st, n, len] of L.notes) if (st === at) for (const v of [].concat(inst)) motifNote(v, midi(key + n), t, STEP * len * 0.95);
+  }
+}
+
+// ---- "sunrise": Act I's sunny breakcore, one section that plays a whole 16-bar arc by itself ----
+// Bars 1-4 dawn (kalimba, birdsong, music box; no drums), 5-8 the band arrives (chopped breaks,
+// bouncy bass, stabs), 9-12 a half-time bridge with new instruments (marimba, flute, bells),
+// 13-16 the full grove (wildest breaks, brass and bells). Every bar cuts its drums and bass
+// up afresh, and in the game every pass differs too. Chords come from track.prog (one per bar).
+function kalimba(freq, t, vol = 0.055) {
+  tone(P.lead, freq, t, 0.55, { type: "triangle", vol });
+  tone(P.lead, freq * 4.2, t, 0.07, { type: "sine", vol: vol * 0.18 }); // the tine's bright, slightly off partial
+  noise(P.lead, t, 0.012, { vol: vol * 0.4, freq: Math.min(9000, freq * 6), q: 2 });
+}
+function marimba(freq, t, vol = 0.07) {
+  tone(P.lead, freq, t, 0.4, { type: "sine", vol });
+  tone(P.lead, freq * 4, t, 0.07, { type: "sine", vol: vol * 0.3 });
+  tone(P.lead, freq * 9.9, t, 0.025, { type: "sine", vol: vol * 0.08 });
+}
+function bounceBass(freq, t, dur, vol = 1) {
+  tone(P.bass, freq, t, dur, { type: "sine", vol: 0.34 * vol });
+  tone(P.bass, freq, t, Math.min(dur, 0.22), { type: "square", vol: 0.05 * vol, cutoff: 700 });
+}
+function birdsong(i, t, odds) {
+  if (rnd(i, 4) >= odds) return;
+  const f = 2400 + rnd(i, 5) * 1400;
+  tone(P.fx, f, t, 0.07, { type: "sine", vol: 0.028, slideTo: f * 1.35 });
+  tone(P.fx, f * 1.1, t + 0.09, 0.06, { type: "sine", vol: 0.022, slideTo: f * 0.9 });
+}
+// second halves of a bar the breaks can swap in, so the groove never sits still
+const SUN_HALVES = ["k.s..ks.", "k..ks.s.", "ks.gk.s.", "k.k.s.gs", "k..gs.ks", ".ks.k.ss"];
+const SUN_BASS = [
+  [0, null, 12, null, 0, null, 12, null, 0, null, 12, null, 7, null, 12, null],
+  [0, null, null, 0, null, 0, 7, null, 12, null, null, 12, null, 7, 0, null],
+  [0, 0, null, 12, null, 7, null, 0, null, 0, 12, null, 7, null, 12, 7],
+];
+function sunriseStep(T, i, t, STEP) {
+  const barNo = Math.floor(i / BAR), s = i % BAR, lb = barNo % 16, blk = lb >> 2;
+  const pass = editorTrack ? 0 : Math.floor(barNo / 16) % 4;
+  const [root, shape] = T.prog?.[lb] || [T.roots[lb % 4], T.shapes[lb % 4]];
+  const R = (k) => rnd(barNo, k); // one choice per bar: different every bar, and every pass
+  const tri = shape.slice(0, 3);
+  // warm pad, always
+  if (s === 0) for (const iv of tri) {
+    tone(P.chords, midi(root + 12 + iv), t, STEP * 16, { type: "triangle", vol: blk === 0 ? 0.05 : 0.026, attack: STEP * (blk === 0 ? 4 : 2) });
+    tone(P.chords, midi(root + 24 + iv), t, STEP * 16, { type: "sine", vol: 0.016, attack: STEP * 5, detune: 7 });
+  }
+
+  // ---- dawn: no band yet ----
+  if (blk === 0 && !surge) {
+    if (lb === 0 && s === 0) noise(P.fx, t, STEP * 16, { vol: 0.03, freq: 9000, q: 0.5, sweepTo: 4000 }); // first light
+    if (lb >= 1 && s % 2 === 0 && rnd(i, 3) > (lb === 1 ? 0.45 : 0.12)) { // the kalimba wakes up in bar 2
+      const ORDER = [0, 2, 1, 3, 2, 1, 3, 2];
+      kalimba(midi(root + 24 + shape[ORDER[s / 2]] + (s >= 8 && lb === 3 ? 12 : 0)), t, lb === 1 ? 0.04 : 0.055);
+    }
+    if (s === 5 || s === 13) birdsong(i, t, 0.45);
+    if (lb >= 1 && s === 0) tone(P.bass, midi(root - 12), t, STEP * 15, { type: "sine", vol: 0.26, attack: STEP * 2 });
+    if (lb >= 1 || pass) noise(P.hats, t, 0.03, { vol: s % 4 === 2 ? 0.045 : 0.022, freq: 7500, q: 3 }); // shaker
+    if (lb >= 2 || pass) {
+      if (s === 4 || s === 12) noise(P.snare, t, 0.07, { vol: 0.12, freq: 2200, q: 1.2 }); // finger snaps
+      if (s === 0 || s === 10) tone(P.kick, 110, t, 0.18, { type: "sine", vol: 0.4, slideTo: 45 });
+    }
+    if (pass && s % 2 === 1 && rnd(i, 9) < 0.25) snare(t, 0.1, 1.4); // later passes: ghosts so the energy never drops out
+    if (lb === 3) { // into the band: a riser and a snare roll that speeds up
+      if (s === 8) noise(P.fx, t, STEP * 8, { vol: 0.2, freq: 300, q: 1, sweepTo: 9000 });
+      if (s >= 12) { const n = s >= 14 ? 4 : 2; for (let k = 0; k < n; k++) snare(t + (STEP / n) * k, 0.15 + (s - 12) * 0.07, 1 + (s - 12) * 0.08); }
+    }
+    return;
+  }
+
+  const bridge = blk === 2 && !surge;
+  if (s === 0 && (lb === 4 || lb === 8 || lb === 12)) noise(P.fx, t, 0.7, { vol: 0.18, freq: 7000, q: 0.4 }); // crash
+
+  // ---- drums ----
+  if (bridge && !(lb === 10 && s >= 8) && lb !== 11) {
+    // half time: big backbeat, ghost snares rattling around it
+    if (s === 0 || s === 6 || (s === 11 && R(31) < 0.5)) kick(t, 0.85);
+    if (s === 8) snare(t, 0.6, 0.92);
+    else if (s % 2 === 1 && rnd(i, 32) < 0.35) snare(t, 0.1 + rnd(i, 33) * 0.08, 1.35);
+    if (s % 2 === 0) hat(t, s % 4 === 2 ? 0.11 : 0.06);
+  } else if (lb === 11 && s >= 8) {
+    // the bridge winds up: a snare roll from 8ths to 32nds, rising in pitch
+    const n = s < 12 ? (s % 2 ? 0 : 1) : s < 14 ? 2 : 4;
+    for (let k = 0; k < n; k++) snare(t + (STEP / n) * k, 0.2 + (s - 8) * 0.04, 1 + (s - 8) * 0.06);
+    if (s === 8) noise(P.fx, t, STEP * 8, { vol: 0.22, freq: 300, q: 1, sweepTo: 9000 });
+  } else if (lb === 7 && s >= 8) {
+    // the band drops out for a beat, then a tom fill brings it back
+    if (s >= 12) { tone(P.snare, [240, 200, 165, 135][s - 12], t, 0.16, { type: "triangle", vol: 0.32, slideTo: [240, 200, 165, 135][s - 12] * 0.6 }); snare(t, 0.12 + (s - 12) * 0.05, 1.2); }
+  } else if (lb === 15 && s >= 12) {
+    // stutter cut into the top: 32nd snares falling in pitch
+    snare(t, 0.4, 1.4 - (s - 12) * 0.12); snare(t + STEP / 2, 0.28, 1.34 - (s - 12) * 0.12);
+  } else {
+    const wild = blk === 3 || surge ? 1 : 0.6;
+    const second = s >= 8 && R(21) < 0.5 ? SUN_HALVES[Math.floor(R(22) * SUN_HALVES.length)] : null;
+    const hit = s === 0 ? "k" : second ? second[s - 8] : T.breaks[barNo % 2][s];
+    const stut = rnd(i, 23) < 0.08 * wild, fill = rnd(i, 24) < 0.22 * wild;
+    if (hit === "k") kick(t, 0.9);
+    else if (hit === "s") {
+      snare(t, 0.55, s % 8 === 4 ? 1 : 0.95 + rnd(i, 25) * 0.3);
+      if (stut) snare(t + STEP / 2, 0.34, 1.25);
+    } else if (hit === "g") snare(t, 0.2, 1.4);
+    else if (stut) { snare(t, 0.3, 1.2); snare(t + STEP / 2, 0.26, 1.35); } // 32nd stutter in a gap
+    else if (fill) snare(t, 0.1 + rnd(i, 26) * 0.1, 1.3 + rnd(i, 27) * 0.3);
+    if (surge && s % 4 === 0 && hit !== "k") kick(t, 0.75);
+    hat(t, s % 4 === 2 ? 0.13 : s % 2 ? 0.06 : 0.09);
+    if (blk === 3 && s % 4 === 2) noise(P.hats, t, 0.12, { vol: 0.035, freq: 8000, q: 1 }); // open hat, full grove only
+  }
+
+  // ---- bass: strong, never a wall ----
+  const choke = lb === 7 && s >= 8 && s < 12;
+  if (bridge) {
+    const BR = [0, null, null, null, null, null, 0, null, 7, null, null, null, 12, null, 7, null];
+    const v = BR[s];
+    if (v !== null) { let len = 1; while (s + len < 16 && BR[s + len] === null) len++; bounceBass(midi(root - 12 + v), t, STEP * len * 0.92, 0.9); }
+  } else if (!choke && !(lb === 15 && s >= 12)) {
+    const pick = R(41);
+    const line = pick < 0.4 && T.bass ? T.bass.slice((barNo % 2) * 16, (barNo % 2) * 16 + 16) : SUN_BASS[Math.floor(pick * 7) % SUN_BASS.length];
+    const v = line[s];
+    if (v !== null && v !== undefined) { let len = 1; while (s + len < 16 && len < 3 && line[s + len] == null) len++; bounceBass(midi(root - 12 + v), t, STEP * len * 0.92); }
+  }
+
+  // ---- chords ----
+  if (!bridge && !choke) {
+    const stab = blk === 3 ? s % 4 === 0 || s === 14 : s === 0 || s === 3 || s === 6 || s === 10;
+    if (stab) supersaw(root, tri, t, STEP * (blk === 3 ? 2.5 : 1.3), 0.018);
+  }
+
+  // ---- bridge colour: a climbing marimba, wind chimes, rising bells into the last part ----
+  if (bridge || blk === 2) {
+    if (s % 2 === 0) {
+      const k = (lb - 8) + s / 2, ext = tri[k % 3] + 12 * Math.floor(k / 3);
+      marimba(midi(root + 12 + ext), t, 0.06);
+    }
+    if (s % 4 === 1 && rnd(i, 51) < 0.22) {
+      const PENTA = [0, 2, 4, 7, 9];
+      tone(P.fx, midi(T.roots[0] + 36 + PENTA[Math.floor(rnd(i, 52) * 5)]), t, 0.7, { type: "sine", vol: 0.016 });
+    }
+    if (s === 13) birdsong(i, t, 0.2);
+    if (lb >= 10 && s >= 8) motifNote("bell", midi(root + 12 + tri[(s - 8) % 3] + 12 * Math.floor((s - 8) / 3)), t, STEP * 1.5);
+  }
+
+  // the last beat of the song rings out before dawn comes round again
+  if (lb === 15 && s === 12) { motifNote("bell", midi(T.roots[0] + 12), t, STEP * 8); noise(P.fx, t, STEP * 6, { vol: 0.1, freq: 6000, q: 0.5, sweepTo: 800 }); }
+}
 
 function startMusic() {
   if (musicOn || !ac) return;

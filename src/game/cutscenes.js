@@ -13,11 +13,11 @@ export const NAMES = {
   spare: "Hot Spare", oracle: "The Oracle", voice: "A voice from the racks",
 };
 
-// Act II cutscenes are drained of colour as the smog spreads (cutscenes only, not gameplay):
-// 25% grey at level 6, getting worse each level, full black and white for the last one.
+// Act II cutscenes are drained of colour to match each level's smog % (the level itself then
+// grays with the live smog, see App.jsx): 25% at level 6, full black and white for the last one.
 export const CUTSCENE_GRAY = {
   smog: 0.25, // level 6
-  river: 0.45, lockin: 0.6, serverfarm: 0.8, // levels 7-9
+  river: 0.5, lockin: 0.5, serverfarm: 0.75, // levels 7-9 (matches each level's smog %)
   oracle: 1, oracleEnd: 1, // level 10 (the ending brings the colour back, beat by beat)
 };
 

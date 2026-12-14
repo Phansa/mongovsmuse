@@ -2,6 +2,10 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.32.0
+- Every Act II level now drains to gray as the smog thickens: the board, cards and side characters are as gray as the live smog % (25% on level 6, 50% on levels 7 and 8, 75% on level 9, full black and white on level 10), and a Smog Belcher pumping out smog grays the level further while it lives. Act II cutscenes now use the same gray as their level's smog.
+- The Oracle's face is now a carved, painted clockwork mask in the style of an old chess-playing automaton: glass eyes in brass rims under heavy lids, stern painted brows, a curled moustache and pointed beard, and a hinged jaw. She wears a wrapped turban with a gold crescent moon pinned to the front, and her hovering hands are clockwork too, with brass pins at every knuckle.
+
 ## 1.31.1
 - The Oracle redrawn: larger and more detailed, with a crowned hood, a shadowed face and two narrow glaring eyes, a layered robe with gold trim, and tarot cards circling her halo. Her caged orb now floats at the centre of her chest, with two long clawed hands hovering either side of it instead of an arm reaching out.
 

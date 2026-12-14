@@ -551,6 +551,6 @@ button.on { border-color: #8be05a; background: #24502f; }
 .flag.event { color: #ffd84d; text-shadow: 0 0 8px #ffd84d; }
 .banner.golden { border-color: #ffe75e; color: #fff6c8; background: rgba(90, 60, 0, .88); box-shadow: 0 0 28px #ffd84daa; }
 
-/* level 10: the whole level in grayscale (filters on the pieces, not the container, so the
-   phone's full-screen overlays keep working) */
-.stage.grayscale .hud, .stage.grayscale canvas.board, .stage.grayscale .ally-portrait, .stage.grayscale .banner, .stage.grayscale .controls, .stage.grayscale .side { filter: grayscale(1); }
+/* Act II: the level drains to gray as the smog thickens (--gray = smog, 0-1; level 10 is 1).
+   Filters go on the pieces, not the container, so the phone's full-screen overlays keep working. */
+.stage.grayscale .hud, .stage.grayscale canvas.board, .stage.grayscale .ally-portrait, .stage.grayscale .banner, .stage.grayscale .controls, .stage.grayscale .side { filter: grayscale(var(--gray, 1)); transition: filter 1.5s; }

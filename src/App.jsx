@@ -438,6 +438,9 @@ export default function App() {
 
   // For quick testing from the browser console.
   useEffect(() => { window.__mongo = { stateRef, update, plant }; }, []);
+  const smogLevelDef = mode === "campaign" ? CAMPAIGN[levelIdx] : null;
+  const smogGray = !smogLevelDef || intro === "begin" || intro === "map" ? 0
+    : smogLevelDef.id === "oracle" ? 1 : Math.round(Math.min(1, snap.smog || 0) * 100) / 100;
 
   return (
     <main className={touch ? "touch" : ""}>
@@ -445,8 +448,9 @@ export default function App() {
         <h1><span className="mongo">MONGO</span> vs <span className="muse">MUSE</span></h1>
         <p>Drag a Mongo plant onto a tile (or tap a card, then a tile), and tap the glowing dew drops. Don&apos;t let the {foeName(snap.act2)} reach the Grove!</p>
       </header>
-      {/* level 10 plays out in black and white, like its cutscenes */}
-      <div className={`stage${mode === "campaign" && CAMPAIGN[levelIdx]?.id === "oracle" && intro !== "begin" && intro !== "map" ? " grayscale" : ""}`}>
+      {/* Act II levels lose their colour as the smog thickens: the gray matches the live smog %
+          (so a Smog Belcher drains it further), and level 10 plays out in black and white */}
+      <div className={`stage${smogGray > 0 ? " grayscale" : ""}`} style={smogGray > 0 ? { "--gray": smogGray } : undefined}>
       <SideCharacter who="mongo" quote="MongoDB is web scale" line={lines.mongo} />
       <div className="game">
         <Hud snap={snap} selected={selected} onPick={onPick} onRootAccess={triggerRootAccess} meters={!intro && !!snap.demo && !!DEMOS[snap.demo.id].meters} highlight={intro ? null : snap.demo ? DEMOS[snap.demo.id].card : snap.tutorial ? TUTORIAL[snap.tutorial].card : null} />

@@ -1165,7 +1165,7 @@ function drawTarot(ctx, kind, w, h, gold, glowCol) {
   else { ctx.beginPath(); ctx.arc(0, 0, 1.8, 0, Math.PI * 2); ctx.fill(); for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 2.4, Math.sin(a) * 2.4); ctx.lineTo(Math.cos(a) * 3.6, Math.sin(a) * 3.6); ctx.stroke(); } }
 }
 function drawHand(ctx, t, side, skin, gold) {
-  // a long, bony hand with the palm cupped toward the orb (the orb is at -x once flipped),
+  // a long, carved clockwork hand (ivory with brass knuckle pins) with the palm cupped toward the orb (the orb is at -x once flipped),
   // fingers fanned and slowly flexing like she is weaving something in the air
   ctx.save(); ctx.scale(side, 1);
   ctx.lineCap = "round"; ctx.lineJoin = "round";
@@ -1176,6 +1176,7 @@ function drawHand(ctx, t, side, skin, gold) {
   // palm
   ctx.fillStyle = skin; ctx.strokeStyle = "rgba(20,16,60,.55)"; ctx.lineWidth = 0.5;
   ctx.beginPath(); ctx.moveTo(-1.5, 4.5); ctx.quadraticCurveTo(-3.4, 0, -2.2, -3.6); ctx.lineTo(2.2, -3.2); ctx.quadraticCurveTo(3.2, 0.5, 2, 4.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = gold; ctx.lineWidth = 0.4; ctx.beginPath(); ctx.arc(0, 0.6, 1.6, 0, Math.PI * 2); ctx.stroke();
   // four long fingers, two joints each, tipped with dark claws
   const bases = [[-2, -3.4], [-0.6, -3.7], [0.8, -3.6], [2, -3.2]];
   for (let i = 0; i < 4; i++) {
@@ -1189,6 +1190,10 @@ function drawHand(ctx, t, side, skin, gold) {
     ctx.strokeStyle = skin; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(kx, ky); ctx.stroke();
     ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(kx, ky); ctx.lineTo(tx, ty); ctx.stroke();
+    // clockwork joints: a brass pin at every knuckle
+    ctx.fillStyle = gold;
+    ctx.beginPath(); ctx.arc(bx, by, 0.75, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(kx, ky, 0.65, 0, Math.PI * 2); ctx.fill();
     // claw
     ctx.fillStyle = "#2a1f55";
     ctx.beginPath(); ctx.moveTo(tx + Math.cos(a2 + 1.57) * 0.55, ty + Math.sin(a2 + 1.57) * 0.55);
@@ -1299,26 +1304,59 @@ export function drawOracle(ctx, m) {
   ctx.fillStyle = hit ? "#fff" : "#141c44";
   ctx.beginPath(); ctx.moveTo(-14, -56); ctx.bezierCurveTo(-18, -84, -10, -100, 0, -102); ctx.bezierCurveTo(10, -100, 18, -84, 14, -56); ctx.closePath(); ctx.fill();
   ctx.strokeStyle = gold; ctx.lineWidth = 1.4; ctx.stroke();
-  // the face in shadow
-  const fg = ctx.createLinearGradient(0, -86, 0, -60);
-  fg.addColorStop(0, hit ? "#fff" : "#0a0e26"); fg.addColorStop(1, hit ? "#fff" : "#1f2c6a");
-  ctx.fillStyle = fg; ctx.beginPath(); ctx.ellipse(0, -72, 7.5, 11, 0, 0, Math.PI * 2); ctx.fill();
-  // crown: a gold arch with a crescent and a gem over the brow
+  // the face: a carved and painted automaton mask, like an old chess-playing clockwork
+  // fortune-teller, set deep in the hood with a wrapped turban over the brow
+  const ivory = hit ? "#fff" : "#eadcc0", ivoryShade = hit ? "#fff" : "#b89c74", ink = "#2a1a12";
+  ctx.fillStyle = "rgba(5,8,24,.85)"; ctx.beginPath(); ctx.ellipse(0, -72, 10.5, 14, 0, 0, Math.PI * 2); ctx.fill();
+  const fg = ctx.createLinearGradient(-8, -84, 8, -58);
+  fg.addColorStop(0, ivory); fg.addColorStop(0.7, ivory); fg.addColorStop(1, ivoryShade);
+  ctx.fillStyle = fg; ctx.strokeStyle = "#6b4f2c"; ctx.lineWidth = 0.6;
+  ctx.beginPath(); ctx.moveTo(-8, -80); ctx.quadraticCurveTo(-9, -66, -5, -61); ctx.quadraticCurveTo(0, -57, 5, -61); ctx.quadraticCurveTo(9, -66, 8, -80); ctx.closePath(); ctx.fill(); ctx.stroke();
+  // hinged jaw: the two carved seams and brass rivets at the cheeks
+  ctx.strokeStyle = "rgba(90,60,30,.7)"; ctx.lineWidth = 0.55;
+  for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sd * 3.2, -66.5); ctx.lineTo(sd * 3.6, -60.5); ctx.stroke(); }
   ctx.fillStyle = gold;
-  ctx.beginPath(); ctx.moveTo(-10, -82); ctx.quadraticCurveTo(0, -90, 10, -82); ctx.lineTo(8, -79); ctx.quadraticCurveTo(0, -85, -8, -79); ctx.closePath(); ctx.fill();
-  ctx.beginPath(); ctx.arc(0, -96, 6, Math.PI * 0.15, Math.PI * 0.85, true); ctx.arc(0, -99, 5, Math.PI * 0.8, Math.PI * 0.2); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = "#e0306e"; ctx.shadowColor = "#ff5fa2"; ctx.shadowBlur = 6;
-  ctx.beginPath(); ctx.ellipse(0, -85, 2, 2.6, 0, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
-  // eyes: narrow burning slits
-  ctx.fillStyle = neon; ctx.shadowColor = neon; ctx.shadowBlur = 10 + 6 * pulse;
-  // angled down toward the nose, so she always looks like she is judging you
+  for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 6.6, -68, 0.8, 0, Math.PI * 2); ctx.fill(); }
+  // painted cheeks
+  ctx.fillStyle = "rgba(200,80,70,.22)";
+  for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sd * 5, -69, 1.8, 1.2, 0, 0, Math.PI * 2); ctx.fill(); }
+  // nose ridge
+  ctx.strokeStyle = ivoryShade; ctx.lineWidth = 0.8;
+  ctx.beginPath(); ctx.moveTo(0.4, -76); ctx.lineTo(1, -69.5); ctx.lineTo(-0.6, -69); ctx.stroke();
+  // stern painted brows, angled down to the nose
+  ctx.strokeStyle = ink; ctx.lineWidth = 1.1; ctx.lineCap = "round";
+  for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sd * 1.3, -76.2); ctx.quadraticCurveTo(sd * 4, -78.6, sd * 6.6, -78.2); ctx.stroke(); }
+  // glass eyes in brass rims, half covered by heavy carved lids
   for (const sd of [-1, 1]) {
-    const inner = sd * 1.2, outer = sd * 6.4;
-    ctx.beginPath(); ctx.moveTo(inner, -72.2); ctx.lineTo(outer, -76.4 - flare); ctx.lineTo(outer - sd * 0.6, -74.2); ctx.lineTo(inner + sd * 0.4, -71); ctx.closePath(); ctx.fill();
+    const ex = sd * 3.7, ey = -74.3;
+    ctx.fillStyle = "#120a1e"; ctx.beginPath(); ctx.ellipse(ex, ey, 2.2, 1.6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = neon; ctx.shadowColor = neon; ctx.shadowBlur = 8 + 6 * pulse + 8 * flare;
+    ctx.beginPath(); ctx.arc(ex + Math.sin(t * 0.7) * 0.4, ey + 0.2, 1.05 + 0.25 * flare, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(ex - 0.4, ey - 0.2, 0.3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = ivoryShade; ctx.beginPath(); ctx.ellipse(ex, ey - 0.9 + 0.5 * flare, 2.4, 1.1, sd * -0.18, Math.PI, 0); ctx.fill();
+    ctx.strokeStyle = gold; ctx.lineWidth = 0.5; ctx.beginPath(); ctx.ellipse(ex, ey, 2.3, 1.7, 0, 0, Math.PI * 2); ctx.stroke();
   }
-  ctx.fillStyle = "#fff"; ctx.shadowBlur = 0;
-  for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 3.6, -73.6, 0.8, 0, Math.PI * 2); ctx.fill(); }
-  ctx.shadowBlur = 0;
+  // a curled painted moustache and a small pointed beard
+  ctx.fillStyle = ink;
+  for (const sd of [-1, 1]) {
+    ctx.beginPath(); ctx.moveTo(0, -67.6); ctx.quadraticCurveTo(sd * 3, -68.4, sd * 5.2, -66.6);
+    ctx.quadraticCurveTo(sd * 6.4, -65.6, sd * 5.8, -67.6); ctx.quadraticCurveTo(sd * 5.6, -66, sd * 4.4, -66.4);
+    ctx.quadraticCurveTo(sd * 2.4, -66.8, 0, -66.6); ctx.closePath(); ctx.fill();
+  }
+  ctx.strokeStyle = "rgba(60,30,20,.8)"; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(-1.8, -64.6); ctx.lineTo(1.8, -64.6); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-1.6, -61.2); ctx.quadraticCurveTo(0, -55.5 + Math.sin(t * 1.2) * 0.3, 1.6, -61.2); ctx.quadraticCurveTo(0, -60.4, -1.6, -61.2); ctx.fill();
+  // the turban, wound over the brow, with a big gold crescent moon pinned to its front
+  const tg = ctx.createLinearGradient(0, -90, 0, -78);
+  tg.addColorStop(0, hit ? "#fff" : "#3aa3a8"); tg.addColorStop(1, hit ? "#fff" : "#1f6e75");
+  ctx.fillStyle = tg;
+  ctx.beginPath(); ctx.moveTo(-10, -79); ctx.quadraticCurveTo(-12, -90, 0, -92); ctx.quadraticCurveTo(12, -90, 10, -79); ctx.quadraticCurveTo(0, -82, -10, -79); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = gold; ctx.lineWidth = 0.6;
+  for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(-10 + i * 0.6, -81.5 - i * 3); ctx.quadraticCurveTo(0, -86 - i * 3.2, 10 - i * 0.6, -81.5 - i * 3); ctx.stroke(); }
+  ctx.save(); ctx.translate(0, -86); ctx.shadowColor = "#ffe7a0"; ctx.shadowBlur = 6 + 4 * pulse;
+  ctx.fillStyle = gold;
+  ctx.beginPath(); ctx.arc(0, 0, 5.2, Math.PI * 0.2, Math.PI * 1.8); ctx.arc(1.8, 0, 4.1, Math.PI * 1.7, Math.PI * 0.3, true); ctx.closePath(); ctx.fill();
+  ctx.shadowBlur = 0; ctx.fillStyle = "#e0306e"; ctx.beginPath(); ctx.arc(3.6, 0, 1, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
   // ---- the orb, centred at her chest, with the hands hovering either side ----
   const oy = -30 + Math.sin(t * 1.8) * 1.5;
   const og = ctx.createRadialGradient(-3, oy - 4, 2, 0, oy, 15);
@@ -1340,7 +1378,7 @@ export function drawOracle(ctx, m) {
   ctx.beginPath(); ctx.arc(0, oy, 7, t * 2.2, t * 2.2 + 2.2); ctx.stroke();
   ctx.beginPath(); ctx.arc(0, oy, 3.5, -t * 3, -t * 3 + 2); ctx.stroke();
   // hands: no arms, just floating either side of the orb, gently drifting
-  const skin = hit ? "#fff" : "#b9b2e8";
+  const skin = hit ? "#fff" : "#e6d6b6";
   for (const sd of [-1, 1]) {
     const hx2 = sd * (30 + Math.sin(t * 1.3 + sd) * 1.5), hy2 = oy - 2 + Math.cos(t * 1.7 + sd) * 2.5;
     // a faint thread of light from each palm to the orb

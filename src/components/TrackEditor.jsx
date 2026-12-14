@@ -18,6 +18,9 @@ const SECTION_INFO = {
   drop: "Full band: breakbeat, pumping supersaws, the hook",
   chop: "Stutter chops (vocal 'ah/oh' chops if vocals are on)",
   break: "Breakdown: half-time drums, pad, riser on the last bar",
+  title: "Home screen: soft pads, music-box arpeggio, snaps and shaker (no bass)",
+  anthem: "Home screen, fuller: the title groove with a stronger beat and a counter-line",
+  foundry: "Cold tick, slow heartbeat and a low minor pad: where Last Light leaves off",
   meadow: "No machines: warm pad, plucked figure, birdsong. In a decay song it sours into soot as it plays",
 };
 const DRUMS = [["k", "Kick"], ["s", "Snare"], ["g", "Ghost"]];
@@ -39,6 +42,15 @@ function decode(str) {
     const b = str.replace(/-/g, "+").replace(/_/g, "/");
     return JSON.parse(decodeURIComponent(escape(atob(b))));
   } catch { return null; }
+}
+// Every song has its own link: ?editor/<name in lower case, letters and digits only>.
+export const songSlug = (name) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
+const songLink = (t) => `${location.origin}${location.pathname}?editor/${songSlug(t.name)}`;
+function linkedSong(list) {
+  const m = location.search.match(/^\?editor\/([^&#]+)/);
+  if (!m) return -1;
+  const want = songSlug(decodeURIComponent(m[1]));
+  return list.findIndex((t) => songSlug(t.name) === want || (t.aliases || []).includes(want));
 }
 function sharedTrack() {
   const m = location.hash.match(/t=([^&]+)/);
@@ -85,8 +97,9 @@ export default function TrackEditor() {
   const [vol, setVol] = useState(() => getVolumes().music); // overall playback volume (shared with the game's music slider)
   const shared = sharedTrack();
   const [idx, setIdx] = useState(() => {
-    const want = shared?.name || "Web Scale";
     const list = trackList();
+    if (!shared) { const l = linkedSong(list); if (l >= 0) return l; }
+    const want = shared?.name || "Web Scale";
     const i = list.findIndex((t) => t.name === want);
     if (i < 0 && shared?.roots) { list.push({ ...blankTrack(want), ...shared }); return list.length - 1; }
     return Math.max(0, i);
@@ -159,6 +172,14 @@ export default function TrackEditor() {
   }, []);
 
   const edit = (fn) => setTrack((t) => { const n = clone(t); fn(n); return n; });
+  // keep the address bar on the song being edited, so it can be copied and shared
+  useEffect(() => {
+    if (location.hash.includes("t=")) return; // a shared, edited copy keeps its own link
+    history.replaceState(null, "", `?editor/${songSlug(track.name)}`);
+  }, [track.name]);
+  const copyLink = () => {
+    navigator.clipboard?.writeText(songLink(track)).then(() => flash("Song link copied"), () => flash(songLink(track)));
+  };
   const pickTrack = (i) => { setIdx(i); setSavedName(tracks[i].name); const t = clone(tracks[i]); setTrackRaw(t); if (playing) editorPlay(t); };
   const newTrack = () => {
     let n = 1;
@@ -204,6 +225,7 @@ export default function TrackEditor() {
         <select value={idx} onChange={(e) => pickTrack(+e.target.value)}>
           {tracks.map((t, i) => <option key={i} value={i}>{t.name}{isDefaultTrack(t.name) ? "" : " ✦"}</option>)}
         </select>
+        <button onClick={copyLink} title={songLink(track)}>🔗 Copy song link</button>
         <button onClick={newTrack}>＋ New track</button>
         {custom && (
           <input className="name" value={track.name} aria-label="Track name"

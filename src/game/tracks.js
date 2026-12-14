@@ -114,6 +114,8 @@ export const DEFAULT_TRACKS = [
     // It starts warm and major with birdsong and the leitmotif on a music box, then (decay: true)
     // the filter closes, notes detune and fall away, the chords turn minor and a cold tick creeps in.
     name: "Last Light Over the Grove", bpm: 80, vocals: false, act2: true, decay: true,
+    aliases: ["lastlightongrove"], // extra link names for ?editor/<name>
+    next: "Iron Bloom (Last Light, Part II)", // part one of two: part two always follows it
     motif: [{ id: "mongo-vs-muse", bar: 0, inst: "musicbox" }, { id: "mongo-vs-muse", bar: 8, inst: "lead" }],
     roots: [48, 43, 45, 41], // C G Am F: the sunny Grove
     shapes: [[0, 4, 7, 12], [0, 4, 7, 11], [0, 3, 7, 10], [0, 4, 7, 9]],
@@ -122,6 +124,28 @@ export const DEFAULT_TRACKS = [
     breaks: ["................", "................"],
     hook: Array(32).fill(-1),
     mix: { kick: 0.8, snare: 0, hats: 0.6, bass: 0.8, chords: 1.2, lead: 1, vocals: 0, fx: 1 },
+  },
+  {
+    // Part two of "Last Light Over the Grove". It opens exactly where part one ends (the
+    // cold tick, the heartbeat, the calliope theme in minor) and then turns: the Grove
+    // learns to grow in the smog. It builds into a full steam foundry march with anvils,
+    // bellows and the whistle, and in the last bars the theme comes back in a major key
+    // on brass: the bloom pushing up through the iron.
+    name: "Iron Bloom (Last Light, Part II)", bpm: 80, vocals: false, act2: true, partTwo: true,
+    motif: [
+      { id: "mongo-vs-muse", bar: 0, inst: "calliope", minor: true }, { id: "mongo-vs-muse", bar: 6, inst: "organ", minor: true },
+      { id: "mongo-vs-muse", bar: 10, inst: "calliope", minor: true }, { id: "mongo-vs-muse", bar: 14, inst: "brass" },
+    ],
+    roots: [48, 44, 39, 43], // Cm Ab Eb G: out of part one's C minor, pulling somewhere new
+    shapes: [[0, 3, 7, 10], [0, 4, 7, 11], [0, 4, 7, 9], [0, 4, 7, 10]],
+    sections: ["foundry", "break", "drop", "drop"],
+    breaks: ["k.....k.s.......", "k.k...k.s..k.s.g"],
+    hook: [0, -1, -1, 1, -1, -1, 2, -1, 3, -1, -1, -1, 2, -1, 1, -1,
+           0, -1, -1, 1, -1, -1, 2, -1, 3, -1, 3, -1, 2, -1, -1, -1],
+    bass: [0, null, null, null, 0, null, null, null, -5, null, null, null, -2, null, 0, null,
+           0, null, null, null, 0, null, 3, null, -5, null, -4, null, -5, null, null, null],
+    steam: { clank: "x...x...x...x.x.", hiss: true, organ: true, whistle: true, crackle: true, drone: true, bellows: true, anvil: "a.......a...a...", chime: "c.......c......." },
+    mix: { kick: 1, snare: 0.8, hats: 0.6, bass: 0.6, chords: 1.1, lead: 0.9, vocals: 0, fx: 1 },
   },
   {
     // The theme on its own: the "Mongo vs Muse" leitmotif, arranged as a full piece.
@@ -145,21 +169,26 @@ export const DEFAULT_TRACKS = [
     mix: { kick: 0.9, snare: 0.8, hats: 0.6, bass: 0.6, chords: 0.7, lead: 1.4, vocals: 0, fx: 0.7 },
   },
   {
-    // A stripped-back test track: just the bass line and the breaks.
-    name: "Bass & Breaks", bpm: 176, vocals: false,
-    editorOnly: true, // lives in the Song Studio only, not the in-game playlist
-    roots: [44, 49, 46, 51],
-    shapes: [[0, 3, 7, 12], [0, 4, 7, 11], [0, 3, 7, 10], [0, 4, 7, 12]],
-    sections: ["breakcore", "drop", "breakcore", "drop"],
-    breaks: ["k.sgks.gk.ssgks.", "k.s.gsksk.sgksss"],
+    // The main theme reworked for the home screen: no bassline, gentler beat.
+    name: "Mongo vs Muse (Home Screen)", bpm: 116, vocals: false,
+    editorOnly: true, home: true, // plays on the home screen, not in battles
+    motif: [
+      { id: "mongo-vs-muse", bar: 0, inst: "musicbox" }, { id: "mongo-vs-muse", bar: 4, inst: "lead" },
+      { id: "mongo-vs-muse", bar: 8, inst: "brass" }, { id: "mongo-vs-muse", bar: 10, inst: "musicbox", minor: true },
+      { id: "mongo-vs-muse", bar: 12, inst: "organ" }, { id: "mongo-vs-muse", bar: 14, inst: "brass", oct: 2 },
+    ],
+    roots: [45, 52, 54, 50],
+    shapes: [[0, 4, 7, 12], [0, 4, 7, 11], [0, 3, 7, 10], [0, 4, 7, 9]],
+    sections: ["title", "title", "anthem", "anthem"],
+    breaks: ["k.......k.......", "k.......k......."],
     hook: Array(32).fill(-1),
-    bass: [0, null, 0, 12, null, 0, 10, null, 7, null, 0, null, 3, 5, 7, null,
-           0, 0, null, 12, 10, null, 7, null, 5, null, 3, null, 0, -2, -5, null],
-    // Spoken countdown at the end of the first progression, into the drop.
-    callouts: [{ bar: 3, step: 4, text: "3" }, { bar: 3, step: 8, text: "2" }, { bar: 3, step: 12, text: "1" }],
-    mix: { kick: 1, snare: 1.2, hats: 0.9, bass: 0.7, chords: 0, lead: 0, vocals: 1, fx: 0.4 },
+    mix: { kick: 0.8, snare: 0.8, hats: 0.7, bass: 0, chords: 0.9, lead: 1.3, vocals: 0, fx: 0.7 },
   },
+
 ];
+
+// Built-in songs that were removed: old saved edits of them are not brought back.
+const RETIRED = ["Bass & Breaks"];
 
 // Tracks saved from the editor in this browser override the defaults by name.
 export function loadTracks() {
@@ -168,6 +197,7 @@ export function loadTracks() {
   const tracks = DEFAULT_TRACKS.map((t) => (saved[t.name] ? { ...t, ...saved[t.name] } : structuredClone(t)));
   // brand-new songs made in the editor join the playlist in this browser
   for (const [name, t] of Object.entries(saved)) {
+    if (RETIRED.includes(name)) continue;
     if (!DEFAULT_TRACKS.some((d) => d.name === name)) tracks.push({ ...blankTrack(name), ...t });
   }
   return tracks;

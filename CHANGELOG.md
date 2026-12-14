@@ -2,6 +2,13 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.10.0
+- The home screen and level map play "Mongo vs Muse (Home Screen)", a new bass-free arrangement of the main theme.
+- New Act II track "Iron Bloom (Last Light, Part II)": picks up where Last Light Over the Grove ends and always plays right after it.
+- Song Studio: every song has its own link (?editor/<songname>), the address bar follows the song, and a Copy song link button.
+- Removed the "Bass & Breaks" sample song from the Song Studio.
+- Tuskers are now cobalt blue with ice-blue glow lines.
+
 ## 1.9.0
 - Song Studio steam kit: "Radio static on bars" setting.
 - Subtle radio static in Ashen Gears (bars 2-3), Piston March and Soot Lullaby.

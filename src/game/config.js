@@ -84,15 +84,15 @@ export const MUSES = {
   merger: { hp: 380, speed: 13, dps: 55, color: "#e8c9a6", dark: "#b08f6a", neon: "#ffd35e", size: 1.3, splitsInto: "splinter" },
   splinter: { hp: 55, speed: 20, dps: 22, color: "#f0dcc2", dark: "#c4a582", neon: "#ffd35e", size: 0.7 },
   // Act II walkers: Tuskers, Monolith's machine-elephants (red and gunmetal)
-  tusker: { hp: 220, speed: 16, dps: 45, color: "#6b6f78", dark: "#3a3d45", neon: "#ff2a2a", size: 1, tusker: true },
-  calf: { hp: 140, speed: 27, dps: 35, color: "#7b7f88", dark: "#44474f", neon: "#ff4a3a", size: 0.78, tusker: true },
-  bull: { hp: 600, speed: 11, dps: 75, color: "#5a5d66", dark: "#2c2e35", neon: "#ff1a1a", size: 1.32, tusker: true },
+  tusker: { hp: 220, speed: 16, dps: 45, color: "#2f63c4", dark: "#17306b", neon: "#8fe6ff", size: 1, tusker: true },
+  calf: { hp: 140, speed: 27, dps: 35, color: "#4277d6", dark: "#1d3a7d", neon: "#a8eeff", size: 0.78, tusker: true },
+  bull: { hp: 600, speed: 11, dps: 75, color: "#24509f", dark: "#102352", neon: "#7fdcff", size: 1.32, tusker: true },
   // Smog Belcher: a Tusker with a smokestack on its back. Every second it lives, the level's smog
   // rises by `belch` for good (capped at BELCH_CAP extra per level), so kill it fast.
-  belcher: { hp: 320, speed: 13, dps: 45, color: "#65666c", dark: "#36373d", neon: "#ff5a2a", size: 1.1, tusker: true, belch: 0.005 },
+  belcher: { hp: 320, speed: 13, dps: 45, color: "#33588f", dark: "#192c4f", neon: "#ffb347", size: 1.1, tusker: true, belch: 0.005 },
   // Rampager: a Tusker that charges straight down one lane during stampede waves. It can't be hit,
   // blocked or stopped; it knocks half the max health off every plant it tramples, then leaves.
-  rampage: { hp: 1, speed: 260, dps: 0, color: "#5f6068", dark: "#2e2f35", neon: "#ff3030", size: 1.2, tusker: true, untargetable: true, trample: 0.5, warn: 2.2 },
+  rampage: { hp: 1, speed: 260, dps: 0, color: "#2a5bb8", dark: "#142a5e", neon: "#ff6a3d", size: 1.2, tusker: true, untargetable: true, trample: 0.5, warn: 2.2 },
   // Licence Auditor: slow, armoured clipboard bot; { } docs only do half damage to it
   auditor: { hp: 520, speed: 9, dps: 50, color: "#8d93a3", dark: "#5c6272", neon: "#ff6b3d", size: 1.15, armor: 0.5 },
   overseer: { hp: 2800, speed: 4.5, dps: 120, color: "#9b86c9", dark: "#5e4a8a", neon: "#ffe75e", size: 1.75, boss: true, summonEvery: 14 },

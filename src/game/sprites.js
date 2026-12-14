@@ -747,6 +747,7 @@ export function drawTusker(ctx, m) {
   const def = MUSES[m.type];
   const walk = m.attacking ? 0 : Math.sin(m.phase * 5);
   const plate = m.flash > 0 ? "#ffffff" : m.slowed > 0 ? "#a9d8e6" : def.color;
+  const nr = [1, 3, 5].map((k) => parseInt(def.neon.slice(k, k + 2), 16)).join(","); // the glow lines take the neon colour
   const dark = def.dark, red = def.neon;
   const glow = 0.6 + 0.4 * Math.sin(m.phase * 4);
   ctx.save(); ctx.translate(m.x, m.y + 6); ctx.scale(def.size, def.size);
@@ -755,14 +756,14 @@ export function drawTusker(ctx, m) {
   const legs = [[-14, walk], [-4, -walk], [12, -walk], [22, walk]];
   for (const [lx, ph] of legs) {
     ctx.fillStyle = dark; roundRect(ctx, lx - 5, 8 - Math.max(0, ph) * 3, 10, 22, 3); ctx.fill();
-    ctx.fillStyle = `rgba(255,40,40,${0.5 * glow})`; ctx.fillRect(lx - 4, 16 - Math.max(0, ph) * 3, 8, 2);
+    ctx.fillStyle = `rgba(${nr},${0.5 * glow})`; ctx.fillRect(lx - 4, 16 - Math.max(0, ph) * 3, 8, 2);
     ctx.fillStyle = "#2a2c33"; roundRect(ctx, lx - 6, 26 - Math.max(0, ph) * 3, 12, 5, 2); ctx.fill();
   }
   // body: armoured barrel
   ctx.fillStyle = plate; ctx.strokeStyle = dark; ctx.lineWidth = 2.5;
   ctx.beginPath(); ctx.ellipse(8, -2, 27, 19, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   // plate seams glowing red
-  ctx.strokeStyle = `rgba(255,50,50,${0.55 * glow + 0.2})`; ctx.lineWidth = 1.5;
+  ctx.strokeStyle = `rgba(${nr},${0.55 * glow + 0.2})`; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.moveTo(-6, -16); ctx.lineTo(-2, 14); ctx.moveTo(12, -20); ctx.lineTo(14, 16); ctx.moveTo(26, -12); ctx.lineTo(28, 10); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(-10, 2); ctx.lineTo(30, 2); ctx.stroke();
   // circuit dots
@@ -782,7 +783,7 @@ export function drawTusker(ctx, m) {
   // ear: big riveted plate
   ctx.fillStyle = dark; ctx.strokeStyle = "#1e2026"; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(-10, -22); ctx.quadraticCurveTo(10, -26, 8, -4); ctx.quadraticCurveTo(4, 10, -8, 8); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.strokeStyle = `rgba(255,50,50,${0.4 * glow})`; ctx.lineWidth = 1;
+  ctx.strokeStyle = `rgba(${nr},${0.4 * glow})`; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.moveTo(-4, -18); ctx.quadraticCurveTo(6, -18, 4, -4); ctx.stroke();
   // head
   ctx.fillStyle = plate; ctx.strokeStyle = dark; ctx.lineWidth = 2.5;
@@ -801,7 +802,7 @@ export function drawTusker(ctx, m) {
     const sx = -k * 3.2, sy = k * 5.2, w = 7 - k * 0.6;
     ctx.fillStyle = k % 2 ? dark : plate; ctx.beginPath(); ctx.ellipse(sx, sy, w, 3.4, 0.5, 0, Math.PI * 2); ctx.fill();
   }
-  ctx.fillStyle = `rgba(255,50,50,${glow})`; ctx.beginPath(); ctx.arc(-18, 30, 2.4, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = `rgba(${nr},${glow})`; ctx.beginPath(); ctx.arc(-18, 30, 2.4, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
   // tusks: steel, curved forward
   ctx.strokeStyle = "#dfe3ea"; ctx.lineWidth = m.type === "calf" ? 2.5 : 4; ctx.lineCap = "round";

@@ -50,17 +50,23 @@ export function setPlaylist(kind) {
   const next = kind === "act2" && ACT2_LIST.length ? ACT2_LIST : MAIN_LIST;
   if (next === PLAYLIST) return;
   PLAYLIST = next;
-  current = Math.floor(Math.random() * PLAYLIST.length);
+  current = randomStart();
   step = 0;
 }
+// A random song to start on: never the second part of a two-part song.
+function randomStart(except = -1) {
+  const ok = PLAYLIST.map((t, i) => i).filter((i) => !PLAYLIST[i].partTwo && i !== except);
+  return ok.length ? ok[Math.floor(Math.random() * ok.length)] : 0;
+}
 const VICTORY = TRACKS.find((t) => t.victory);
+const HOME = TRACKS.find((t) => t.home);
 let special = null; // the victory theme, when it has taken over from the playlist
 let specialBars = 0; // stop after this many bars (0 = loop forever)
 const curTrack = () => editorTrack || special || PLAYLIST[current];
 let editorTrack = null; // when set, the song editor is playing this track on loop
 let editorLoop = null; // [fromStep, toStep) when the editor loops one section
 const BARS_PER_TRACK = 64; // each song plays 4 times through its 16 bars before the playlist moves on
-let current = Math.floor(Math.random() * PLAYLIST.length); // start on a random song each visit
+let current = 0; // set to a random song below, once the helpers exist
 // Shuffle is on unless the player turned it off.
 let shuffle = localStorage.getItem("mvm-shuffle") !== "0";
 
@@ -124,15 +130,24 @@ export function playVictory({ loop = false } = {}) {
   special = VICTORY; specialBars = loop ? 0 : 16; surge = false; step = 0;
   if (ac) { applyMix(curTrack()); startMusic(); }
 }
+// The home screen plays the main theme's bass-free arrangement on loop.
+export function playHome() {
+  if (!HOME || (special === HOME && musicOn)) return;
+  musicHold = false;
+  stopMusic();
+  special = HOME; specialBars = 0; surge = false; step = 0;
+  if (ac) { applyMix(curTrack()); startMusic(); }
+}
+current = randomStart(); // start on a random song each visit
 export function isShuffle() { return shuffle; }
 export function setShuffle(v) { shuffle = v; localStorage.setItem("mvm-shuffle", v ? "1" : "0"); }
 export function nextTrack() {
   special = null;
-  if (shuffle) {
-    let n;
-    do { n = Math.floor(Math.random() * PLAYLIST.length); } while (n === current);
-    current = n;
-  } else current = (current + 1) % PLAYLIST.length;
+  // a two-part song always plays its second part next, shuffle or not
+  const follow = PLAYLIST[current]?.next ? PLAYLIST.findIndex((t) => t.name === PLAYLIST[current].next) : -1;
+  if (follow >= 0) current = follow;
+  else if (shuffle) current = randomStart(current);
+  else current = (current + 1) % PLAYLIST.length;
   step = 0;
   if (ac) {
     fadeOutTrack();
@@ -519,6 +534,8 @@ function scheduleStep(i, t) {
   const shape = SHAPES[chordIdx];
   const lastBarOfPhrase = chordIdx === 3;
   if (section === "meadow") return meadowStep(T, i, s, barNo, root, t, STEP);
+  if (section === "foundry") return foundryStep(T, i, s, barNo, root, shape, t, STEP);
+  if (section === "title" || section === "anthem") return titleStep(T, section, s, barNo, root, shape, t, STEP);
   const hasBass = bassStep(T, barNo, s, root, t, STEP);
   const hasVox = section !== "break" && voxStep(T, barNo, s, root, shape, t, STEP);
   const autoVox = T.vocals && !T.vox; // tracks without a written vocal line get automatic chops
@@ -629,6 +646,43 @@ function scheduleStep(i, t) {
 // chords turn minor, the plucks slow down, crackle and a low wind creep up, and in the
 // last stretch a faint mechanical tick arrives.
 const rnd = (i, k) => { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
+// The home screen's arrangement of the main theme: no bass at all, just pads, a
+// music-box arpeggio and light percussion under the leitmotif. "title" is the gentle
+// half; "anthem" adds a fuller beat and a counter-line.
+function titleStep(T, section, s, barNo, root, shape, t, STEP) {
+  const full = section === "anthem";
+  if (s === 0) {
+    for (const iv of shape.slice(0, 3)) {
+      tone(P.chords, midi(root + 12 + iv), t, STEP * 16, { type: "triangle", vol: full ? 0.045 : 0.035, attack: STEP * 3 });
+      tone(P.chords, midi(root + 24 + iv), t, STEP * 16, { type: "sine", vol: 0.02, attack: STEP * 4, detune: 7 });
+    }
+  }
+  // music-box arpeggio up and down the chord
+  if (s % 2 === 0) {
+    const up = [0, 1, 2, 3, 2, 1, 2, 3];
+    const n = shape[up[s / 2] % shape.length];
+    tone(P.lead, midi(root + 24 + n), t, STEP * 2.2, { type: "triangle", vol: full ? 0.04 : 0.05 });
+  }
+  // light percussion: soft kick, finger snaps, a shaker
+  if (s === 0 || (full && s === 10)) tone(P.kick, 110, t, 0.18, { type: "sine", vol: full ? 0.5 : 0.32, slideTo: 45 });
+  if (s === 4 || s === 12) noise(P.snare, t, 0.07, { vol: full ? 0.16 : 0.1, freq: 2200, q: 1.2 });
+  if (s % 2 === 1) noise(P.hats, t, 0.03, { vol: s % 4 === 3 ? 0.05 : 0.03, freq: 7500, q: 3 });
+  // a counter-line in the anthem half, answering the theme
+  if (full && (s === 6 || s === 14)) tone(P.lead, midi(root + 19 + shape[2]), t, STEP * 2, { type: "square", vol: 0.018, cutoff: 2200 });
+  // a soft swell into each new phrase, and a shimmer when it lands
+  if (barNo % 4 === 3 && s === 8) noise(P.fx, t, STEP * 8, { vol: 0.05, freq: 900, q: 0.7, sweepTo: 5200 });
+  if (barNo % 4 === 0 && s === 0) noise(P.fx, t, STEP * 10, { vol: 0.035, freq: 8000, q: 0.5, sweepTo: 4000 });
+}
+
+// Where "Last Light Over the Grove" leaves off: the cold mechanical tick, a slow
+// heartbeat, a low minor pad behind the gramophone crackle. Part II grows out of it.
+function foundryStep(T, i, s, barNo, root, shape, t, STEP) {
+  if (s === 0) for (const iv of shape.slice(0, 3)) tone(P.chords, midi(root + iv), t, STEP * 16, { type: "triangle", vol: 0.05, attack: STEP * 3, cutoff: 900 });
+  if (s === 0 || s === 3) tone(P.kick, 70, t, 0.25, { type: "sine", vol: s ? 0.18 : 0.26, slideTo: 40 });
+  if (s % 4 === 2) noise(P.hats, t, 0.015, { vol: 0.06, freq: 5200, q: 8 });
+  if (s % 2 === 0 && barNo % 4 >= 2) tone(P.lead, midi(root + 12 + shape[(s / 2) % 3]), t, STEP * 1.6, { type: "triangle", vol: 0.035, cutoff: 1500 });
+}
+
 function meadowStep(T, i, s, barNo, root, t, STEP) {
   const d = decayAt(i);
   const shape = (d > 0.5 && T.decayShapes ? T.decayShapes : T.shapes)[barNo % 4];

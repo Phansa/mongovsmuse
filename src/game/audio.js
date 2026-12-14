@@ -401,11 +401,27 @@ function steamStep(T, i, t, STEP) {
     tone(P.fx, 2350, t, 0.25, { type: "square", vol: 0.035 }); tone(P.fx, 3520, t, 0.18, { type: "triangle", vol: 0.04 });
     tone(P.fx, 180, t, 0.12, { type: "triangle", vol: 0.25, slideTo: 90 }); noise(P.fx, t, 0.05, { vol: 0.25, freq: 2500, q: 1 });
   }
-  // factory whistle at the start of each 4-bar section
-  if (st.whistle && s === 0 && barNo % 4 === 0) {
+  // factory whistle: a brief blast at the top of the loop and halfway through
+  if (st.whistle && s === 0 && barNo % 8 === 0) {
     tone(P.fx, midi(root + 36), t, STEP * 10, { type: "sine", vol: 0.07, attack: 0.08, slideTo: midi(root + 33) });
     tone(P.fx, midi(root + 43), t, STEP * 10, { type: "sine", vol: 0.04, attack: 0.08, slideTo: midi(root + 40) });
     noise(P.fx, t, STEP * 8, { vol: 0.06, freq: 2600, q: 6 });
+  }
+  // hurdy-gurdy drone: a buzzing, grinding fifth under the chords
+  if (st.drone && s % 8 === 0) {
+    tone(P.chords, midi(T.roots[0] - 12), t, STEP * 8.2, { type: "sawtooth", vol: 0.03, attack: 0.04, cutoff: 1400, detune: 6 });
+    tone(P.chords, midi(T.roots[0] - 5), t, STEP * 8.2, { type: "sawtooth", vol: 0.022, attack: 0.04, cutoff: 1400, detune: -7 });
+    noise(P.chords, t, STEP * 0.6, { vol: 0.03, freq: 900, q: 4 }); // the wheel's buzz
+  }
+  // bellows: filtered air swelling in and out over two bars, like the machine breathing
+  if (st.bellows && s === 0 && barNo % 2 === 0) {
+    noise(P.fx, t, STEP * 14, { vol: 0.07, freq: 300, q: 0.8, sweepTo: 1500 });
+    noise(P.fx, t + STEP * 16, STEP * 14, { vol: 0.05, freq: 1500, q: 0.8, sweepTo: 300 });
+  }
+  // clockwork chime: a small tarnished bell on the beat (pattern of "c")
+  if (st.chime?.[s] === "c") {
+    const f = midi(root + 36 + shape[(barNo + s) % shape.length]);
+    tone(P.fx, f, t, 0.5, { type: "sine", vol: 0.06 }); tone(P.fx, f * 2.76, t, 0.25, { type: "sine", vol: 0.02 });
   }
   // gramophone crackle: a bed of hiss and random pops, like an old record
   if (st.crackle) {

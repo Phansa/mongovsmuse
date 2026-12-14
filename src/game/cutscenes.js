@@ -8,6 +8,14 @@ export const NAMES = {
   scout: "Muse Scout", narrator: "", auditor: "Licence Auditor",
 };
 
+// Act II cutscenes are drained of colour as the smog spreads (cutscenes only, not gameplay):
+// 25% grey at level 6, getting worse each level, full black and white for the last one.
+export const CUTSCENE_GRAY = {
+  smog: 0.25, // level 6
+  river: 0.45, lockin: 0.6, serverfarm: 0.8, // levels 7-9 (planned)
+  oracle: 1, oracleEnd: 1, // level 10 (planned)
+};
+
 export const CUTSCENES = {
   prologue: [
     { who: "narrator", text: "The Grove of Mongo: a happy garden of documents, where every schema is free to grow.",

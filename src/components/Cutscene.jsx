@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { drawLeafPlant, drawMuse, drawArchitect, drawPowerAura, mouthOpen } from "../game/sprites.js";
-import { CUTSCENES, NAMES } from "../game/cutscenes.js";
+import { CUTSCENES, NAMES, CUTSCENE_GRAY } from "../game/cutscenes.js";
 
 const W = 960, H = 534, GROUND = 300;
 
@@ -198,7 +198,7 @@ export default function Cutscene({ id, onDone }) {
   if (!beat) return null;
   const name = NAMES[beat.who] ?? beat.who;
   return (
-    <div className="cutscene" onPointerDown={(e) => { if (!e.target.closest("button")) next(); }}>
+    <div className="cutscene" style={CUTSCENE_GRAY[id] ? { filter: `grayscale(${CUTSCENE_GRAY[id]})` } : undefined} onPointerDown={(e) => { if (!e.target.closest("button")) next(); }}>
       <canvas ref={ref} width={W} height={H} />
       <div className={`dialog who-${beat.who}`}>
         {name && <div className="dialog-name">{name}</div>}

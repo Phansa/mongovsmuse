@@ -125,6 +125,12 @@ export const PLANTS = {
     // its light shows hallucinated enemies for what they are: any in its own row or the rows next to it fade away
     act3: true, lantern: 1, cooldown: 10,
   },
+  airgap: {
+    name: "Air-Gap Hedge", cost: 25, hp: 600, blurb: "Column 1 · cuts a lane off the AI",
+    // level 14: planted in a lane's first column, it cuts that lane off from the gardener and the hive.
+    // Magenta won't plant there and no suggestion or forged order can touch it: you plant that lane by hand.
+    act3: true, airgap: 1, firstColOnly: true, cooldown: 4,
+  },
 };
 // Plants for Quick Battle, Atlas Infinite and Magenta (Act II and III plants need their acts).
 export const BASE_PLANTS = Object.keys(PLANTS).filter((k) => !PLANTS[k].act2 && !PLANTS[k].act3);
@@ -171,6 +177,9 @@ export const MUSES = {
   duet: { hp: 520, speed: 13, dps: 45, color: "#e9dff7", dark: "#b9a8d6", neon: "#5ef2ff", size: 1.1, act3: true, sing: 1.35, soloSpeed: 1.5 },
   // Dots: three glowing orbs moving as one. Drop it and it splits into three Dots across three lanes.
   dots: { hp: 270, speed: 17, dps: 40, color: "#1a1030", dark: "#7dff9a", neon: "#ffd84d", size: 1, act3: true, bot: true, splitsInto: "dot" },
+  // Assimilated Muse (level 14 on): a Coalition Muse the hive has taken over, hex-eyed and violet.
+  // Tougher and quicker than a Muse of Act I; drawn with the Muse art.
+  amuse: { hp: 240, speed: 18, dps: 45, color: "#b48ad8", dark: "#6f4596", neon: "#ff3fd8", size: 1, act3: true, assimilated: true },
   dot: { hp: 55, speed: 28, dps: 18, color: "#1a1030", dark: "#5ef2ff", neon: "#5ef2ff", size: 0.6, act3: true, bot: true },
   overseer: { hp: 2800, speed: 4.5, dps: 120, color: "#9b86c9", dark: "#5e4a8a", neon: "#ffe75e", size: 1.75, boss: true, summonEvery: 14 },
 };

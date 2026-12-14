@@ -207,7 +207,6 @@ export const CAMPAIGN = [
     plants: ["leaf", "brace", "captcha", "nettle", "clover", "lichen"], startDew: 300,
     intro: "hallucination", outro: "reveal", unlocks: ["lichen"], demos: ["dots", "phantom", "lichen"],
     magenta: true, sync: 0.5, suggest: { first: 40, every: 20, window: 6, goodChance: 0.45 }, phantoms: { first: 30, every: 12 },
-    winTitle: "To be continued…", toBeContinued: true,
     build: () => ({
       spawns: waves((add) => {
         add(24, "scraper"); add(36, "dots"); add(48, "injector"); add(58, "scraper", 2, 3); add(66, "dots");
@@ -220,10 +219,33 @@ export const CAMPAIGN = [
       finalWave: { t: 186, warn: 6, length: 18 },
     }),
   },
+  {
+    // Level 14: Sync 75%. Suggestions are decisions now (veto them in time), Assimilated Muses march
+    // with the bots, and Air-Gap Hedges cut lanes off from Magenta so you can run them by hand.
+    // Halfway through, Magenta "takes a meeting" (the Architect's Act I line) and plants nothing for a while.
+    id: "consensus", act: 3, title: "Consensus", blurb: "Choose which lanes to trust to the AI.",
+    plants: ["leaf", "brace", "captcha", "nettle", "clover", "lichen", "airgap"], startDew: 350,
+    intro: "consensus", outro: "consensusEnd", unlocks: ["airgap"], demos: ["airgap", "amuse"],
+    magenta: true, handPlant: true, sync: 0.75, suggest: { first: 30, every: 18, window: 5, goodChance: 0.3, veto: true },
+    phantoms: { first: 26, every: 13 }, meeting: { t: 96, length: 12 },
+    winTitle: "To be continued…",
+    build: () => ({
+      spawns: waves((add) => {
+        add(24, "amuse"); add(36, "scraper"); add(46, "amuse"); add(56, "injector"); add(66, "dots"); add(74, "amuse", 2, 4);
+        add(86, "duet"); add(94, "scraper");
+        add(100, "amuse"); add(106, "scraper", 2, 2); // the meeting: Magenta is away
+        add(120, "amuse", 2, 3); add(124, "dots"); add(128, "scraper", 2, 1); add(132, "duet"); // checkpoint surge
+        add(150, "amuse", 2, 4); add(160, "injector"); add(168, "crawler"); add(176, "dots");
+        add(196, "amuse", 3, 2); add(200, "crawler"); add(204, "dots", 2, 2); add(208, "scraper", 3, 1); // final wave
+      }),
+      checkpoint: { t: 120, warn: 5, length: 15 },
+      finalWave: { t: 196, warn: 6, length: 18 },
+    }),
+  },
 ];
 // Levels still to come (shown locked on the map).
 export const ACT2_SOON = [];
-export const ACT3_SOON = ["Consensus", "The Singularity"];
+export const ACT3_SOON = ["The Singularity"];
 export const ACT2_START = CAMPAIGN.findIndex((l) => l.act === 2);
 export const ACT3_START = CAMPAIGN.findIndex((l) => l.act === 3);
 
@@ -257,7 +279,8 @@ export function campaignLevel(i) {
   return { ...def.build(), plants: def.plants, startDew: def.startDew, goldenBoss: !!def.goldenBoss, label: `Level ${i + 1}: ${def.title}`,
     smog: def.smog || 0, vents: def.vents || [], blocked: def.blocked || [], act2: def.act === 2, allies: def.allies || null, goldenEvent: def.goldenEvent || null,
     // Act III: the Magenta gardener plays, with Root Access, Sync, suggestions and hallucinations
-    act3: def.act === 3, magenta: !!def.magenta, rootAccess: !!def.magenta, sync: def.sync || 0, suggest: def.suggest || null, phantoms: def.phantoms || null };
+    act3: def.act === 3, magenta: !!def.magenta, rootAccess: !!def.magenta, sync: def.sync || 0, suggest: def.suggest || null, phantoms: def.phantoms || null,
+    handPlant: !!def.handPlant, meeting: def.meeting || null };
 }
 
 // Developer mode: every campaign level is open for testing. It is its own flag, so the

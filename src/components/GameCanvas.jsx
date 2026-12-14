@@ -30,7 +30,7 @@ export default function GameCanvas({ stateRef, canvasRef, pointerRef, selected, 
   const onPointerDown = (e) => {
     if (e.button === 2 || paused) return;
     // hands-off modes: the gardener plants, but Act III lets a tap dispel or send help to a lane
-    if (handsOff) { if (onBoardTap) onBoardTap(toBoard(e)); return; }
+    if (handsOff) { if (onBoardTap) onBoardTap(toBoard(e), selected); return; }
     const st = stateRef.current;
     const p = toBoard(e);
     if (collectAt(st, p.x, p.y)) return;

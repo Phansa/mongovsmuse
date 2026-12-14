@@ -123,3 +123,68 @@ for (const id of ["smartgarden", "terms", "hallucination"]) {
     assert.ok(wins >= 2, `won ${wins}/3 seeded games`);
   });
 }
+
+// ---- Level 14 "Consensus": Air-Gap Hedges, hand planting, the meeting ----
+test("an Air-Gap Hedge only goes in a first column, and its lane is yours alone", () => {
+  const st = E.createState(L.campaignLevel(idx("consensus"))); st.gardener = true;
+  assert.ok(!E.plant(st, "airgap", 2, 3), "not past the first column");
+  assert.ok(E.plant(st, "airgap", 2, 0) && E.airGapped(st, 2));
+  assert.ok(E.handPlantOk(st, "brace", 2, 4) && !E.handPlantOk(st, "brace", 1, 4), "by hand only in the air-gapped lane");
+  st.dew = 5000;
+  run(st, 30, () => { G.gardenerTick(st, G.DEFAULT_ORDERS, DT); st.events.length = 0; });
+  assert.ok(st.grid[2].every((p) => !p || p.type === "airgap"), "Magenta never plants there");
+  assert.ok(st.grid.every((row) => !row[0] || row[0].type === "airgap"), "and keeps first columns free for hedges");
+});
+
+test("no forged order gets through from an air-gapped lane", () => {
+  const { st } = sandbox("injector", 1, ["leaf", "airgap"], { handPlant: true });
+  E.plant(st, "airgap", 1, 0); E.plant(st, "leaf", 1, 2);
+  run(st, 40, () => { st.events.length = 0; });
+  assert.equal(st.forged.length, 0);
+});
+
+test("halfway through level 14 Magenta takes a meeting and plants nothing", () => {
+  const st = E.createState(L.campaignLevel(idx("consensus"))); st.gardener = true;
+  const mt = st.meeting;
+  run(st, mt.t + 0.5, () => { G.gardenerTick(st, G.DEFAULT_ORDERS, DT); st.events.length = 0; });
+  assert.ok(E.meetingOn(st));
+  const before = st.stats.planted; st.dew = 5000;
+  run(st, mt.length - 1, () => { G.gardenerTick(st, G.DEFAULT_ORDERS, DT); st.events.length = 0; });
+  assert.equal(st.stats.planted, before, "nothing planted during the meeting");
+  run(st, 2, () => { G.gardenerTick(st, G.DEFAULT_ORDERS, DT); st.events.length = 0; });
+  assert.ok(!E.meetingOn(st), "and then it's back");
+});
+
+// the player air-gaps the top and bottom lanes and runs them by hand
+function handPlay(st, gaps) {
+  const ok = (t, r, c) => E.handPlantOk(st, t, r, c) && E.plant(st, t, r, c);
+  for (const r of gaps) if (!E.airGapped(st, r)) { ok("airgap", r, 0); return; }
+  for (const r of gaps) {
+    const row = st.grid[r], foes = st.muses.filter((m) => m.lane === r && !m.phantom && E.targetable(m));
+    const has = (t) => row.filter((p) => p?.type === t).length;
+    if (!has("leaf") && ok("leaf", r, 1)) return;
+    if (foes.length >= 2 && E.cooldownLeft(st, "nettle") <= 0) { for (let c = 2; c < 6; c++) if (ok("nettle", r, c)) return; }
+    if (has("brace") < 3) { for (let c = 2; c < 6; c++) if (ok("brace", r, c)) return; }
+    if (foes.length && !has("captcha")) { if (ok("captcha", r, 6)) return; }
+  }
+}
+test("Magenta and a fair player who runs two lanes by hand win consensus", () => {
+  let wins = 0;
+  for (const seed of [1, 2, 3]) {
+    const realRandom = Math.random; Math.random = seeded(seed);
+    try {
+      const st = E.createState(L.campaignLevel(idx("consensus"))); st.gardener = true;
+      let next = 0;
+      while (st.status === "playing" && st.time < 500) {
+        G.gardenerTick(st, G.DEFAULT_ORDERS, DT); E.update(st, DT);
+        st.forged.length = 0;
+        if (st.suggestion && st.time - st.suggestion.at > 2) E.answerSuggestion(st, st.suggestion.good);
+        for (const m of st.muses) if (m.phantom && !m.gone && m.x < 700) E.dispelAt(st, m.x, m.y);
+        if (st.time > next) { next = st.time + 1.5; handPlay(st, [0, 4]); }
+        st.events.length = 0;
+      }
+      if (st.status === "won") wins++;
+    } finally { Math.random = realRandom; }
+  }
+  assert.ok(wins >= 2, `won ${wins}/3 seeded games`);
+});

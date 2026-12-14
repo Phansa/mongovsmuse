@@ -2,6 +2,13 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 2.1.0
+- New: **Level 14, Consensus**, the fourth level of Act III. Sync starts at 75%, and the Coalition stops asking: its cards now say what it has decided, and it happens in a few seconds unless you **Veto** it.
+- New plant: **Air-Gap Hedge** (25 dew). Plant it in a lane's first column to cut that lane off from Magenta and the hive. Magenta won't plant there, and no suggestion or forged order can touch it, so you plant that lane yourself: pick a card, then tap a tile. On this level Magenta keeps first columns free for hedges.
+- New enemy: the **Assimilated Muse**, a Coalition Muse the hive has taken over, with hexagon eyes. It's tougher and quicker than the Muses of Act I.
+- Halfway through, Magenta "takes a meeting" and plants nothing for a while, until the Architect talks it back.
+- Level 13 now leads straight into level 14. The game ends on level 14 for now ("To be continued"), and level 15, The Singularity, shows on the map as coming soon.
+
 ## 2.0.0
 - New: **Campaign Act III, "Always Connected"** (levels 11 to 13), unlocked by beating Act II. A neon, rainy cyberpunk night where the Muses, the Duet and the Dots have formed "the Coalition", and the whole act is played with Magenta, the AI gardener, plus new ways to step in: tap a lane to send help there, tap a hallucination to dispel it, and answer the Coalition's **suggestions** (Accept / Reject, Y / X keys) before the timer runs out and Magenta accepts on her own.
 - **Sync** meter: every accepted bad suggestion or injected order raises it. Higher Sync makes Magenta think slower and, from 50%, see hallucinations (fake bots that nothing can hurt).

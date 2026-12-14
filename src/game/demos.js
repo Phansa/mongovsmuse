@@ -235,6 +235,17 @@ export const DEMOS = {
     setup: ({ plant, muse }) => { plant("brace", 1, 1); plant("brace", 3, 1); muse("scraper", 1, 7, { speedMul: 1.5, phantom: true }); muse("dots", 3, 7.5, { speedMul: 1.5, phantom: true }); },
     at: [{ t: 5, fn: ({ sim }) => { const m = sim.muses.find((q) => q.phantom); if (m) dispel(sim, m); } }],
   },
+  airgap: {
+    title: "Air-Gap Hedge", card: "airgap", dur: 8, act3: true, sync: 0.75,
+    text: "Air-Gap Hedge goes in a lane's first column and cuts that lane off from Magenta and the hive. Magenta won't plant there, so you do it by hand: pick a card, then tap a tile in that lane.",
+    setup: ({ plant, muse }) => { plant("airgap", 2, 0); muse("amuse", 2, 8, { speedMul: 1.2 }); },
+    at: [{ t: 2.2, fn: ({ plant }) => plant("leaf", 2, 1) }, { t: 3.6, fn: ({ plant }) => plant("brace", 2, 2) }, { t: 5, fn: ({ plant }) => plant("nettle", 2, 3) }],
+  },
+  amuse: {
+    title: "New enemy: Assimilated Muse", dur: 7, act3: true, sync: 0.75,
+    text: "New enemy: the Assimilated Muse! A Coalition Muse the hive has taken over, with hexagon eyes. It's tougher and quicker than the Muses you met on Day One.",
+    setup: ({ plant, muse }) => { plant("brace", 1, 1); plant("brace", 3, 1); muse("amuse", 1, 6, { speedMul: 2 }); muse("amuse", 3, 7, { speedMul: 2 }); },
+  },
   lichen: {
     title: "Lantern Lichen", card: "lichen", dur: 7, act3: true, sync: 0.5,
     text: "Lantern Lichen lights up its own row and the rows next to it. Any hallucination that walks into its light fades away.",

@@ -2,9 +2,9 @@
 import {
   ROWS, COLS, BOARD_X, BOARD_Y, CELL_W, CELL_H, BOARD_W, BOARD_H, CANVAS_W, CANVAS_H, PLANTS,
 } from "./config.js";
-import { cellAt, cellCenter, canPlant, smogLevel, syncLevel, CLEARING_TIME } from "./engine.js";
+import { cellAt, cellCenter, canPlant, smogLevel, syncLevel, airGapped, handPlantOk, CLEARING_TIME } from "./engine.js";
 import {
-  roundRect, drawLeafPlant, drawBraceSprout, drawTwinBrace, drawReplicaRoot, drawIndexIvy, drawShardShrub, drawDropBloom, drawTTLThistle, drawThermalMoss, drawArcOrchid, drawScrubberFern, drawStormOrchid, drawCoolantLily, drawMigrationVine, drawFirewallGourd, drawFanPalm, drawKanopyLeaf, drawGroveNode, drawAllyMuse, drawCaptchaCactus, drawNeonNettle, drawChecksumClover, drawLanternLichen, drawMuse, drawDrop, drawDoc, drawRollback,
+  roundRect, drawLeafPlant, drawBraceSprout, drawTwinBrace, drawReplicaRoot, drawIndexIvy, drawShardShrub, drawDropBloom, drawTTLThistle, drawThermalMoss, drawArcOrchid, drawScrubberFern, drawStormOrchid, drawCoolantLily, drawMigrationVine, drawFirewallGourd, drawFanPalm, drawKanopyLeaf, drawGroveNode, drawAllyMuse, drawCaptchaCactus, drawNeonNettle, drawChecksumClover, drawLanternLichen, drawAirGapHedge, drawMuse, drawDrop, drawDoc, drawRollback,
 } from "./sprites.js";
 import { SHOT_COLORS, ROOT_ACCESS_DUR, HARD } from "./engine.js";
 
@@ -17,7 +17,7 @@ export function drawPlant(ctx, type, x, y, s, t, opts = {}) {
     leaf: drawLeafPlant, brace: drawBraceSprout, twin: drawTwinBrace, root: drawReplicaRoot,
     ivy: drawIndexIvy, shard: drawShardShrub, drop: drawDropBloom, ttl: drawTTLThistle,
     moss: drawThermalMoss, orchid: drawArcOrchid, fern: drawScrubberFern, storm: drawStormOrchid, lily: drawCoolantLily, vine: drawMigrationVine, gourd: drawFirewallGourd, palm: drawFanPalm, kanopy: drawKanopyLeaf, node: drawGroveNode,
-    captcha: drawCaptchaCactus, nettle: drawNeonNettle, clover: drawChecksumClover, lichen: drawLanternLichen,
+    captcha: drawCaptchaCactus, nettle: drawNeonNettle, clover: drawChecksumClover, lichen: drawLanternLichen, airgap: drawAirGapHedge,
   }[type];
   draw(ctx, x, y, s, t, !!opts.hit, !!opts.firing, opts.plant);
 }
@@ -303,7 +303,7 @@ function drawPreview(ctx, st, ui) {
   if (!cell) return;
   const x = BOARD_X + cell.c * CELL_W, y = BOARD_Y + cell.r * CELL_H;
   const occupied = !!st.grid[cell.r][cell.c];
-  const ok = ui.selected === "recall" ? occupied : canPlant(st, ui.selected, cell.r, cell.c);
+  const ok = ui.selected === "recall" ? occupied && !st.gardener : canPlant(st, ui.selected, cell.r, cell.c) && (!st.gardener || handPlantOk(st, ui.selected, cell.r, cell.c));
   ctx.fillStyle = ok ? "rgba(255,231,94,.18)" : "rgba(255,77,109,.18)";
   roundRect(ctx, x + 4, y + 4, CELL_W - 8, CELL_H - 8, 10); ctx.fill();
   if (ok && PLANTS[ui.selected]) {
@@ -567,6 +567,14 @@ function renderScene(ctx, st, ui) {
       const g = ctx.createLinearGradient(p.x, 0, CANVAS_W, 0);
       g.addColorStop(0, `rgba(255,229,138,${0.16 + 0.04 * Math.sin(st.time * 2.4)})`); g.addColorStop(1, "rgba(255,229,138,0.03)");
       ctx.fillStyle = g; ctx.fillRect(p.x - 20, y0, CANVAS_W - p.x + 20, y1 - y0);
+    }
+    // air-gapped lanes (level 14): off the network, yours to plant by hand
+    for (let r = 0; r < ROWS; r++) if (airGapped(st, r)) {
+      const y = BOARD_Y + r * CELL_H;
+      ctx.save(); ctx.setLineDash([8, 6]); ctx.strokeStyle = "rgba(125,255,154,.55)"; ctx.lineWidth = 2;
+      roundRect(ctx, BOARD_X + CELL_W + 3, y + 4, BOARD_W - CELL_W - 6, CELL_H - 8, 12); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = "rgba(125,255,154,.75)"; ctx.font = "bold 12px Trebuchet MS"; ctx.textAlign = "right";
+      ctx.fillText("AIR-GAPPED · you plant here", BOARD_X + BOARD_W - 10, y + 16); ctx.restore();
     }
     // a lane the player pinged: arrows pointing the gardener at it
     if (st.ping && st.ping.until > st.time) {

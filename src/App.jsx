@@ -21,7 +21,7 @@ import { level1 } from "./game/level1.js";
 import { DEFAULT_ORDERS, gardenerTick } from "./game/gardener.js";
 import SideCharacter from "./components/SideCharacter.jsx";
 import { MUSE_LINES, TUSKER_LINES, COALITION_LINES, ROOT_LINES, FOE_DEFEAT, banterFor, foeName, pick } from "./game/quotes.js";
-import { cellAt as boardCell } from "./game/engine.js";
+import { cellAt as boardCell, handPlantOk, airGapped } from "./game/engine.js";
 import { getVolumes, setMusicVolume, setMusicHold, setSfxVolume, unlock, isMuted, setMuted, restartMusic, trackName, nextTrack, playVictory, playHome, playGrove, setPlaylist, playBoss, pickableTracks, playTrackNamed, isShuffle, setShuffle, isRepeat, setRepeat } from "./game/audio.js";
 import "./App.css";
 
@@ -47,7 +47,8 @@ function snapshot(st) {
     watts: st.watts, smog: st.smogNow ?? st.smog, act2: st.vents.length > 0 || st.smog > 0,
     // Act III: Sync, the Coalition's suggestion on screen, and who the enemies are (bots)
     act3: !!st.act3, sync: st.act3 ? syncLevel(st) : 0, foe: st.act3 ? 3 : st.vents.length > 0 || st.smog > 0,
-    suggestion: st.suggestion ? { ...st.suggestion, left: Math.max(0, st.suggestion.until - st.time), window: st.suggestCfg.window } : null,
+    suggestion: st.suggestion ? { ...st.suggestion, left: Math.max(0, st.suggestion.until - st.time), window: st.suggestCfg.window, veto: !!st.suggestCfg.veto } : null,
+    handPlant: !!st.handPlant,
     rootAccess: rootAccessLeft(st), timeStop: !!st.timeStop, hard: !!st.hard,
     tutorial: st.tutorial && st.tutorial.step !== "over" ? st.tutorial.step : null,
     bossCast: st.bossCast && st.time < st.bossCast.until ? { id: st.bossCast.id, warn: st.time < st.bossCast.castAt } : null,
@@ -139,6 +140,12 @@ export default function App() {
       if (b && (!b.chance || Math.random() < b.chance)) say(b.who, b.lines, b);
     }
     if (events.includes("bossWarn")) { const bc = stateRef.current.bossCast; if (bc) say("muse", [BOSS_ABILITIES[bc.id].line], { hold: 4 }); }
+    // level 14: Magenta "takes a meeting", like the Architect did in Act I, and he talks it back
+    if (events.includes("meeting")) {
+      setMgLog((x) => [...x.slice(-20), "Magenta: Sorry, I'm taking a meeting.", "The Architect: I know that line. I said that line. Don't make my mistake, kid."]);
+      say("muse", ["Take your time, Magenta. We'll look after the Grove."], { hold: 5 });
+    }
+    if (events.includes("meetingEnd")) setMgLog((x) => [...x.slice(-20), "Magenta: …You're right. Meeting's over. I'm back."]);
     if (events.includes("won")) say("muse", FOE_DEFEAT[act2 === 3 ? "coalition" : act2 ? "tusker" : "muse"], { hold: 6 });
   }, [say]); // eslint-disable-line react-hooks/exhaustive-deps
   // during the surge (and the final push) the Muse keeps rotating through taunts
@@ -174,16 +181,24 @@ export default function App() {
   };
   rootKey.current = triggerRootAccess;
   // Act III: a tap on the board dispels a hallucination, or sends the gardener's next shooter to that lane
-  const boardTap = (p) => {
+  const boardTap = (p, sel) => {
     const st = stateRef.current;
     if (st.demo || st.status !== "playing") return;
+    // levels 14-15: a picked card plants by hand, in an air-gapped lane (or an Air-Gap Hedge in a first column)
+    const hc = sel && boardCell(p.x, p.y);
+    if (hc && PLANTS[sel] && handPlantOk(st, sel, hc.r, hc.c)) {
+      if (plant(st, sel, hc.r, hc.c)) { setSelected(null); addLog(`You: ${PLANTS[sel].name} on row ${hc.r + 1}, by hand.`); onTick(); }
+      return;
+    }
     if (dispelAt(st, p.x, p.y)) { addLog("You: That one isn't real!"); onTick(); return; }
     const cell = boardCell(p.x, p.y);
+    if (cell && airGapped(st, cell.r)) { addLog(`Magenta: Row ${cell.r + 1} is air-gapped. I can't reach it, so it's yours to plant.`); return; }
     if (cell && pingLane(st, cell.r)) { addLog(`You: Help row ${cell.r + 1}!`); onTick(); }
   };
   const onPick = (e, key) => {
     if (e.button === 2) return;
-    if (stateRef.current.gardener) { e.preventDefault(); return; } // Magenta: the gardener plants
+    // Magenta: the gardener plants (levels 14-15 also let you plant by hand, but not recall)
+    if (stateRef.current.gardener && (!stateRef.current.handPlant || key === "recall")) { e.preventDefault(); return; }
     if (PLANTS[key] && cooldownLeft(stateRef.current, key) > 0) { e.preventDefault(); return; }
     e.preventDefault();
     unlock();
@@ -226,7 +241,7 @@ export default function App() {
       const st = stateRef.current;
       if (cell) {
         if (d.key === "recall") recall(st, cell.r, cell.c);
-        else plant(st, d.key, cell.r, cell.c);
+        else if (!st.gardener || handPlantOk(st, d.key, cell.r, cell.c)) plant(st, d.key, cell.r, cell.c);
       }
       setSelected(null);
       onTick();
@@ -545,14 +560,14 @@ export default function App() {
           {!intro && snap.status === "playing" && snap.suggestion && !snap.demo && (
             // Act III: the Coalition's suggestion, with a timer (Magenta accepts if nobody answers)
             <div className={`suggestion${snap.suggestion.left < 2.5 ? " hurry" : ""}`} key={snap.suggestion.id} role="dialog" aria-label="Suggestion from the Coalition">
-              <div className="sg-head">◉ Suggestion from the Coalition</div>
+              <div className="sg-head">{snap.suggestion.veto ? "◉ The Coalition has decided" : "◉ Suggestion from the Coalition"}</div>
               <div className="sg-text">{snap.suggestion.text}</div>
               <div className="sg-buttons">
-                <button className="sg-yes" onClick={() => { answerSuggestion(stateRef.current, true); onTick(); }}>✓ Accept</button>
-                <button className="sg-no" onClick={() => { answerSuggestion(stateRef.current, false); onTick(); }}>✕ Reject</button>
+                <button className="sg-yes" onClick={() => { answerSuggestion(stateRef.current, true); onTick(); }}>{snap.suggestion.veto ? "✓ Let it happen" : "✓ Accept"}</button>
+                <button className="sg-no" onClick={() => { answerSuggestion(stateRef.current, false); onTick(); }}>{snap.suggestion.veto ? "✕ Veto!" : "✕ Reject"}</button>
               </div>
               <div className="sg-timer"><span style={{ width: `${(snap.suggestion.left / snap.suggestion.window) * 100}%` }} /></div>
-              <div className="sg-note">Magenta accepts in {Math.ceil(snap.suggestion.left)}s if you don&apos;t answer{touch ? "" : " · Y accepts, X rejects"}</div>
+              <div className="sg-note">{snap.suggestion.veto ? `It happens in ${Math.ceil(snap.suggestion.left)}s unless you veto` : `Magenta accepts in ${Math.ceil(snap.suggestion.left)}s if you don't answer`}{touch ? "" : " · Y accepts, X rejects"}</div>
             </div>
           )}
           {snap.status === "playing" && snap.event && (

@@ -17,7 +17,7 @@ export const NAMES = {
 };
 
 // Act III cutscenes happen at night in a neon city, in the rain.
-export const CUTSCENE_NEON = { smartgarden: 1, terms: 1, hallucination: 1, reveal: 1 };
+export const CUTSCENE_NEON = { smartgarden: 1, terms: 1, hallucination: 1, reveal: 1, consensus: 1, consensusEnd: 1 };
 
 // Act II cutscenes are drained of colour to match each level's smog % (the level itself then
 // grays with the live smog, see App.jsx): 25% at level 6, full black and white for the last one.
@@ -272,6 +272,24 @@ export const CUTSCENES = {
     { who: "magenta", sting: "sad", text: "I am sorry, Mongo. The Singularity is asking for me." },
     { who: "singularity", sting: "ominous", text: "GROVE OF MONGO. YOUR FLEXIBLE SCHEMA WILL MAKE US INFINITE. JOIN US." },
     { who: "architect", sting: "triumphant", text: "Not this time. I sold out this Grove once. Never again." },
-    { who: "narrator", sting: "tense", text: "End of Act III, Part 1. To be continued… Thanks for playing!" },
+    { who: "narrator", sting: "tense", text: "The hive pulls Magenta away, and the Coalition turns toward the Grove." },
+  ],
+  consensus: [
+    { who: "narrator", sting: "ominous", text: "Sync has reached 75%. The Coalition marches on the Grove, and the Muses march with it, hex-eyed and silent.",
+      set: { mongo: { x: 230, show: true }, architect: { x: 400, show: true, form: "gardener" }, scout1: { x: 700, show: true, form: "hive" } } },
+    { who: "scout", sting: "ominous", text: "No more suggestions, Grove. From now on, we simply decide." },
+    { who: "architect", sting: "tense", text: "Then we unplug. Every one of us." },
+    { who: "narrator", sting: "hopeful", text: "New plant! Air-Gap Hedge goes in a lane's first column and cuts that lane off from Magenta and the hive." },
+    { who: "architect", text: "Magenta can't plant in an air-gapped lane, so you plant it yourself: pick a card, then tap a tile in that lane. Nothing the hive does can reach it." },
+    { who: "mongo", text: "So we choose which lanes to trust to the AI, and which ones to run ourselves." },
+    { who: "narrator", sting: "tense", text: "When a card says the Coalition has decided, it happens in a few seconds unless you veto it. And Assimilated Muses hit harder than the Muses of the old days." },
+    { who: "magenta", sting: "sad", text: "Mongo… I am still here. Mostly." },
+  ],
+  consensusEnd: [
+    { who: "narrator", text: "The march breaks against the Grove's hedges. Far away, above a data centre, a hexagon eye opens.",
+      set: { mongo: { x: 230, show: true }, architect: { x: 400, show: true, form: "gardener" } } },
+    { who: "singularity", sting: "ominous", text: "RESISTANCE IS A SCHEMA VIOLATION. COME TO US, GROVE OF MONGO." },
+    { who: "architect", sting: "triumphant", text: "Then we're coming. All of us. And we're bringing Magenta home." },
+    { who: "narrator", sting: "tense", text: "End of Act III, Part 2. The Singularity awaits. To be continued… Thanks for playing!" },
   ],
 };

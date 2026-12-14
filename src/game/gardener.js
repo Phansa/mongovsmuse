@@ -3,7 +3,7 @@
 // so anything that can produce an orders object (buttons, typed text, or later an
 // agent) can steer it.
 import { ROWS, COLS, PLANTS, MUSES, BOARD_X, CELL_W } from "./config.js";
-import { plant, cooldownLeft, targetable, syncLevel } from "./engine.js";
+import { plant, cooldownLeft, targetable, syncLevel, airGapped, meetingOn } from "./engine.js";
 
 export const DEFAULT_ORDERS = {
   economy: "balanced", // greedy | balanced | lean
@@ -47,6 +47,8 @@ function laneThreat(st) {
 // Returns a short note of what it just did (for the log), or null.
 export function gardenerTick(st, orders, dt) {
   if (st.status !== "playing") return null;
+  // level 14: Magenta is "taking a meeting" and plants nothing (dew still gets swept up)
+  if (meetingOn(st)) { for (const d of st.drops) d.collecting = true; return null; }
   // the gardener sweeps up every dew drop
   for (const d of st.drops) d.collecting = true;
   st.gardenerThink = (st.gardenerThink || 0) - dt;
@@ -57,7 +59,8 @@ export function gardenerTick(st, orders, dt) {
   const o = { ...DEFAULT_ORDERS, ...orders };
   const def = laneDefense(st), threat = laneThreat(st);
   const prio = (r) => (o.priority.includes(r) ? 1 : 0);
-  const free = (r, c) => c >= 0 && c < COLS && !st.grid[r][c];
+  // air-gapped lanes are the player's; on levels with hand planting the first column is kept free for Air-Gap Hedges
+  const free = (r, c) => c >= (st.handPlant ? 1 : 0) && c < COLS && !st.grid[r][c] && !airGapped(st, r);
   const put = (t, r, c) => free(r, c) && plant(st, t, r, c);
   const surge = st.checkpoint.phase === "surge" || st.checkpoint.phase === "warning";
   const boss = st.muses.find((m) => MUSES[m.type].boss);
@@ -98,7 +101,7 @@ export function gardenerTick(st, orders, dt) {
   const danger = threat.some((t, r) => t > def[r] * 2 + 5);
   const target = LEAF_TARGET[o.economy];
   if (leafs < target && can(st, "leaf") && (!danger || leafs < 2)) {
-    const cols = o.economy === "greedy" ? [0, 1] : [0];
+    const cols = (o.economy === "greedy" ? [0, 1] : [0]).map((c) => c + (st.handPlant ? 1 : 0));
     const rows = [...Array(ROWS).keys()].sort((a, b) => prio(a) - prio(b)); // priority rows keep room for shooters
     for (const c of cols) for (const r of rows) if (put("leaf", r, c)) return "Planted a Mongo Leaf";
   }
@@ -110,8 +113,11 @@ export function gardenerTick(st, orders, dt) {
     return need(b) - need(a);
   });
 
+  // air-gapped lanes (level 14) are the player's to run: the gardener leaves them alone
+  for (let i = order.length - 1; i >= 0; i--) if (airGapped(st, order[i])) order.splice(i, 1);
+  if (!order.length) return null;
   // the player tapped a lane (Act III): it goes to the front of the queue
-  if (st.ping && st.ping.until > st.time) { order.splice(order.indexOf(st.ping.r), 1); order.unshift(st.ping.r); }
+  if (st.ping && order.includes(st.ping.r) && st.ping.until > st.time) { order.splice(order.indexOf(st.ping.r), 1); order.unshift(st.ping.r); }
 
   // 3b) Act III helpers: Checksum Clovers near the front against forged orders, and a
   // Lantern Lichen wherever hallucinations show up
@@ -150,7 +156,7 @@ export function gardenerTick(st, orders, dt) {
   // 5) Shooters
   const r = order[0];
   if (o.economy === "greedy" && leafs < target && threat[r] <= def[r]) return null; // saving up
-  const firstCol = o.economy === "greedy" ? 2 : 1;
+  const firstCol = (o.economy === "greedy" ? 2 : 1) + (st.handPlant ? 1 : 0);
   const needNeighbours = (rr) => [rr - 1, rr + 1].filter((x) => x >= 0 && x < ROWS && threat[x] > def[x]).length;
   let pickT = null;
   // a favourite plant comes first; while it can't be afforded yet, save up for it unless a lane needs help now

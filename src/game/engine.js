@@ -80,6 +80,8 @@ function newState(level) {
     phantomCfg: level.phantoms || null, nextPhantom: level.phantoms ? level.phantoms.first ?? level.phantoms.every : 0,
     forged: [], // forged orders waiting for the UI to apply to the gardener
     ping: null, // { r, until }: the player asked the gardener to help this lane next
+    handPlant: !!level.handPlant, // levels 14-15: you can plant Air-Gap Hedges and air-gapped lanes by hand
+    meeting: level.meeting ? { ...level.meeting, phase: "pending" } : null, // level 14: Magenta "takes a meeting"
   };
 }
 
@@ -108,6 +110,7 @@ export function canPlant(st, type, r, c) {
   // Coolant Lilies float on the river; nothing else can be planted on water or racks
   const b = blockedAt(st, r, c);
   if (PLANTS[type].waterOnly ? b?.kind !== "water" : b) return false;
+  if (PLANTS[type].firstColOnly && c !== 0) return false; // Air-Gap Hedge: a lane's first column only
   return st.status === "playing" && !st.demo && st.plants.includes(type) && !st.grid[r][c] && affordable(st, type) && cooldownLeft(st, type) <= 0;
 }
 
@@ -708,6 +711,12 @@ export function checksummed(st, r, c) {
   return false;
 }
 // Lantern Lichen lights up its own row and the rows next to it.
+// Air-Gap Hedge (level 14): a lane with one in it is cut off from the gardener and the hive
+export const airGapped = (st, r) => !!st.grid[r]?.some((p) => p && PLANTS[p.type].airgap);
+// Act III, levels 14-15: you may plant by hand, but only an Air-Gap Hedge (first column) or into an air-gapped lane
+export const handPlantOk = (st, type, r, c) => !!st.handPlant && (PLANTS[type].airgap ? c === 0 : airGapped(st, r));
+// Level 14: halfway through, Magenta "takes a meeting" (the Architect's old line) and stops planting for a while
+export const meetingOn = (st) => !!st.meeting && st.time >= st.meeting.t && st.time < st.meeting.t + st.meeting.length;
 export const litRow = (st, r) => st.grid.some((row, rr) => Math.abs(rr - r) <= 1 && row.some((p) => p && PLANTS[p.type].lantern));
 
 // Forged orders a Prompt Injector can whisper into the gardener: a change to its standing orders.
@@ -720,6 +729,12 @@ export const FORGED_ORDERS = [
 ];
 function injectOrder(st, m, target) {
   m.injected = true;
+  if (airGapped(st, target.r)) {
+    // an air-gapped lane: there is no line to the gardener to whisper into
+    m.dazed = 1;
+    st.pops.push({ kind: "text", x: target.x, y: target.y - 44, text: "no connection!", life: 1.4, color: "125,255,154" });
+    return;
+  }
   if (checksummed(st, target.r, target.c)) {
     // the Clover spots the forged order: it bounces, and the courier is dazed for a moment
     m.dazed = 1.4;
@@ -759,10 +774,12 @@ function makeSuggestion(st) {
   const good = Math.random() < cfg.goodChance;
   const kinds = Object.keys(SUGGESTIONS).filter((k) => SUGGESTIONS[k].good === good);
   // bad ones need something to take: Leafs to uproot, a Rollback to lend, plants to manage, dew to pool
+  // an air-gapped lane is out of the hive's reach: no suggestion can take anything from it
+  const open = (r) => !airGapped(st, r);
   const ok = (k) => {
-    if (k === "uproot") return st.grid.some((row) => row.filter((p) => p?.type === "leaf").length >= 2);
-    if (k === "lend") return st.rollbacks.some((rb) => rb.state === "ready");
-    if (k === "manage") return st.grid.some((row) => row.filter(Boolean).length >= 2);
+    if (k === "uproot") return st.grid.some((row, r) => open(r) && row.filter((p) => p?.type === "leaf").length >= 2);
+    if (k === "lend") return st.rollbacks.some((rb, r) => open(r) && rb.state === "ready");
+    if (k === "manage") return st.grid.some((row, r) => open(r) && row.filter(Boolean).length >= 2);
     if (k === "pool") return st.dew >= 100;
     return true;
   };
@@ -770,9 +787,9 @@ function makeSuggestion(st) {
   if (!list.length) return null;
   const kind = list[st.suggestN++ % list.length];
   let row;
-  if (kind === "uproot") row = st.grid.findIndex((r) => r.filter((p) => p?.type === "leaf").length >= 2);
-  else if (kind === "lend") row = [0, 1, 2, 3, 4].filter((r) => st.rollbacks[r].state === "ready").sort((a, b) => st.grid[a].filter(Boolean).length - st.grid[b].filter(Boolean).length)[0];
-  else if (kind === "manage") row = st.grid.map((r, i) => [r.filter(Boolean).length, i]).sort((a, b) => b[0] - a[0])[0][1];
+  if (kind === "uproot") row = st.grid.findIndex((r, i) => open(i) && r.filter((p) => p?.type === "leaf").length >= 2);
+  else if (kind === "lend") row = [0, 1, 2, 3, 4].filter((r) => open(r) && st.rollbacks[r].state === "ready").sort((a, b) => st.grid[a].filter(Boolean).length - st.grid[b].filter(Boolean).length)[0];
+  else if (kind === "manage") row = st.grid.map((r, i) => [open(i) ? r.filter(Boolean).length : -1, i]).sort((a, b) => b[0] - a[0])[0][1];
   else row = busiestRow(st);
   return { kind, row, good, text: SUGGESTIONS[kind].text.replace("{row}", row + 1), at: st.time, until: st.time + cfg.window, id: st.suggestN };
 }
@@ -814,6 +831,17 @@ export function answerSuggestion(st, yes, byTimer = false) {
   }
   if (!sg.good) addSync(st, CANVAS_W / 2, y - 30);
   return true;
+}
+function meetingTick(st) {
+  const mt = st.meeting;
+  if (!mt || st.sandbox) return;
+  if (mt.phase === "pending" && st.time >= mt.t) {
+    mt.phase = "on"; st.events.push("meeting");
+    st.pops.push({ kind: "text", x: CANVAS_W / 2, y: BOARD_Y + 40, text: "Magenta is taking a meeting…", life: 3, big: true, color: "255,79,216" });
+  } else if (mt.phase === "on" && st.time >= mt.t + mt.length) {
+    mt.phase = "done"; st.events.push("meetingEnd");
+    st.pops.push({ kind: "text", x: CANVAS_W / 2, y: BOARD_Y + 40, text: "Magenta is back", life: 2.4, big: true, color: "125,255,154" });
+  }
 }
 function suggestTick(st) {
   if (!st.suggestCfg || st.sandbox) return;
@@ -924,7 +952,7 @@ export function update(st, dt) {
     st.nextSpawn++;
   }
   if (st.goldenEvent && !st.sandbox) goldenEventTick(st);
-  if (st.act3) { suggestTick(st); phantomTick(st); if (st.ping && st.time > st.ping.until) st.ping = null; }
+  if (st.act3) { suggestTick(st); phantomTick(st); meetingTick(st); if (st.ping && st.time > st.ping.until) st.ping = null; }
   const smogNow = smogLevel(st);
   st.smogNow = smogNow;
   st.skyTimer -= dt * (1 - smogNow);

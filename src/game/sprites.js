@@ -330,7 +330,7 @@ export function drawMuse(ctx, m) {
   if (MUSES[m.type].lock) return drawLockDrone(ctx, m);
   if (MUSES[m.type].oracle) return drawOracle(ctx, m);
   if (MUSES[m.type].tusker) return drawTusker(ctx, m);
-  if (MUSES[m.type].act3) return drawAct3Foe(ctx, m);
+  if (MUSES[m.type].act3 && !MUSES[m.type].assimilated) return drawAct3Foe(ctx, m);
   const def = MUSES[m.type];
   const s = def.size;
   const walk = m.attacking ? 0 : Math.sin(m.phase * 6);
@@ -388,7 +388,9 @@ export function drawMuse(ctx, m) {
   // neon eyes: happy arcs normally, angry slants when attacking
   ctx.strokeStyle = m.attacking ? "#ff4d6d" : def.neon;
   ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 8; ctx.lineWidth = 2.4; ctx.lineCap = "round";
-  for (const ex of [-9, 2]) {
+  // an Assimilated Muse (level 14 on) has the hive's hexagon eyes instead
+  if (def.assimilated) for (const ex of [-9, 2]) { hexAt(ctx, ex, -19, 3.4); ctx.stroke(); }
+  else for (const ex of [-9, 2]) {
     ctx.beginPath();
     if (m.attacking) { ctx.moveTo(ex - 3, -23); ctx.lineTo(ex + 3, -20); }
     else ctx.arc(ex, -19, 3, Math.PI * 1.1, Math.PI * 1.9);
@@ -1664,5 +1666,26 @@ export function drawHiveMark(ctx, s = 1, t = 0) {
   ctx.beginPath(); ctx.moveTo(6, -30); ctx.bezierCurveTo(16, -52, 32, -44, 40 + Math.sin(t * 2) * 3, -70); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(-5, -32); ctx.bezierCurveTo(-10, -60, 6, -66, -2 + Math.sin(t * 2.4) * 3, -86); ctx.stroke();
   lit(ctx, "#c77dff", 14); ctx.fillStyle = "#c77dff"; hexAt(ctx, -6, -20, 4.5); ctx.fill(); hexAt(ctx, 7, -20, 4.5); ctx.fill(); ctx.shadowBlur = 0;
+  ctx.restore();
+}
+
+// Air-Gap Hedge (level 14): a squared-off box hedge with a cut cable through it. The lane behind it
+// is off the network: the gardener and the hive can't reach it.
+export function drawAirGapHedge(ctx, x, y, s, t, hit, firing, plant) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  potA3(ctx);
+  const dmg = plant ? 1 - plant.hp / plant.maxHp : 0;
+  ctx.fillStyle = hit ? "#ffffff" : "#1f8a52"; roundRect(ctx, -24, -30, 48, 48, 10); ctx.fill();
+  ctx.fillStyle = hit ? "#ffffff" : "#2aa866";
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { ctx.beginPath(); ctx.arc(-17 + i * 11.3, -23 + j * 11.3, 5, 0, Math.PI * 2); ctx.fill(); }
+  // the cut cable: two plugs that don't meet, with a spark gap between them
+  ctx.strokeStyle = "#2a2f45"; ctx.lineWidth = 4; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(-34, -6); ctx.lineTo(-8, -6); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(8, -6); ctx.lineTo(34, -6); ctx.stroke();
+  ctx.fillStyle = "#c9d1e6"; ctx.fillRect(-10, -10, 5, 8); ctx.fillRect(5, -10, 5, 8);
+  ctx.strokeStyle = `rgba(255,79,216,${0.5 + 0.4 * Math.sin(t * 6)})`; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(-3, -13); ctx.lineTo(3, -1); ctx.stroke(); // the gap is slashed: no connection
+  faceA3(ctx, 0, 6, "#0d3b2e", hit);
+  if (dmg > 0.4) { ctx.strokeStyle = "rgba(13,59,46,.8)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-14, -20); ctx.lineTo(-8, -12); ctx.lineTo(-12, -6); ctx.stroke(); }
   ctx.restore();
 }

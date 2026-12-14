@@ -131,6 +131,8 @@ export function drawReplicaRoot(ctx, x, y, s, t, hit, firing, plant) {
   for (const [ax, bx] of [[-14, -30], [14, 30], [-4, -16], [6, 20]]) {
     ctx.beginPath(); ctx.moveTo(ax, 22); ctx.quadraticCurveTo((ax + bx) / 2, 34, bx, 32); ctx.stroke();
   }
+  // gentle sway from the base
+  ctx.translate(0, 26); ctx.rotate(Math.sin(t * 1.3) * 0.035); ctx.scale(1 + Math.sin(t * 2.1) * 0.012, 1 - Math.sin(t * 2.1) * 0.012); ctx.translate(0, -26);
   // stump
   ctx.fillStyle = hit ? "#ffffff" : failed ? "#8a6a45" : "#7a5230";
   ctx.beginPath();
@@ -146,9 +148,17 @@ export function drawReplicaRoot(ctx, x, y, s, t, hit, firing, plant) {
   }
   ctx.save(); ctx.translate(0, 2); drawMongoFace(ctx, 0.85, 0, Math.sin(t * 0.7) > 0.97, hit); ctx.restore();
   if (!failed) {
-    // two replica buds waiting to take over
-    leaf(ctx, -10, -34, 14, 6, -2.2, "#5cbf4a", "#2f7a2a");
-    leaf(ctx, 10, -34, 14, 6, -0.9, "#5cbf4a", "#2f7a2a");
+    // two replica buds waiting to take over: they bob, pulse and keep in sync
+    const pulse = 0.5 + 0.5 * Math.sin(t * 3);
+    ctx.shadowColor = "#8be05a"; ctx.shadowBlur = 4 + 8 * pulse;
+    leaf(ctx, -10, -34 + Math.sin(t * 2.4) * 2, 14 + pulse * 2, 6, -2.2 + Math.sin(t * 1.7) * 0.15, "#5cbf4a", "#2f7a2a");
+    leaf(ctx, 10, -34 + Math.sin(t * 2.4 + 1.6) * 2, 14 + (1 - pulse) * 2, 6, -0.9 - Math.sin(t * 1.7 + 1) * 0.15, "#5cbf4a", "#2f7a2a");
+    ctx.shadowBlur = 0;
+    // replication blip travelling between the buds
+    const k = (t * 0.8) % 1;
+    const bx = -14 + 28 * (k < 0.5 ? k * 2 : 2 - k * 2);
+    ctx.fillStyle = `rgba(190,255,140,${0.5 + 0.5 * Math.sin(k * Math.PI)})`;
+    ctx.beginPath(); ctx.arc(bx, -44 - Math.sin(k * Math.PI * 2) * 3, 2.2, 0, Math.PI * 2); ctx.fill();
   } else {
     // the fresh replica shell
     ctx.strokeStyle = `rgba(139,224,90,${0.5 + Math.sin(t * 4) * 0.3})`; ctx.lineWidth = 3;
@@ -187,26 +197,43 @@ export function drawIndexIvy(ctx, x, y, s, t, hit, firing) {
 }
 
 // Shard Shrub: a round bush with three glowing crystal shards on top.
-export function drawShardShrub(ctx, x, y, s, t, hit, firing) {
+export function drawShardShrub(ctx, x, y, s, t, hit, firing, plant) {
+  const recoil = plant ? Math.max(0, (plant.firing || 0) / 0.12) : firing ? 1 : 0;
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
   ctx.fillStyle = "rgba(0,0,0,.35)";
   ctx.beginPath(); ctx.ellipse(0, 33, 26, 6, 0, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = "#6b4a2c";
   ctx.beginPath(); ctx.ellipse(0, 30, 18, 5, 0, 0, Math.PI * 2); ctx.fill();
-  // bush
+  // bush, breathing
+  ctx.save(); ctx.translate(0, 30); ctx.scale(1 + Math.sin(t * 1.8) * 0.02 + recoil * 0.04, 1 - Math.sin(t * 1.8) * 0.02 - recoil * 0.05); ctx.translate(0, -30);
   for (const [bx, by, br, col] of [[-16, 12, 14, "#2f8f45"], [16, 12, 14, "#2f8f45"], [0, 16, 16, "#37a34f"], [-12, -6, 15, "#3fb35a"], [12, -6, 15, "#3fb35a"], [0, -14, 16, "#48c265"]]) {
     ctx.fillStyle = hit ? "#ffffff" : col;
     ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill();
   }
-  // shards
-  const glow = firing ? 1 : 0.5 + Math.sin(t * 3) * 0.3;
+  ctx.restore();
+  // recoil burst when it fires three ways
+  if (recoil > 0) {
+    ctx.strokeStyle = `rgba(255,220,120,${recoil})`; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(0, -26, 12 + (1 - recoil) * 22, 0, Math.PI * 2); ctx.stroke();
+  }
+  // shards: slowly orbit and bob, twinkle, kick outward on recoil
+  const glow = Math.max(recoil, 0.5 + Math.sin(t * 3) * 0.3);
   ctx.shadowColor = "#ffc85a"; ctx.shadowBlur = 12 * glow;
-  for (const [sx, ang] of [[-14, -0.5], [0, 0], [14, 0.5]]) {
-    ctx.save(); ctx.translate(sx, -28); ctx.rotate(ang);
+  [[-14, -0.5], [0, 0], [14, 0.5]].forEach(([sx, ang], i) => {
+    const orbit = t * 0.9 + i * 2.1;
+    const ox = sx + Math.cos(orbit) * 3 + Math.sin(ang) * recoil * 7;
+    const oy = -28 + Math.sin(orbit) * 3 - Math.cos(ang) * recoil * 7;
+    ctx.save(); ctx.translate(ox, oy); ctx.rotate(ang + Math.sin(t * 1.4 + i) * 0.15);
     ctx.fillStyle = `rgba(255,${190 + 40 * glow},90,1)`;
     ctx.beginPath(); ctx.moveTo(0, -14); ctx.lineTo(5, 0); ctx.lineTo(0, 6); ctx.lineTo(-5, 0); ctx.closePath(); ctx.fill();
+    // twinkle
+    const tw = Math.max(0, Math.sin(t * 2.3 + i * 2.7) - 0.75) * 4;
+    if (tw > 0) {
+      ctx.strokeStyle = `rgba(255,255,255,${tw})`; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(-4, -8); ctx.lineTo(4, -8); ctx.moveTo(0, -12); ctx.lineTo(0, -4); ctx.stroke();
+    }
     ctx.restore();
-  }
+  });
   ctx.shadowBlur = 0;
   ctx.translate(0, 4);
   drawMongoFace(ctx, 0.85, 1, Math.sin(t * 1.3 + 4) > 0.97, hit);

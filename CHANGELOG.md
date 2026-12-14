@@ -2,6 +2,9 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.36.1
+- Music comes back after switching to another app on a phone. The game now pauses its sound while the page is hidden and resumes it when you return (or on your next tap, if the phone insists on one), picking the song up where it left off instead of staying silent.
+
 ## 1.36.0
 - New Act I boss song "Enterprise Scale (Overseer Battle)" (128 bpm, A minor, about 2 minutes). It plays while the Overseer is on the board in level 5. It opens on an alarm with the new Muse theme on a music box. Then the Overseer's march (a new "march" section: a straight, heavy beat with no breakcore yet) builds for 12 bars, and the breakcore lands at 0:30. The Grove regroups with the Mongo vs Muse leitmotif, then the two themes duel to the finale. Bass and kick sit low in the mix. Open it at ?editor/enterprisescaleoverseerbattle.
 - The "glitch" boss section is gentler: a stuck kick only booms once and its repeats are light ticks, and its closing snare roll is softer.

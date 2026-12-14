@@ -316,8 +316,33 @@ function ensureAudio() {
     musicBus.connect(drive); drive.connect(master);
     newTrackBus();
     sfxBus = ac.createGain(); sfxBus.gain.value = 0.55 * sfxVol; sfxBus.connect(master);
+    watchPageLife();
   }
-  if (ac.state === "suspended") ac.resume();
+  resumeAudio();
+}
+
+// Phones stop the sound when the player switches to another app. iOS Safari leaves the
+// context "interrupted" (not "suspended"), so resume from any state but running, and
+// catch the refusal it gives when there's no tap yet: the next tap tries again.
+function resumeAudio() {
+  if (!ac || rendering || ac.state === "running" || ac.state === "closed") return;
+  try { const p = ac.resume(); if (p && p.catch) p.catch(() => {}); } catch { /* needs a tap first */ }
+}
+let pageLifeWatched = false;
+function watchPageLife() {
+  if (pageLifeWatched || typeof document === "undefined") return;
+  pageLifeWatched = true;
+  const live = ac;
+  // Pause the clock ourselves while hidden: a context we suspended comes back far more
+  // reliably on iOS than one the system interrupted, and no notes pile up meanwhile.
+  const onHide = () => { if (live.state === "running") live.suspend().catch(() => {}); };
+  const onShow = () => { if (document.visibilityState !== "hidden" && ac === live) resumeAudio(); };
+  document.addEventListener("visibilitychange", () => (document.visibilityState === "hidden" ? onHide() : onShow()));
+  window.addEventListener("pagehide", onHide);
+  window.addEventListener("pageshow", onShow);
+  window.addEventListener("focus", onShow);
+  // iOS only lets a context restart from a real tap; touchend and click count there.
+  for (const ev of ["touchend", "click", "pointerdown", "keydown"]) window.addEventListener(ev, onShow, { capture: true, passive: true });
 }
 
 // While held (during cutscenes) the music stays off, whatever else asks for it.
@@ -1806,6 +1831,10 @@ function startMusic() {
   musicOn = true;
   nextTime = ac.currentTime + 0.1;
   timer = setInterval(() => {
+    // Wait while the sound is stopped (app in the background), and on return pick up
+    // from now instead of rushing out every step that was missed.
+    if (ac.state !== "running") return;
+    if (nextTime < ac.currentTime - 0.05) nextTime = ac.currentTime + 0.05;
     while (nextTime < ac.currentTime + 0.2) {
       if (editorTrack && editorLoop) {
         const [a, b] = editorLoop;

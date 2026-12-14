@@ -53,7 +53,9 @@ export const MUSES = {
   mega: { hp: 560, speed: 12, dps: 70, color: "#b9a6c9", dark: "#7f6a94", neon: "#ff5fa2", size: 1.25 },
   // campaign Muses
   scout: { hp: 150, speed: 28, dps: 40, color: "#cfd8ef", dark: "#8f9ec0", neon: "#7dff9a", size: 0.9 },
-  merger: { hp: 330, speed: 14, dps: 55, color: "#e8c9a6", dark: "#b08f6a", neon: "#ffd35e", size: 1.12, splitsInto: "scout" },
+  // a big merged Muse: when it drops it splits into 3 weak splinters (its lane and both neighbours)
+  merger: { hp: 380, speed: 13, dps: 55, color: "#e8c9a6", dark: "#b08f6a", neon: "#ffd35e", size: 1.3, splitsInto: "splinter" },
+  splinter: { hp: 55, speed: 20, dps: 22, color: "#f0dcc2", dark: "#c4a582", neon: "#ffd35e", size: 0.7 },
   overseer: { hp: 2800, speed: 4.5, dps: 120, color: "#9b86c9", dark: "#5e4a8a", neon: "#ffe75e", size: 1.75, boss: true, summonEvery: 14 },
 };
 

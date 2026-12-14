@@ -46,7 +46,7 @@ export const CUTSCENES = {
     { who: "narrator", text: "New plants! Replica Set Root is a wall that fails over to a fresh copy once. Drop Bloom charges for a second, then wipes every Muse in a 3×3 area." },
   ],
   merger: [
-    { who: "overseer", text: "Synergy! Our Muses now merge... and when you hit them, they split across lanes.",
+    { who: "overseer", text: "Synergy! Our Muses now merge... and when you drop one, it splits into three across the lanes.",
       set: { mongo: { x: 250, show: true }, architect: { x: 740, show: true, form: "overseer" }, scout1: { x: 620, show: true }, scout2: { x: 860, show: true } } },
     { who: "mongo", text: "Then we shard too. Shard Shrub, cover three lanes!" },
     { who: "narrator", text: "New plants! Shard Shrub fires into its own lane and both lanes next to it. TTL Thistle counts down, then expires every Muse in its row." },

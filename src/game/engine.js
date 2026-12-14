@@ -256,7 +256,7 @@ export function update(st, dt) {
       if (m.summon <= 0) {
         m.summon = md.summonEvery;
         let lane; do { lane = Math.floor(Math.random() * ROWS); } while (lane === m.lane);
-        spawnMuse(st, Math.random() < 0.3 ? "mega" : "scout", { lane });
+        spawnMuse(st, Math.random() < 0.4 ? "merger" : "scout", { lane });
         st.events.push("summon");
         st.pops.push({ kind: "text", x: m.x, y: m.y - 80, text: "onboarding!", life: 1.2 });
       }
@@ -314,10 +314,12 @@ export function update(st, dt) {
       st.pops.push({ kind: "poof", x: m.x, y: m.y, life: 0.5 });
       const into = MUSES[m.type].splitsInto;
       if (into) {
-        // a merger splits into two recruits in the lanes next to it
-        for (const d of [-1, 1]) {
-          const lane = Math.min(ROWS - 1, Math.max(0, m.lane + d));
+        // a merger splits into three weak splinters: its own lane and both neighbours
+        for (const d of [-1, 0, 1]) {
+          const lane = m.lane + d;
+          if (lane < 0 || lane >= ROWS) continue;
           spawnMuse(st, into, { lane, x: m.x + 10 });
+          st.pops.push({ kind: "poof", x: m.x + 10, y: cellCenter(lane, 0).y, life: 0.4 });
         }
         st.events.push("split");
       }

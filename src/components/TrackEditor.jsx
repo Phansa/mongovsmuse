@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DEFAULT_TRACKS, saveTrack, resetTrack, blankTrack, isDefaultTrack } from "../game/tracks.js";
 import { editorPlay, editorStop, editorUpdate, editorSetLoop, audition, playheadStep, trackList, PARTS, speak } from "../game/audio.js";
 import "./TrackEditor.css";
@@ -67,10 +67,25 @@ export default function TrackEditor() {
     return next;
   });
   const [savedName, setSavedName] = useState(null); // name this custom track was last saved under
-  const [focus, setFocus] = useState(null); // null = whole song, or section 0-3
+  // Loop range in bars (inclusive), or null for the whole 16-bar song.
+  const [loop, setLoop] = useState(null);
+  const focus = loop && loop.a % 4 === 0 && loop.b === loop.a + 3 ? loop.a / 4 : null; // section being looped
+  const setFocus = (i) => setLoop(i === null ? null : { a: i * 4, b: i * 4 + 3 });
+  const shiftLoop = (dir) => setLoop((l) => {
+    if (!l) return dir > 0 ? { a: 0, b: 3 } : { a: 12, b: 15 };
+    const len = l.b - l.a + 1;
+    const a = (l.a + dir * len + 16) % 16;
+    return { a, b: Math.min(15, a + len - 1) };
+  });
+  const drag = useRef(null);
+  useEffect(() => {
+    const up = () => { drag.current = null; };
+    window.addEventListener("pointerup", up);
+    return () => window.removeEventListener("pointerup", up);
+  }, []);
   const [vowel, setVowel] = useState("ah");
   const [octUp, setOctUp] = useState(false);
-  useEffect(() => { editorSetLoop(focus); }, [focus]);
+  useEffect(() => { editorSetLoop(loop ? [loop.a, loop.b] : null); }, [loop]);
   const [playing, setPlaying] = useState(false);
   const [head, setHead] = useState(-1);
   const [msg, setMsg] = useState("");
@@ -106,13 +121,13 @@ export default function TrackEditor() {
     setTracks((ts) => [...ts, t]);
     setIdx(tracks.length);
     setTrackRaw(t);
-    setFocus(null);
+    setLoop(null);
     if (playing) editorPlay(t);
     flash("New track started. Build it up, then 💾 save, 🔗 share or 📋 export it.");
   };
   const custom = !isDefaultTrack(track.name) || !DEFAULT_TRACKS.some((d) => d.name === tracks[idx]?.name);
   // which chord a click should sound against
-  const chordFor = (col) => (head >= 0 ? Math.floor(head / 16) % 4 : (focus !== null ? 0 : 0) + (col >= 16 ? 1 : 0));
+  const chordFor = (col) => (head >= 0 ? Math.floor(head / 16) % 4 : ((loop ? loop.a : 0) + (col >= 16 ? 1 : 0)) % 4);
   const play = () => { editorPlay(track); setPlaying(true); };
   const stop = () => { editorStop(); setPlaying(false); };
   const flash = (m) => { setMsg(m); setTimeout(() => setMsg(""), 2500); };
@@ -179,23 +194,38 @@ export default function TrackEditor() {
       <h2>Song map <small>16 bars, then it loops. Each block of 4 bars plays one section over the 4-chord progression. Hover a block for what it does.</small></h2>
       <div className="row focusbar">
         <span className="lbl">Play</span>
-        <button className={focus === null ? "seg on" : "seg"} onClick={() => setFocus(null)}>Whole song</button>
+        <button className={loop === null ? "seg on" : "seg"} onClick={() => setLoop(null)}>Whole song</button>
         {track.sections.map((sec, i) => (
           <button key={i} className={`seg sec-${sec}${focus === i ? " on" : ""}`} onClick={() => setFocus(i)}>
             {i + 1}. {sec}
           </button>
         ))}
-        <button className="seg" title="Previous section" onClick={() => setFocus((f) => (f === null ? 3 : (f + 3) % 4))}>◀</button>
-        <button className="seg" title="Next section" onClick={() => setFocus((f) => (f === null ? 0 : (f + 1) % 4))}>▶</button>
-        {focus !== null && <span className="hint">Looping section {focus + 1} only</span>}
+        <button className="seg" title="Move the loop back" onClick={() => shiftLoop(-1)}>◀</button>
+        <button className="seg" title="Move the loop forward" onClick={() => shiftLoop(1)}>▶</button>
+        <span className="hint">
+          {loop ? `Looping ${loop.a === loop.b ? `bar ${loop.a + 1}` : `bars ${loop.a + 1}–${loop.b + 1}`} only` : "Tip: click a bar below to loop just that bar, or drag across bars for a range."}
+        </span>
       </div>
-      <div className="songmap">
+      <div className="songmap" onPointerMove={(e) => {
+        if (drag.current === null) return;
+        const el = document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-bar]");
+        if (!el) return;
+        const b = +el.dataset.bar, a0 = drag.current;
+        setLoop((l) => (l && l.a === Math.min(a0, b) && l.b === Math.max(a0, b) ? l : { a: Math.min(a0, b), b: Math.max(a0, b) }));
+      }}>
         {Array.from({ length: 16 }, (_, b) => {
           const sec = track.sections[Math.floor(b / 4)];
           const c = b % 4;
           return (
-            <div key={b} className={`bar sec-${sec}${bar === b ? " now" : ""}${focus !== null && Math.floor(b / 4) !== focus ? " dim" : ""}`}
-              title={`${SECTION_INFO[sec]} (click to loop this section)`} onClick={() => setFocus(Math.floor(b / 4))}>
+            <div key={b} className={`bar sec-${sec}${bar === b ? " now" : ""}${loop && (b < loop.a || b > loop.b) ? " dim" : ""}${loop && b >= loop.a && b <= loop.b ? " inloop" : ""}`}
+              title={`Bar ${b + 1}: ${SECTION_INFO[sec]}. Click to loop this bar, drag to loop several.`}
+              onPointerDown={(e) => {
+                e.preventDefault();
+                if (loop && loop.a === b && loop.b === b) { setLoop(null); return; } // click again to release
+                drag.current = b; setLoop({ a: b, b });
+              }}
+              data-bar={b}>
+              <span className="barno">{b + 1}</span>
               <span className="sec">{c === 0 ? sec : ""}</span>
               <span className="chord">{chordLabel(track.roots[c], track.shapes[c])}</span>
               {(track.callouts || []).some((co) => co.bar === b) && (
@@ -251,11 +281,11 @@ export default function TrackEditor() {
           </div>
         ))}
         <div className="row">
-          <button onClick={() => edit((t) => { t.callouts = [...(t.callouts || []), { bar: focus !== null ? focus * 4 : 0, step: 0, text: "Web scale!" }]; })}>＋ Add callout</button>
+          <button onClick={() => edit((t) => { t.callouts = [...(t.callouts || []), { bar: loop ? loop.a : 0, step: 0, text: "Web scale!" }]; })}>＋ Add callout</button>
           <button onClick={() => {
-            const bar = focus !== null ? focus * 4 + 3 : 3;
+            const bar = loop ? loop.b : 3;
             edit((t) => { t.callouts = [...(t.callouts || []).filter((c) => c.bar !== bar), { bar, step: 4, text: "3" }, { bar, step: 8, text: "2" }, { bar, step: 12, text: "1" }]; });
-          }}>＋ 3-2-1 countdown {focus !== null ? `(end of section ${focus + 1})` : "(end of bar 4)"}</button>
+          }}>＋ 3-2-1 countdown (in bar {loop ? loop.b + 1 : 4})</button>
         </div>
       </div>
 

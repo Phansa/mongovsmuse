@@ -59,6 +59,7 @@
 .editor button.seg { padding: 4px 10px; font-size: 13px; border-radius: 999px; background: #1b1545; }
 .editor button.seg.on { background: #ffe75e; color: #1b1030; border-color: #ffe75e; font-weight: bold; }
 .editor .hint { font-size: 12px; color: #ffe75e; }
+.focusbar .hint { white-space: nowrap; }
 .songmap .bar { cursor: pointer; transition: opacity .15s; }
 .songmap .bar.dim { opacity: .25; }
 .editor input.name { background: #1b1545; color: #fff; border: 1px solid #8be05a; border-radius: 6px; padding: 5px 8px; font: inherit; width: 150px; }
@@ -80,3 +81,9 @@
 .callouts label { font-size: 13px; }
 .songmap .bar { position: relative; }
 .callout-badge { position: absolute; right: 3px; top: 3px; font-size: 10px; background: #ffe75e; color: #1b1030; border-radius: 6px; padding: 0 4px; font-weight: bold; }
+
+.songmap { user-select: none; touch-action: none; }
+.songmap .bar.inloop { box-shadow: inset 0 -4px 0 #ffe75e; }
+.songmap .barno { position: absolute; left: 4px; bottom: 2px; font-size: 9px; opacity: .6; }
+.songmap .chord { margin-left: 10px; }
+.editor .tip { font-size: 11px; opacity: .6; margin-left: auto; }

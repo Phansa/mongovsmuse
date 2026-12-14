@@ -4,6 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mongo vs Muse</title>
+  <script>
+    // Right after a deploy, a browser can still hold the old cached page, which points at
+    // script files that no longer exist (blank page). If a script fails to load, reload once.
+    window.addEventListener("error", function (e) {
+      var t = e.target;
+      if (t && (t.tagName === "SCRIPT" || t.tagName === "LINK") && !sessionStorage.getItem("mvm-reloaded")) {
+        sessionStorage.setItem("mvm-reloaded", "1");
+        location.reload();
+      }
+    }, true);
+    window.addEventListener("load", function () { setTimeout(function () { sessionStorage.removeItem("mvm-reloaded"); }, 5000); });
+  </script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Cpath d=%22M16 2C8 8 6 18 16 30C26 18 24 8 16 2Z%22 fill=%22%2355b843%22/%3E%3C/svg%3E">
 </head>
 <body>

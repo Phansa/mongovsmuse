@@ -46,9 +46,9 @@ export function editorPlay(track) {
   step = 0;
   if (ac) { fadeOutTrack(); nextTime = ac.currentTime + 0.05; }
 }
-// Loop one 4-bar section (0-3), or the whole song with null.
-export function editorSetLoop(section) {
-  editorLoop = section === null ? null : [section * 4 * BAR, (section + 1) * 4 * BAR];
+// Loop a range of bars [first, last] (0-15, inclusive), or the whole song with null.
+export function editorSetLoop(range) {
+  editorLoop = range === null ? null : [range[0] * BAR, (range[1] + 1) * BAR];
 }
 
 // Audition a single sound from the editor when a note is clicked.

@@ -1,16 +1,16 @@
 // The Grove: Mossgate Village, where Kero the toad runs a noodle counter.
 // Every Muse (or Tusker) you defeat earns 1 Atlas credit; Kero trades credits for
 // power-ups (bowls) that you can switch on or off. Power-ups apply when a level starts.
-import { CAMPAIGN, devMode, savedProgress } from "./levels.js";
+import { CAMPAIGN, devMode } from "./levels.js";
 
 export const CREDITS_PER_FOE = 1;
 
 // Kero's menu. `dew` adds starting dew; `autoCollect` makes dew and Watt sparks fly in by themselves.
 export const POWERUPS = {
   broth: {
-    name: "Morning Dew Broth", icon: "🍜", cost: 100, dew: 25,
+    name: "Morning Dew Broth", icon: "🍜", cost: 10, dew: 25,
     info: "+25 starting dew in every level.",
-    gift: true, // free once you beat Day One
+    starter: true, // Kero's starter bowl: beating Day One always earns enough for it (tests/grove.test.mjs)
   },
   ladle: {
     name: "Second Ladle", icon: "🥢", cost: 100, dew: 25, needs: "broth",
@@ -58,12 +58,7 @@ function load() {
   if (devMode()) s.credits = DEV_CREDITS;
   return s;
 }
-export function groveSave() {
-  const s = load();
-  // a player who beat Day One before the Grove opened still gets the free bowl
-  if (!s.gift && !devMode() && savedProgress() >= 2) { s.gift = true; if (!s.owned.includes("broth")) s.owned.push("broth"); write(s); }
-  return s;
-}
+export const groveSave = load;
 function write(s) { localStorage.setItem(KEY(), JSON.stringify(s)); }
 
 // Bank a finished (or abandoned) run: `n` foes defeated. Returns the credits earned.
@@ -77,13 +72,21 @@ export function bankCredits(n, mul = 1) {
   return got;
 }
 
-// Beating Day One: Kero's first bowl is on the house. True if it was given just now.
-export function claimGift() {
+// A run's defeated foes become Atlas credits once: when it ends, or when you leave it early.
+// Magenta runs (the AI gardener plays) earn nothing; hard mode pays double. Returns credits earned.
+export function bankRun(st) {
+  if (!st || st.banked || st.gardener || st.sandbox || st.time <= 0) return 0;
+  st.banked = true;
+  return bankCredits(st.stats.musesDropped, st.hard ? HARD_CREDITS : 1);
+}
+
+// Beating Day One the first time: Kero hops in to introduce the Grove (only once).
+// True if he should introduce himself now.
+export function keroIntro() {
   if (devMode()) return false;
   const s = load();
-  if (s.gift) return false;
+  if (s.gift) return false; // (the save calls this flag "gift")
   s.gift = true;
-  if (!s.owned.includes("broth")) s.owned.push("broth");
   write(s);
   return true;
 }
@@ -141,5 +144,5 @@ export const KERO_LINES = {
     "Slurp that down. You'll feel it at the start of your next level.",
   ],
   toggled: ["Saving that bowl for later? Smart.", "Back on the menu! Next level, it's yours."],
-  gift: ["You held the Grove on Day One! This bowl's on the house: +25 starting dew."],
+  gift: ["You held the Grove on Day One! Your first bowl is only 10 credits: tap the Morning Dew Broth for +25 starting dew."],
 };

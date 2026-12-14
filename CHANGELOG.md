@@ -2,6 +2,10 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.38.0
+- After you beat Day One for the first time, Kero the toad hops onto the win screen, introduces the Grove and Atlas credits, and a yellow arrow points at the Grove button. In the Grove, a second arrow points at his starter bowl.
+- The starter bowl (Morning Dew Broth, +25 starting dew) now costs 10 credits instead of being free. Beating Day One always earns at least that, since every Muse in it has to be dropped. New integration tests play Day One to a win (tutorial played, or skipped at every step), bank the run as the game does and buy the bowl.
+
 ## 1.37.2
 - Music now really comes back on iPhone after switching apps. Safari can hand back its sound silent for good, so on a phone the first tap after you return rebuilds the game's sound from scratch, and the song carries on where it was.
 

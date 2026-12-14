@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { POWERUPS, KERO_LINES, groveSave, buy, canBuy, setPowerUp, isOn } from "../game/grove.js";
 import { pick } from "../game/quotes.js";
+import { TeachArrow } from "./PlantCard.jsx";
 
 // The Atlas credits icon: a little green atlas (a book of maps), drawn here, no logo.
 export function AtlasBook({ size = 20 }) {
@@ -58,6 +59,13 @@ function Kero({ talking }) {
       <ellipse cx="156" cy="160" rx="7" ry="4" fill="#e69a8d" opacity=".55" />
       <ellipse cx="244" cy="160" rx="7" ry="4" fill="#e69a8d" opacity=".55" />
     </g>
+  );
+}
+
+// Kero on his own (no shop around him), for when he hops onto the screen after Day One.
+export function KeroSprite({ talking = true }) {
+  return (
+    <svg className="kero-sprite" viewBox="124 70 152 184" aria-hidden="true"><Kero talking={talking} /></svg>
   );
 }
 
@@ -150,13 +158,16 @@ export default function Grove({ onClose, fresh }) {
               return (
                 <div key={id} className={`bowl${owned ? " owned" : ""}${on ? " on" : ""}`}>
                   <span className="bowl-icon">{p.icon}</span>
-                  <span className="bowl-text"><b>{p.name}</b><small>{p.info}{p.gift && !owned ? " Free after you beat Day One!" : ""}{locked ? ` Needs ${POWERUPS[p.needs].name} first.` : ""}</small></span>
+                  <span className="bowl-text"><b>{p.name}</b><small>{p.info}{locked ? ` Needs ${POWERUPS[p.needs].name} first.` : ""}</small></span>
                   {owned ? (
                     <button className={`bowl-toggle${on ? " on" : ""}`} onClick={() => onToggle(id)} aria-pressed={on}>{on ? "On" : "Off"}</button>
                   ) : (
-                    <button className={`bowl-buy${canBuy(id, save) ? "" : " cant"}`} onClick={() => onBuy(id)}>
+                    <span className="bowl-buy-wrap">
+                    {fresh && p.starter && <TeachArrow />}
+                    <button className={`bowl-buy${canBuy(id, save) ? "" : " cant"}${fresh && p.starter ? " teach" : ""}`} onClick={() => onBuy(id)}>
                       <AtlasBook size={15} /> {p.cost}
                     </button>
+                    </span>
                   )}
                 </div>
               );

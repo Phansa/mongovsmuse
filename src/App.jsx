@@ -16,7 +16,7 @@ import AllyPortrait from "./components/AllyPortrait.jsx";
 import { CAMPAIGN, campaignLevel, campaignProgress, savedProgress, devMode, setDevMode, unlockLevel, endlessLevel, endlessBest, saveEndlessBest, levelStars, saveStars, starsFor, magentaBest, saveMagentaBest, magentaRuns, saveMagentaRun, ACT2_START, ACT2_SOON } from "./game/levels.js";
 import MagentaPanel from "./components/MagentaPanel.jsx";
 import Grove, { AtlasBook } from "./components/Grove.jsx";
-import { groveSave, bankCredits, claimGift, giftLevelId, withPowerUps, CREDITS_PER_FOE, HARD_CREDITS } from "./game/grove.js";
+import { groveSave, bankRun as bankRunCredits, keroIntro, giftLevelId, withPowerUps, CREDITS_PER_FOE, HARD_CREDITS } from "./game/grove.js";
 import { level1 } from "./game/level1.js";
 import { DEFAULT_ORDERS, gardenerTick } from "./game/gardener.js";
 import SideCharacter from "./components/SideCharacter.jsx";
@@ -234,12 +234,7 @@ export default function App() {
   const [giftNew, setGiftNew] = useState(false);
   const groveFrom = useRef(null);
   // a run's defeated foes become Atlas credits once: when it ends, or when you leave it early
-  const bankRun = (st) => {
-    if (!st || st.banked || st.gardener || st.time <= 0) return;
-    st.banked = true;
-    bankCredits(st.stats.musesDropped, st.hard ? HARD_CREDITS : 1); // hard mode pays double
-    setCredits(groveSave().credits);
-  };
+  const bankRun = (st) => { if (bankRunCredits(st)) setCredits(groveSave().credits); };
   const openGrove = () => {
     unlock();
     groveFrom.current = introRef.current === "start" ? null : introRef.current;
@@ -361,8 +356,8 @@ export default function App() {
     unlockLevel(levelIdx + 2);
     setProgress(campaignProgress());
     saveStars(CAMPAIGN[levelIdx].id, starsFor(stateRef.current.stats));
-    // beating Day One: Kero's first bowl (+25 starting dew) is on the house
-    if (CAMPAIGN[levelIdx].id === giftLevelId && claimGift()) setGiftNew(true);
+    // beating Day One the first time: Kero hops in and points you to the Grove
+    if (CAMPAIGN[levelIdx].id === giftLevelId && keroIntro()) setGiftNew(true);
     const out = CAMPAIGN[levelIdx].outro;
     const last = !!CAMPAIGN[levelIdx].finale;
     // after the final level: ending cutscene, then the victory dance and credits

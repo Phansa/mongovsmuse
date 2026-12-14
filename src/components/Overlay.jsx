@@ -1,4 +1,5 @@
-import { AtlasBook } from "./Grove.jsx";
+import { AtlasBook, KeroSprite } from "./Grove.jsx";
+import { TeachArrow } from "./PlantCard.jsx";
 // Pause and end-of-level screens. On a finished level it shows a leaf rating
 // and the run's stats as a little JSON document.
 export default function Overlay({ foe = "Muses", status, paused, onRestart, onResume, title: custom, subtitle, actions, stats, time, stars, grove, children }) {
@@ -23,16 +24,27 @@ export default function Overlay({ foe = "Muses", status, paused, onRestart, onRe
           {[1, 2, 3].map((n) => <span key={n} className={n <= stars ? "" : "off"}>🍃</span>)}
         </div>
       )}
+      <div className="overlay-row">
       {done && doc && (
         <pre className="stats-card">{"{\n"}{Object.entries(doc).map(([k, v], i, a) => (
           <span key={k}>  <span className="k">"{k}"</span>: <span className="v">{typeof v === "string" ? `"${v}"` : v}</span>{i < a.length - 1 ? "," : ""}{"\n"}</span>
         ))}{"}"}</pre>
       )}
-      {done && grove && grove.gift && <div className="grove-gift">🎁 Kero the toad left you a free bowl: <b>+25 starting dew</b> every level!</div>}
+      {done && grove && grove.gift && (
+        // after Day One, Kero hops in to introduce the Grove, and a yellow arrow points at it
+        <div className="kero-intro">
+          <div className="kero-hop"><KeroSprite /></div>
+          <div className="kero-intro-says"><b>Kero:</b> Ribbit! I&apos;m Kero. I run the Lily Pad Noodle Bar in the Grove. Every Muse you drop earns an <b>Atlas credit</b>, and I trade credits for power-ups. My first bowl is only <b>10 credits</b> for <b>+25 starting dew</b>, and you just earned enough. Tap the Grove!</div>
+        </div>
+      )}
+      </div>
       {done && grove && (
-        <button className="grove-nudge" onClick={grove.onOpen}>
-          <AtlasBook size={18} /> +{grove.earned} Atlas credits. <b>Spend your credits for power-ups</b> in the Grove!
-        </button>
+        <span className={`grove-nudge-wrap${grove.gift ? " teach" : ""}`}>
+          {grove.gift && <TeachArrow />}
+          <button className="grove-nudge" onClick={grove.onOpen}>
+            <AtlasBook size={18} /> +{grove.earned} Atlas credits. <b>Spend your credits for power-ups</b> in the Grove!
+          </button>
+        </span>
       )}
       {status === "playing"
         ? <button onClick={onResume}>Resume</button>

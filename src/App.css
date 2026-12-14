@@ -677,3 +677,38 @@ button.on { border-color: #8be05a; background: #24502f; }
 @media (max-height: 520px) and (orientation: landscape) {
   .grove-body { grid-template-columns: 1fr 1fr; }
 }
+/* after Day One: Kero hops onto the win screen and introduces the Grove */
+.grove-nudge-wrap { position: relative; display: inline-block; }
+.grove-nudge-wrap.teach { margin-top: 44px; }
+.grove-nudge-wrap.teach .grove-nudge { margin: 0; outline: 3px solid #ffe75e; outline-offset: 2px; animation: teach 0.9s ease-in-out infinite; }
+.kero-intro { display: flex; align-items: flex-end; gap: 10px; max-width: 560px; width: 92%; }
+.kero-hop { flex: none; width: 96px; animation: kero-hop-in 1.6s ease-out both, kero-idle 2.4s 1.8s ease-in-out infinite; }
+.kero-sprite { display: block; width: 100%; height: auto; }
+@keyframes kero-hop-in {
+  0% { transform: translate(110vw, 0); }
+  15% { transform: translate(80vw, -60px); }
+  30% { transform: translate(55vw, 0); }
+  45% { transform: translate(32vw, -50px); }
+  60% { transform: translate(14vw, 0); }
+  78% { transform: translate(0, -34px); }
+  90% { transform: translate(0, 0) scale(1.08, .92); }
+  100% { transform: translate(0, 0); }
+}
+@keyframes kero-idle { 0%, 70%, 100% { transform: none; } 80% { transform: translateY(-14px); } 90% { transform: translateY(0) scale(1.05, .95); } }
+.kero-intro-says {
+  position: relative; flex: 1; text-align: left; padding: 10px 14px; border-radius: 14px; font-size: 15px; line-height: 1.4;
+  background: rgba(255, 250, 235, .96); color: #2c1a0e; border: 2px solid #6f8f3a;
+  animation: pop .3s 1.5s ease-out both;
+}
+.kero-intro-says b { color: #4c6a1e; }
+.kero-intro-says::before { content: ""; position: absolute; left: -10px; bottom: 18px; border: 8px solid transparent; border-right-color: #6f8f3a; border-left: 0; }
+@media (max-width: 760px), (max-height: 520px) {
+  .kero-hop { width: 70px; }
+  .kero-intro-says { font-size: 13px; padding: 8px 10px; }
+}
+.bowl-buy-wrap { position: relative; flex: none; }
+.bowl-buy.teach { outline: 3px solid #ffe75e; outline-offset: 2px; animation: teach 0.9s ease-in-out infinite; }
+.overlay-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 18px; width: 100%; }
+.overlay-row:empty { display: none; }
+.overlay-row .stats-card { margin: 0; }
+.overlay-row .kero-intro { width: auto; flex: 0 1 520px; }

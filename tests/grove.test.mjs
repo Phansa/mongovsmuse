@@ -25,13 +25,13 @@ test("defeated foes bank as Atlas credits, 1 each, and buy bowls at 100", () => 
   assert.ok(G.isOn("tide"));
 });
 
-test("Day One's free bowl is +25 starting dew, and power-ups toggle", () => {
+test("power-ups add starting dew and toggle on and off", () => {
   store.clear();
-  assert.equal(G.withPowerUps(L.campaignLevel(1)).startDew, L.CAMPAIGN[1].startDew, "nothing owned yet");
-  assert.equal(G.claimGift(), true);
-  assert.equal(G.claimGift(), false, "only once");
-  assert.equal(G.groveSave().credits, 0, "the gift costs nothing");
   const lvl = L.campaignLevel(1);
+  assert.equal(G.withPowerUps(lvl).startDew, lvl.startDew, "nothing owned yet");
+  G.bankCredits(G.POWERUPS.broth.cost);
+  assert.equal(G.buy("broth"), true);
+  assert.equal(G.groveSave().credits, 0);
   assert.equal(G.withPowerUps(lvl).startDew, lvl.startDew + 25);
   G.bankCredits(100); G.buy("ladle");
   assert.equal(G.withPowerUps(lvl).startDew, lvl.startDew + 50, "the ladle stacks");
@@ -40,11 +40,72 @@ test("Day One's free bowl is +25 starting dew, and power-ups toggle", () => {
   assert.equal(E.createState(G.withPowerUps(lvl)).dew, lvl.startDew + 25, "the engine starts with the boosted dew");
 });
 
-test("players who beat Day One before the Grove opened get the free bowl", () => {
+test("Kero introduces himself once, and never in developer mode", () => {
   store.clear();
-  L.unlockLevel(2);
-  assert.ok(G.groveSave().owned.includes("broth"));
-  assert.equal(G.claimGift(), false);
+  L.setDevMode(true);
+  assert.equal(G.keroIntro(), false);
+  L.setDevMode(false);
+  assert.equal(G.keroIntro(), true);
+  assert.equal(G.keroIntro(), false, "only once");
+  assert.deepEqual(G.groveSave().owned, [], "the intro gives nothing away: the starter bowl is bought");
+});
+
+// ---- Integration: beating Day One always pays for Kero's starter bowl ----
+// Plays the real Day One (tutorial played, or skipped at every step) to a win, then banks the
+// run exactly as the game does and buys the Morning Dew Broth.
+const TUTOR = ["leaf", "dew", "brace", "shoot", "rollback", "gameover", "recall", "done"];
+function winDayOne(skipAt) {
+  const st = E.createState(G.withPowerUps(L.campaignLevel(0)));
+  E.startTutorial(st);
+  for (let k = 0; k < 30 * 1200 && st.status === "playing"; k++) {
+    const tu = st.tutorial;
+    if (tu.step !== "over") {
+      if (skipAt && tu.step === skipAt && tu.wait > 0.5) E.endTutorial(st);
+      else if (tu.step === "leaf") E.plant(st, "leaf", 0, 0);
+      else if (tu.step === "dew") { const d = st.drops.find((x) => !x.collecting); if (d) E.collectAt(st, d.x, d.y); }
+      else if (tu.step === "brace") E.plant(st, "brace", 0, 1);
+      else if (tu.step === "recall") E.recall(st, 0, 0);
+    } else {
+      // a strong player (plenty of dew, like the tutorial tests): this checks the credits a win pays,
+      // not the level's balance. Tap every drop, keep every row defended.
+      for (const d of st.drops) if (!d.collecting) E.collectAt(st, d.x, d.y);
+      st.dew = Math.max(st.dew, 1000); st.readyAt = {};
+      // (never right under a Muse: replanting a tile it is chewing would stall the row forever)
+      for (let r = 0; r < 5; r++) for (const [type, c] of [["brace", 0], ["leaf", 1], ["brace", 2], ["brace", 3], ["root", 5]]) {
+        if (!st.muses.some((m) => m.lane === r && m.x < 120 + (c + 2) * 100)) E.plant(st, type, r, c);
+      }
+    }
+    E.update(st, DT);
+  }
+  return st;
+}
+for (const skip of [null, ...TUTOR]) {
+  test(`beating Day One (${skip ? `tutorial skipped at "${skip}"` : "tutorial played"}) always earns enough for the starter bowl`, () => {
+    store.clear();
+    const st = winDayOne(skip);
+    assert.equal(st.status, "won");
+    assert.ok(st.stats.musesDropped >= G.POWERUPS.broth.cost, `${st.stats.musesDropped} Muses dropped`);
+    const got = G.bankRun(st);
+    assert.equal(got, st.stats.musesDropped);
+    assert.equal(G.bankRun(st), 0, "a run is only banked once");
+    assert.equal(G.keroIntro(), true, "Kero hops in");
+    assert.ok(G.canBuy("broth"), `can afford the ${G.POWERUPS.broth.cost}-credit starter bowl with ${G.groveSave().credits}`);
+    assert.equal(G.buy("broth"), true);
+    assert.equal(E.createState(G.withPowerUps(L.campaignLevel(1))).dew, L.CAMPAIGN[1].startDew + 25);
+  });
+}
+
+test("a Day One win can't earn less than the starter bowl costs: every Muse in it has to be dropped", () => {
+  const st = E.createState(L.campaignLevel(0));
+  assert.ok(st.totalMuses >= G.POWERUPS.broth.cost, `Day One has ${st.totalMuses} Muses`);
+});
+
+test("Magenta runs earn no credits", () => {
+  store.clear();
+  const st = E.createState(L.endlessLevel());
+  st.gardener = true; st.time = 30; st.stats.musesDropped = 50;
+  assert.equal(G.bankRun(st), 0);
+  assert.equal(G.groveSave().credits, 0);
 });
 
 test("developer mode has 9999 credits to spend and leaves the real wallet alone", () => {
@@ -55,7 +116,6 @@ test("developer mode has 9999 credits to spend and leaves the real wallet alone"
   assert.equal(G.buy("tide"), true);
   assert.equal(G.groveSave().credits, G.DEV_CREDITS, "the developer wallet never runs dry");
   G.bankCredits(500);
-  assert.equal(G.claimGift(), false, "no gift in developer mode");
   L.setDevMode(false);
   const s = G.groveSave();
   assert.equal(s.credits, 30, "real credits back when developer mode is off");

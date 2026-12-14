@@ -318,12 +318,14 @@ export function drawMuse(ctx, m) {
   const s = def.size;
   const walk = m.attacking ? 0 : Math.sin(m.phase * 6);
   const glitch = Math.random() < 0.03 ? (Math.random() - 0.5) * 6 : 0;
-  const fur = m.flash > 0 ? "#ffffff" : m.slowed > 0 ? "#a9e8f0" : def.color;
-  const furDark = def.dark;
+  const gold = !!m.golden;
+  const fur = m.flash > 0 ? "#ffffff" : m.slowed > 0 ? "#a9e8f0" : gold ? "#ffd84d" : def.color;
+  const furDark = gold ? "#d19a1c" : def.dark;
   ctx.save();
   ctx.translate(m.x + glitch, m.y + 4);
   ctx.scale(s, s);
   ctx.rotate(walk * 0.05);
+  if (gold) drawPowerAura(ctx, m.phase);
   // shadow
   ctx.fillStyle = "rgba(0,0,0,.35)";
   ctx.beginPath(); ctx.ellipse(0, 34, 22, 6, 0, 0, Math.PI * 2); ctx.fill();
@@ -340,7 +342,18 @@ export function drawMuse(ctx, m) {
   // body + hood as one fuzzy blob
   ctx.fillStyle = fur;
   fuzz(ctx, 0, 8, 22, 22, 26, 0.07); ctx.fill();
-  fuzz(ctx, 0, -18, 19, 19, 24, 0.08); ctx.fill();
+  fuzz(ctx, 0, -18, 19, 19, 24, gold ? 0.16 : 0.08); ctx.fill();
+  if (gold) {
+    // hood fur flared up into spikes
+    for (let i = 0; i < 7; i++) {
+      const a = -Math.PI / 2 + (i - 3) * 0.32, len = 14 + Math.sin(m.phase * 9 + i * 2) * 3 + (i % 2) * 4;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a - 0.15) * 17, -18 + Math.sin(a - 0.15) * 17);
+      ctx.lineTo(Math.cos(a) * (17 + len), -18 + Math.sin(a) * (17 + len));
+      ctx.lineTo(Math.cos(a + 0.15) * 17, -18 + Math.sin(a + 0.15) * 17);
+      ctx.fill();
+    }
+  }
   // front arm, hanging
   ctx.fillStyle = furDark;
   ctx.save(); ctx.translate(-18, 4); ctx.rotate(0.3 - swipe * 0.3);
@@ -432,6 +445,37 @@ export function drawDrop(ctx, o) {
   ctx.restore();
 }
 
+
+// Max-power aura: flickering golden flames, rising sparks and the odd crackle.
+export function drawPowerAura(ctx, t, strength = 1) {
+  ctx.save();
+  ctx.globalAlpha = strength;
+  const g = ctx.createRadialGradient(0, -6, 6, 0, -6, 62);
+  g.addColorStop(0, "rgba(255,240,150,.55)"); g.addColorStop(1, "rgba(255,200,40,0)");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -6, 62, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "rgba(255,214,60,.55)";
+  ctx.beginPath();
+  for (let i = 0; i <= 24; i++) {
+    const a = (i / 24) * Math.PI * 2;
+    const up = Math.max(0, -Math.sin(a)); // flames lick upward
+    const r = (i % 2 ? 40 : 48 + up * 26) + Math.sin(t * 14 + i * 1.9) * 5;
+    ctx.lineTo(Math.cos(a) * r * 0.85, -2 + Math.sin(a) * r);
+  }
+  ctx.closePath(); ctx.fill();
+  for (let i = 0; i < 8; i++) {
+    const k = (t * 1.3 + i / 8) % 1;
+    ctx.fillStyle = `rgba(255,255,200,${1 - k})`;
+    ctx.fillRect(Math.sin(i * 7.3) * 34, 30 - k * 90, 2, 6);
+  }
+  if (Math.sin(t * 23) > 0.85) {
+    ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); let x = -30 + Math.random() * 60, y = -60;
+    ctx.moveTo(x, y);
+    for (let j = 0; j < 4; j++) { x += (Math.random() - 0.5) * 18; y += 14; ctx.lineTo(x, y); }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
 
 // The Overseer's look: the old gardener's straw hat over a Muse hood, a tie and a gold visor.
 function drawOverseerGear(ctx, t) {

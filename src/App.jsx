@@ -45,7 +45,13 @@ export default function App() {
   // cutscene -> a quick "Start!" flash -> play (null).
   const [intro, setIntroState] = useState("begin"); // begin | map | scene | start | null
   const introRef = useRef("begin");
-  const setIntro = (v) => { introRef.current = v; setIntroState(v); };
+  const setIntro = (v) => {
+    introRef.current = v; setIntroState(v);
+    // a pending "Start!" timer must not close whatever screen comes next
+    if (v !== null) clearTimeout(startTimer.current);
+    // drop focus from the button that was clicked, so Space doesn't press it again
+    if (typeof document !== "undefined") document.activeElement?.blur?.();
+  };
   const startTimer = useRef(null);
   const touch = useRef(typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches).current;
   const [mode, setMode] = useState("classic"); // classic | campaign

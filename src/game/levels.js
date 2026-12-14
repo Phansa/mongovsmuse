@@ -67,7 +67,7 @@ export const CAMPAIGN = [
   {
     id: "enterprise", title: "Enterprise Scale", blurb: "Boss fight: the Muse Overseer.",
     plants: ["leaf", "brace", "twin", "ivy", "root", "shard", "drop", "ttl"], startDew: 400,
-    intro: "boss", outro: "ending",
+    intro: "boss", outro: "ending", goldenBoss: true,
     build: () => ({
       spawns: waves((add) => {
         add(18, "muse"); add(30, "scout", 2, 3); add(44, "merger"); add(56, "muse", 3, 2);
@@ -97,7 +97,7 @@ export const starsFor = (stats) => 1 + (stats.rollbacks === 0 ? 1 : 0) + (stats.
 
 export function campaignLevel(i) {
   const def = CAMPAIGN[i];
-  return { ...def.build(), plants: def.plants, startDew: def.startDew };
+  return { ...def.build(), plants: def.plants, startDew: def.startDew, goldenBoss: !!def.goldenBoss };
 }
 
 // Saved progress: how many levels are unlocked (at least 1).

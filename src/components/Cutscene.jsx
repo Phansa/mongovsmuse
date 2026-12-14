@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { drawLeafPlant, drawMuse, drawArchitect, mouthOpen } from "../game/sprites.js";
+import { drawLeafPlant, drawMuse, drawArchitect, drawPowerAura, mouthOpen } from "../game/sprites.js";
 import { CUTSCENES, NAMES } from "../game/cutscenes.js";
 
 const W = 960, H = 534, GROUND = 300;
@@ -59,7 +59,8 @@ export default function Cutscene({ id, onDone }) {
     if (!beat) return;
     const now = performance.now() / 1000;
     for (const [name, d] of Object.entries(beat.set || {})) {
-      const a = actors.current[name] || (actors.current[name] = { x: d.x ?? 480, tx: d.x ?? 480, show: false, form: "gardener" });
+      // a new actor simply appears in its form; only later form changes animate
+      const a = actors.current[name] || (actors.current[name] = { x: d.x ?? 480, tx: d.x ?? 480, show: false, form: d.form || "gardener" });
       if (d.x !== undefined) { a.tx = d.x; if (!a.show) a.x = d.x + (name.startsWith("scout") ? 120 : 0); }
       if (d.show !== undefined) a.show = d.show;
       if (d.form && d.form !== a.form) { a.prevForm = a.form; a.form = d.form; a.morphAt = now; }
@@ -115,13 +116,29 @@ export default function Cutscene({ id, onDone }) {
             drawMuse(ctx, { type: "scout", x: 0, y: 0, hp: 1, maxHp: 1, flash: 0, phase: t + (name === "scout2" ? 1 : 0), attacking: false, slowed: 0, talk });
           } else if (name === "architect") {
             const morph = a.morphAt ? t - a.morphAt : 99;
-            const form = morph < 0.7 ? a.prevForm : a.form;
-            const shake = morph < 1.2 ? (Math.random() - 0.5) * 8 * (1 - morph / 1.2) : 0;
-            if (form === "overseer") {
+            const powerUp = a.form === "golden";
+            const dur = powerUp ? 2.8 : 1.2, swap = powerUp ? 1.9 : 0.7;
+            const form = morph < swap ? a.prevForm : a.form;
+            const shake = morph < dur ? (Math.random() - 0.5) * (powerUp ? 14 * Math.min(1, morph / swap) : 8 * (1 - morph / dur)) : 0;
+            // the whole stage rumbles while he powers up
+            const canvas = ref.current;
+            if (canvas) canvas.style.transform = powerUp && morph < dur ? `translate(${(Math.random() - 0.5) * 6}px, ${(Math.random() - 0.5) * 6}px)` : "";
+            if (form === "overseer" || form === "golden") {
               ctx.translate(a.x + shake, GROUND - 78 - hop); ctx.scale(1.25, 1.25);
-              drawMuse(ctx, { type: "overseer", x: 0, y: 0, hp: 1, maxHp: 1, flash: 0, phase: t, attacking: talking && Math.sin(t * 3) > 0.6, slowed: 0, noBar: true, talk });
+              if (powerUp && morph < swap) drawPowerAura(ctx, t, Math.min(1, morph / swap));
+              drawMuse(ctx, { type: "overseer", x: 0, y: 0, hp: 1, maxHp: 1, flash: powerUp && morph < swap && Math.sin(t * 40) > 0.6 ? 1 : 0, phase: t, attacking: (powerUp && morph < dur) || (talking && Math.sin(t * 3) > 0.6), slowed: 0, noBar: true, talk, golden: form === "golden" });
             } else drawArchitect(ctx, a.x + shake, GROUND - 52 - hop, 1.9, t, typing);
-            if (morph < 1.2) {
+            if (powerUp && morph < dur) {
+              // energy rising from the ground into him, then a gold flash
+              ctx.restore(); ctx.save();
+              for (let j = 0; j < 16; j++) {
+                const k = (morph * 1.5 + j / 16) % 1;
+                ctx.fillStyle = `rgba(255,${200 + j * 3},80,${1 - k})`;
+                ctx.fillRect(a.x - 80 + j * 10 + Math.sin(j * 3 + t * 5) * 6, GROUND - k * 220, 3, 14);
+              }
+              const flash = Math.max(0, 1 - Math.abs(morph - swap) * 3);
+              if (flash > 0) { ctx.fillStyle = `rgba(255,246,190,${flash * 0.9})`; ctx.fillRect(0, 0, W, H); }
+            } else if (morph < dur) {
               // swirl of neon and a flash at the swap
               ctx.restore(); ctx.save();
               const k = morph / 1.2;

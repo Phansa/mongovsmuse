@@ -39,6 +39,7 @@ export function createState(level = level1()) {
     checkpoint: { ...level.checkpoint, phase: "pending" },
     events: [], // sound cues for this frame, drained by the UI
     stats: { musesDropped: 0, dewCollected: 0, planted: 0, plantsLost: 0, rollbacks: 0 },
+    goldenBoss: !!level.goldenBoss, // the final boss fights in his max-power form
     endless: !!level.endless, wave: level.endless ? 1 : 0,
   };
 }
@@ -108,7 +109,7 @@ function spawnMuse(st, type, at = {}) {
   const m = MUSES[type];
   st.muses.push({
     type, lane, x: at.x ?? CANVAS_W + 30, y: cellCenter(lane, 0).y,
-    hp: m.hp, maxHp: m.hp, summon: m.summonEvery || 0, flash: 0, phase: Math.random() * 6, attacking: false,
+    hp: m.hp, maxHp: m.hp, summon: m.summonEvery || 0, golden: !!(m.boss && st.goldenBoss), flash: 0, phase: Math.random() * 6, attacking: false,
   });
 }
 

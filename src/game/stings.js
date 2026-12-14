@@ -37,9 +37,3 @@ export function stingFor(beat, sceneId, index, edits = loadStingEdits()) {
   if (!emo || !EMOTIONS[emo]) return null;
   return { emotion: emo, ...tuneOf(edits, emo) };
 }
-
-// Which cutscenes belong to which act, in story order, for the review page.
-export const STING_SCENES = [
-  { act: "Act I", scenes: [["prologue", "Level 1 intro"], ["defection", "After level 1"], ["recruiting", "Level 2"], ["takeover", "Level 3"], ["merger", "Level 4"], ["boss", "Level 5 (boss)"], ["ending", "Ending"]] },
-  { act: "Act II", scenes: [["smog", "Level 6"], ["river", "Level 7"]] },
-];

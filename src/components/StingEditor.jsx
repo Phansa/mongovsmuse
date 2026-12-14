@@ -1,9 +1,31 @@
 import { useEffect, useRef, useState } from "react";
 import { CUTSCENES, NAMES } from "../game/cutscenes.js";
-import { EMOTIONS, EMOTION_IDS, STING_SCENES, loadStingEdits, saveStingEdits, stingFor, tuneOf } from "../game/stings.js";
+import { CAMPAIGN } from "../game/levels.js";
+import { EMOTIONS, EMOTION_IDS, loadStingEdits, saveStingEdits, stingFor, tuneOf } from "../game/stings.js";
 import { playSting, stopSting, getVolumes, setSfxVolume } from "../game/audio.js";
 import "./TrackEditor.css";
 import "./StingEditor.css";
+
+// Every campaign cutscene in story order, grouped by act, built from the level list so
+// new levels' cutscenes show up here on their own. Scenes no level uses go under "Other".
+function sceneGroups() {
+  const groups = [], used = new Set();
+  CAMPAIGN.forEach((lv, n) => {
+    const act = `Act ${lv.act === 2 ? "II" : "I"}`;
+    let g = groups.find((x) => x.act === act);
+    if (!g) groups.push(g = { act, scenes: [] });
+    for (const key of ["intro", "outro"]) {
+      const id = lv[key];
+      if (!id || !CUTSCENES[id] || used.has(id)) continue;
+      used.add(id);
+      g.scenes.push([id, `Level ${n + 1}: ${lv.title}${key === "outro" ? " (after the level)" : ""}`]);
+    }
+  });
+  const rest = Object.keys(CUTSCENES).filter((id) => !used.has(id));
+  if (rest.length) groups.push({ act: "Other", scenes: rest.map((id) => [id, id]) });
+  return groups;
+}
+const SCENE_GROUPS = sceneGroups();
 
 // Review page for cutscene stings (?stings): audition every line with its sound,
 // change or mute it, and tune each emotion. Changes are saved in this browser.
@@ -96,9 +118,9 @@ export default function StingEditor() {
         })}
       </div>
 
-      {STING_SCENES.map(({ act, scenes }) => (
+      {SCENE_GROUPS.map(({ act, scenes }) => (
         <section key={act}>
-          <h2>{act}{act !== "Act I" && <small>no sounds assigned yet: add some here to try them</small>}</h2>
+          <h2>{act}</h2>
           {scenes.map(([scene, label]) => (
             <div key={scene} className="scene">
               <div className="scene-head">
@@ -113,7 +135,7 @@ export default function StingEditor() {
                 return (
                   <div key={i} id={`line-${scene}-${i}`} className={`line${playing === k ? " now" : ""}${value === "none" ? " quiet" : ""}`} style={color ? { borderLeftColor: color } : undefined}>
                     <button className="play" onClick={() => playLine(scene, i)} aria-label="Play line">▶</button>
-                    <span className="who">{NAMES[beat.who] || "Narrator"}</span>
+                    <span className="who">{NAMES[beat.who] || (beat.who === "narrator" ? "Narrator" : beat.who)}</span>
                     <span className="text">{beat.text}</span>
                     <select value={value} onChange={(e) => { setLine(scene, i, e.target.value); const v = e.target.value; if (v !== "none") playSting(v, { ...tuneOf(edits, v), loud: true }); }} style={color ? { color } : undefined}>
                       <option value="none">None</option>

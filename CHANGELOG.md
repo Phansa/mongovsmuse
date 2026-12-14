@@ -2,6 +2,10 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.17.0
+- Act II cutscenes (levels 6 to 8) now have sound effects too: 20 lines get a sting, leaning on Ominous, Tense and Sad for the smog, with a few Comic beats for Monolith's fine print.
+- The ?stings review page now lists every campaign cutscene by level on its own, so new levels' lines show up there automatically.
+
 ## 1.16.4
 - Iron Bloom (Last Light, Part II): a steady 80 bpm the whole way through, the same tempo as part one. The foundry breakcore now comes in at a heavier, slower pace.
 

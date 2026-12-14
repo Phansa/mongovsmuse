@@ -211,6 +211,8 @@ button.on { border-color: #8be05a; background: #24502f; }
 .dialog.who-overseer { border-color: #ffe75e; box-shadow: 0 0 18px #c77dff88; }
 .dialog.who-scout { border-color: #7dff9a; }
 .dialog.who-narrator { border-color: #8fffe6; font-style: italic; }
+.dialog.who-oracle, .dialog.who-voice { border-color: #c9a2ff; box-shadow: 0 0 18px #7a3cff88; }
+.dialog.who-oracle .dialog-name, .dialog.who-voice .dialog-name { color: #d9c2ff; }
 .dialog-name { font-weight: 800; font-size: 15px; margin-bottom: 4px; color: #ffe75e; }
 .dialog.who-mongo .dialog-name { color: #6dff9e; }
 .dialog.who-overseer .dialog-name { color: #ff9be0; }
@@ -505,3 +507,34 @@ button.on { border-color: #8be05a; background: #24502f; }
 .mg-bar.now { outline: 2px solid #8fffe6; }
 .mg-bar span { position: absolute; top: -16px; left: 0; right: 0; font-size: 10px; color: #fff; }
 .mg-history-foot { font-size: 11px; opacity: .7; margin-top: 3px; }
+
+/* Level 10: an allied Muse pops up on the left of the board */
+.ally-portrait {
+  position: absolute; left: 4px; top: 34%; z-index: 6; display: flex; align-items: center; gap: 8px;
+  pointer-events: none; animation: ally-in .35s ease-out, ally-out .4s ease-in 3.8s forwards;
+}
+.ally-frame {
+  position: relative; width: 96px; height: 96px; border-radius: 50%; flex: 0 0 auto;
+  background: radial-gradient(circle at 50% 40%, #2b4a3a, #0c1a14); border: 3px solid #7dff9a; box-shadow: 0 0 18px #7dff9a88;
+}
+.ally-frame canvas { width: 100%; height: 100%; border-radius: 50%; }
+.ally-name {
+  position: absolute; bottom: -8px; left: 50%; transform: translateX(-50%); white-space: nowrap;
+  font-size: 10px; font-weight: bold; color: #0c1a14; background: #7dff9a; padding: 0 6px; border-radius: 6px;
+}
+.ally-bubble {
+  max-width: 230px; padding: 8px 12px; border-radius: 14px; font-weight: bold; font-size: 15px; line-height: 1.25;
+  background: #f3fbe9; color: #1f4a2a; border: 2px solid #7dff9a; position: relative;
+}
+.ally-bubble::before {
+  content: ""; position: absolute; left: -10px; top: 50%; transform: translateY(-50%);
+  border: 8px solid transparent; border-right-color: #7dff9a; border-left: 0;
+}
+@keyframes ally-in { from { transform: translateX(-120%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes ally-out { to { transform: translateX(-120%); opacity: 0; } }
+@media (max-width: 760px), (max-height: 520px) {
+  .ally-portrait { top: 22%; gap: 5px; }
+  .ally-frame { width: 58px; height: 58px; border-width: 2px; }
+  .ally-name { font-size: 8px; bottom: -6px; }
+  .ally-bubble { max-width: 170px; font-size: 12px; padding: 5px 8px; }
+}

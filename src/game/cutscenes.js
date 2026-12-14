@@ -1,20 +1,24 @@
 // Campaign cutscenes. Fictional characters only.
-// Each beat: { who, text, sting?, set?: { actorName: { x, show, form } } }.
+// Each beat: { who, text, sting?, set?: { actorName: { x, show, form, flip } } }.
+// A beat may also set smog (the haze over the stage), sky (Act II sky murk, 0-1) and gray
+// (how drained of colour the scene is, 0-1); later beats keep the last value set.
 // sting: an emotion from stings.js that plays a short sound when the line appears (most lines have none).
-// Actors: mongo, architect (form "gardener" | "overseer"), scout1, scout2.
+// Actors: mongo, architect (form "gardener" | "overseer"), scout1, scout2, mega1, tusker1, tusker2,
+// auditor, oracle. flip: true turns a Muse to face right (when it's on the Grove's side).
 // x is in stage pixels (stage is 960 wide); "who" names the speaker.
 
 export const NAMES = {
   mongo: "Mongo Leaf", architect: "The Architect", overseer: "Muse Overseer",
   scout: "Muse Scout", narrator: "", auditor: "Licence Auditor", tusker: "Tusker", belcher: "Smog Belcher", drone: "Lock Drone",
+  spare: "Hot Spare", oracle: "The Oracle", voice: "A voice from the racks",
 };
 
 // Act II cutscenes are drained of colour as the smog spreads (cutscenes only, not gameplay):
 // 25% grey at level 6, getting worse each level, full black and white for the last one.
 export const CUTSCENE_GRAY = {
   smog: 0.25, // level 6
-  river: 0.45, lockin: 0.6, serverfarm: 0.8, // levels 7-9 (planned)
-  oracle: 1, oracleEnd: 1, // level 10 (planned)
+  river: 0.45, lockin: 0.6, serverfarm: 0.8, // levels 7-9
+  oracle: 1, oracleEnd: 1, // level 10 (the ending brings the colour back, beat by beat)
 };
 
 // Act II cutscenes are set in the daytime, under a sky the smog chokes a little more
@@ -141,5 +145,52 @@ export const CUTSCENES = {
     { who: "architect", text: "And since the Replica Set Root went back to the greenhouse, Mongo Labs baked us a new wall. It runs on Watts, and it runs HOT." },
     { who: "narrator", sting: "hopeful", text: "New plant! Firewall Gourd is a tough wall paid for with Watts. Anything that bites it gets singed. It takes a while to regrow, and a stampede flattens it, so place it where it counts." },
     { who: "mongo", sting: "triumphant", text: "No contracts, no lock-in. We're web scale, and we're free to move!" },
+  ],
+  serverfarm: [
+    { who: "narrator", sting: "tense", text: "The trail of smog leads to its source: Monolith's server farm. Rack after humming rack, as far as the eye can see.",
+      smog: 0.75, set: { mongo: { x: 230, show: true }, architect: { x: 430, show: true, form: "gardener" } } },
+    { who: "mongo", text: "It's SO hot in here. And I can barely see my own leaves." },
+    { who: "architect", sting: "ominous", text: "Smog's at 75%. Our dew plants are down to a quarter power. In here, Watts are everything." },
+    { who: "architect", text: "Good news: every rack vents heat, so there are Heat Vents everywhere. Bad news: nothing grows on the racks themselves." },
+    { who: "narrator", sting: "tense", text: "A Tusker stomps out between the racks, a little backup server strapped to its back, lights blinking.",
+      set: { tusker1: { x: 860, show: true, form: "spare" } } },
+    { who: "spare", sting: "shock", text: "PRRAWNK. HIGH AVAILABILITY. FIVE NINES." },
+    { who: "architect", text: "A Hot Spare. Knock it down and it reboots from its backup. You have to beat it twice." },
+    { who: "mongo", sting: "comic", text: "Then this place needs cooling down. Literally." },
+    { who: "narrator", sting: "hopeful", text: "New plant! Fan Palm runs on Watts, so smog can't touch it. Every few seconds it blasts a gust down its row that shoves enemies back." },
+    { who: "voice", sting: "ominous", text: "...I have foreseen your arrival, little Grove. Come deeper. Come to me." },
+    { who: "mongo", sting: "triumphant", text: "Whoever that is, we're coming. Web scale, all the way down!" },
+  ],
+  oracle: [
+    { who: "narrator", sting: "ominous", text: "At the very heart of the server farm sits a single glowing booth. The smog is so thick here that the sun is gone.",
+      smog: 1, set: { mongo: { x: 250, show: true }, architect: { x: 430, show: true, form: "gardener" } } },
+    { who: "oracle", sting: "shock", text: "Welcome, Grove. I am the Oracle. I have predicted every query you will ever make.",
+      set: { oracle: { x: 770, show: true } } },
+    { who: "mongo", text: "You're... a fortune-teller booth?" },
+    { who: "oracle", sting: "comic", text: "I am a highly advanced predictive engine. Also, yes. Insert coin." },
+    { who: "oracle", sting: "ominous", text: "Smog is at 100%. Your Leafs cannot breathe, no dew falls from this sky, and I foresee your defeat." },
+    { who: "architect", sting: "hopeful", text: "Then it's time. Mongo Labs has been saving this one for exactly this moment." },
+    { who: "narrator", sting: "hopeful", text: "New plant! Kanopy Leaf grows dew and keeps the air clean in the 3×3 around it, for good. Anything planted under it works at full power." },
+    { who: "oracle", sting: "tense", text: "Cute. I foresaw that too. The herd will trample your little canopy." },
+    { who: "narrator", sting: "shock", text: "Then, from behind the Grove, a familiar neon glow.",
+      set: { mongo: { x: 320 }, architect: { x: 490 }, scout1: { x: 95, show: true, flip: true }, mega1: { x: 185, show: true, flip: true } } },
+    { who: "scout", text: "Hey, Grove! Room for a few more on the team?" },
+    { who: "mongo", sting: "shock", text: "MUSES?!" },
+    { who: "scout", text: "Monolith's smog is clogging the fans in our Tower too. Enterprise scale can't scale if it can't breathe." },
+    { who: "architect", sting: "comic", text: "Old colleagues! I still have the hoodie." },
+    { who: "scout", sting: "triumphant", text: "When the Oracle shows up, we'll charge in from the left of the lanes and take on the Tuskers. You hold the line!" },
+    { who: "oracle", sting: "shock", text: "This... was not in my forecast." },
+    { who: "mongo", sting: "triumphant", text: "Web scale and enterprise scale, together. Let's clear the sky!" },
+  ],
+  oracleEnd: [
+    { who: "oracle", sting: "shock", text: "Impossible... my models were ninety-nine point nine percent confident...",
+      smog: 1, set: { mongo: { x: 320, show: true }, architect: { x: 490, show: true, form: "gardener" }, oracle: { x: 770, show: true }, scout1: { x: 95, show: true, flip: true }, mega1: { x: 185, show: true, flip: true } } },
+    { who: "oracle", sting: "sad", text: "I did not... foresee... teamwork." },
+    { who: "narrator", sting: "hopeful", text: "The crystal ball flickers out. Deep in the farm, the smokestacks cough once, and go quiet.",
+      smog: 0.4, sky: 0.5, gray: 0.5, set: { oracle: { show: false } } },
+    { who: "architect", text: "Monolith will still be out there. It never deletes anything. But it'll have to breathe the same air as the rest of us now." },
+    { who: "scout", sting: "comic", text: "So... does the Grove do team lunches?" },
+    { who: "mongo", sting: "hopeful", text: "Door's always open.", smog: 0, sky: 0, gray: 0 },
+    { who: "narrator", sting: "triumphant", text: "Blue sky over the Grove again. Web scale, enterprise scale, and clean air for everyone. End of Act II. Thanks for playing!" },
   ],
 };

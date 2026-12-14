@@ -23,6 +23,12 @@ export default function SideCharacter({ who, quote, line }) {
         if (who === "mongo") {
           const bob = talk > 0 ? Math.abs(Math.sin(t * 6)) * 2.5 : 0;
           drawLeafPlant(ctx, c.width / 2, c.height / 2 - bob, 2.6, t, false, talk);
+        } else if (who === "oracle") {
+          // the Oracle hovering in place, crystal ball flaring while she speaks
+          const bob = Math.sin(t * 1.4) * 4;
+          ctx.translate(c.width / 2 + 24, c.height / 2 + 50 + bob);
+          ctx.scale(1.35, 1.35);
+          drawMuse(ctx, { type: "oracle", noBar: true, x: 0, y: 0, hp: 1, maxHp: 1, flash: 0, phase: t, attacking: talk > 0, slowed: 0 });
         } else if (who === "tusker") {
           // a Bull Tusker stomping in place, trunk swinging while it talks
           const loom = 1.75 + Math.sin(t * 1.2) * 0.04;
@@ -50,7 +56,7 @@ export default function SideCharacter({ who, quote, line }) {
   }, [who]);
 
   return (
-    <aside className={`side ${who}${who === "tusker" ? " muse" : ""}`}>
+    <aside className={`side ${who}${who === "tusker" || who === "oracle" ? " muse" : ""}`}>
       <div key={line || quote} className={`bubble${line ? " talking" : ""}`}>{line || quote}</div>
       <canvas ref={ref} width={220} height={300} />
     </aside>

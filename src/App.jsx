@@ -12,6 +12,7 @@ import Hud from "./components/Hud.jsx";
 import Overlay from "./components/Overlay.jsx";
 import Cutscene from "./components/Cutscene.jsx";
 import Finale from "./components/Finale.jsx";
+import AllyPortrait from "./components/AllyPortrait.jsx";
 import { CAMPAIGN, campaignLevel, campaignProgress, unlockLevel, endlessLevel, endlessBest, saveEndlessBest, levelStars, saveStars, starsFor, magentaBest, saveMagentaBest, magentaRuns, saveMagentaRun, ACT2_START, ACT2_SOON } from "./game/levels.js";
 import MagentaPanel from "./components/MagentaPanel.jsx";
 import { DEFAULT_ORDERS, gardenerTick } from "./game/gardener.js";
@@ -43,6 +44,7 @@ function snapshot(st) {
     tutorial: st.tutorial && st.tutorial.step !== "over" ? st.tutorial.step : null,
     bossCast: st.bossCast && st.time < st.bossCast.until ? { id: st.bossCast.id, warn: st.time < st.bossCast.castAt } : null,
     demo: st.demo ? { id: st.demo.id, n: st.demo.i + 1, of: st.demo.list.length } : null,
+    portrait: (st.demo?.sim || st).portrait || null, // level 10: an allied Muse speaking on the left
     cooldowns: Object.fromEntries(Object.entries(PLANTS).map(([k, d]) => {
       const left = cooldownLeft(st, k);
       return [k, d.cooldown && left > 0 ? { left, frac: left / d.cooldown } : null];
@@ -119,8 +121,8 @@ export default function App() {
   const onEvents = useCallback((events) => {
     const FOE_EVENTS = act2Now() ? TUSKER_EVENTS : MUSE_EVENTS;
     for (const e of events) {
-      if (MONGO_EVENTS[e]) say("mongo", MONGO_EVENTS[e], { hold: 4 });
-      else if (FOE_EVENTS[e]) say("muse", FOE_EVENTS[e], { hold: 4 });
+      if (MONGO_EVENTS[e]) say("mongo", MONGO_EVENTS[e], { hold: 4, minGap: e === "gust" || e === "ally" ? 15 : 0 });
+      else if (FOE_EVENTS[e]) say("muse", FOE_EVENTS[e], { hold: 4, minGap: e === "reboot" ? 12 : 0 });
       else if (e === "surge") say("muse", foeLines(), { hold: 3 });
       else if (e === "poof") say("mongo", MONGO_LINES, { minGap: 7 });
       else if (e === "plant" && Math.random() < 0.35) say("mongo", MONGO_LINES, { minGap: 10 });
@@ -550,11 +552,12 @@ export default function App() {
               <button className="tutorial-skip" onClick={() => { endDemos(stateRef.current); onTick(); }}>Skip ⏭</button>
             </>
           )}
+          {!intro && snap.status === "playing" && !snap.timeStop && <AllyPortrait portrait={snap.portrait} />}
           {intro === "scene" && scene && <Cutscene key={scene.id} id={scene.id} onDone={endScene} />}
           {intro === "finale" && <Finale onDone={toTitle} />}
           {!intro && (mode === "campaign" ? (
             <Overlay foe={foeName(snap.act2)} status={snap.status} paused={paused} onResume={() => setPaused(false)} stats={snap.stats} time={snap.time} stars={stars}
-              title={snap.status === "won" ? (CAMPAIGN[levelIdx].finale ? "The Grove is web scale!" : `${CAMPAIGN[levelIdx].title}: cleared!`) : null}
+              title={snap.status === "won" ? (CAMPAIGN[levelIdx].finale ? "The Grove is web scale!" : CAMPAIGN[levelIdx].winTitle || `${CAMPAIGN[levelIdx].title}: cleared!`) : null}
               actions={snap.status === "won"
                 ? (CAMPAIGN[levelIdx].finale ? [] : levelIdx + 1 < CAMPAIGN.length ? [{ label: "Next level ▶", onClick: () => startLevel(levelIdx + 1) }] : [{ label: "🏠 Home", onClick: toTitle }])
                 : [{ label: "Try again", onClick: () => startLevel(levelIdx, { skipIntro: true }) }, { label: "🗺 Level map", onClick: () => openMap() }]} />
@@ -619,6 +622,9 @@ export default function App() {
       {(() => {
         // on the home screen the Tusker steps in while Act II is highlighted; on the map it follows the act shown
         const tusk = intro === "begin" ? choice === 1 : intro === "map" ? mapAct === 2 : snap.act2;
+        // the last Act II level: the Oracle herself looms beside the board
+        const oracle = !intro && mode === "campaign" && CAMPAIGN[levelIdx]?.id === "oracle";
+        if (oracle) return <SideCharacter who="oracle" quote="I have foreseen all of this." line={lines.muse} />;
         return <SideCharacter who={tusk ? "tusker" : "muse"} quote={tusk ? "Monolith never forgets." : "Muse is enterprise scale"} line={lines.muse} />;
       })()}
       </div>

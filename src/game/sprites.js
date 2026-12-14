@@ -328,6 +328,7 @@ function fuzz(ctx, cx, cy, rx, ry, spikes, depth) {
 export function drawMuse(ctx, m) {
   if (m.type === "auditor") return drawAuditorWithBar(ctx, m);
   if (MUSES[m.type].lock) return drawLockDrone(ctx, m);
+  if (MUSES[m.type].oracle) return drawOracle(ctx, m);
   if (MUSES[m.type].tusker) return drawTusker(ctx, m);
   const def = MUSES[m.type];
   const s = def.size;
@@ -780,6 +781,19 @@ export function drawTusker(ctx, m) {
       ctx.beginPath(); ctx.arc(16 + ph * 18, -52 - ph * 34, 5 + ph * 10, 0, Math.PI * 2); ctx.fill();
     }
   }
+  if (def.reboot && !m.rebooted) { // Hot Spare: a little backup rack strapped on its back, LEDs blinking
+    ctx.fillStyle = "#1c1e24"; roundRect(ctx, 4, -34, 22, 18, 2); ctx.fill();
+    ctx.strokeStyle = "#3c404b"; ctx.lineWidth = 1.5; roundRect(ctx, 4, -34, 22, 18, 2); ctx.stroke();
+    for (let i = 0; i < 3; i++) for (let k = 0; k < 3; k++) {
+      ctx.fillStyle = Math.sin(m.phase * (4 + k) + i * 2) > 0 ? red : "#2a3a30";
+      ctx.fillRect(8 + k * 6, -31 + i * 5, 3, 2);
+    }
+  }
+  if (m.rebooting > 0) { // rebooting: flickering, with a spinner over its head
+    ctx.globalAlpha = 0.5 + 0.5 * (Math.sin(m.phase * 30) > 0 ? 1 : 0);
+    ctx.strokeStyle = red; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(8, -46, 8, m.phase * 8, m.phase * 8 + 4.2); ctx.stroke();
+  }
   // tail cable
   ctx.strokeStyle = dark; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(34, -4); ctx.quadraticCurveTo(42, 0 + walk * 2, 40, 10); ctx.stroke();
   // ear: big riveted plate
@@ -1070,4 +1084,132 @@ export function drawFirewallGourd(ctx, x, y, s, t, hit, firing, plant) {
   ctx.translate(0, -4);
   drawMongoFace(ctx, 0.72, -1, Math.sin(t * 0.8 + 2) > 0.97, hit);
   ctx.restore();
+}
+
+// Fan Palm: palm fronds fanning out around a round server-fan grille whose blades spin;
+// the blades blur when it gusts.
+export function drawFanPalm(ctx, x, y, s, t, hit, firing, plant) {
+  const gust = plant ? Math.min(1, (plant.firing || 0) / 0.5) : firing ? 1 : 0;
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  stemAndPot(ctx, t);
+  ctx.translate(0, -8);
+  // fronds: long feathered leaves fanning up and out
+  for (let i = 0; i < 7; i++) {
+    const a = -Math.PI + 0.25 + i * ((Math.PI - 0.5) / 6) + Math.sin(t * 2 + i) * 0.05 + gust * Math.sin(t * 30 + i) * 0.06;
+    leaf(ctx, 0, 0, 38, 10, a, hit ? "#fff" : i % 2 ? "#3fa86a" : "#2f9058", "#1d5e38");
+  }
+  // the fan: a steel ring, spinning blades, a hub with Mongo's face
+  ctx.fillStyle = "#2a2d35"; ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = hit ? "#fff" : "#9aa3b0"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.stroke();
+  const spin = t * (6 + gust * 30);
+  ctx.save(); ctx.rotate(spin);
+  ctx.fillStyle = gust > 0.2 ? "rgba(190,230,255,.35)" : "#b9c4d2";
+  for (let i = 0; i < 5; i++) {
+    ctx.rotate((Math.PI * 2) / 5);
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(14, -6, 19, 4); ctx.quadraticCurveTo(10, 6, 0, 0); ctx.fill();
+  }
+  ctx.restore();
+  if (gust > 0.2) { ctx.strokeStyle = `rgba(200,240,255,${0.5 * gust})`; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.stroke(); }
+  drawMongoFace(ctx, 0.45, 1, Math.sin(t * 0.8 + 4) > 0.97, hit);
+  // watt badge
+  ctx.fillStyle = "#ffd65a"; roundRect(ctx, 14, -40, 16, 15, 4); ctx.fill();
+  ctx.fillStyle = "#4a3000"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center"; ctx.fillText("⚡", 22, -28);
+  ctx.restore();
+}
+
+// Kanopy Leaf: Mongo Labs' breakthrough. A Mongo Leaf under a broad living canopy of big
+// gold-green leaves, with a soft ring of clean air shimmering under it.
+export function drawKanopyLeaf(ctx, x, y, s, t, hit) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  stemAndPot(ctx, t);
+  ctx.translate(0, -4);
+  const g = ctx.createRadialGradient(0, 0, 8, 0, 0, 50);
+  g.addColorStop(0, "rgba(190,255,220,.3)"); g.addColorStop(1, "rgba(190,255,220,0)");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 50, 0, Math.PI * 2); ctx.fill();
+  // ring of leaves round the face, like a Mongo Leaf
+  for (let i = 0; i < 10; i++) leaf(ctx, 0, 0, 30, 8, (i / 10) * Math.PI * 2 + t * 0.15, i % 2 ? "#7bd65a" : "#55b843", "#2f7a2a");
+  // the canopy: big broad leaves arching overhead
+  ctx.shadowColor = "#e8ff8a"; ctx.shadowBlur = 8 + 4 * Math.sin(t * 2);
+  for (let i = 0; i < 5; i++) {
+    const a = -Math.PI / 2 + (i - 2) * 0.5 + Math.sin(t * 1.3 + i) * 0.04;
+    leaf(ctx, 0, -14, 40, 15, a, hit ? "#fff" : i % 2 ? "#c6e86a" : "#9fd84a", "#5a8a24");
+  }
+  ctx.shadowBlur = 0;
+  // little motes of clean air drifting off
+  for (let i = 0; i < 5; i++) {
+    const ph = (t * 0.4 + i / 5) % 1;
+    ctx.fillStyle = `rgba(220,255,230,${0.8 * (1 - ph)})`;
+    ctx.beginPath(); ctx.arc(Math.sin(i * 2.3 + t) * 34, -40 - ph * 26 + i * 4, 2, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.translate(0, 4);
+  drawMongoFace(ctx, 0.95, 0, Math.sin(t * 0.9 + 1) > 0.97, hit);
+  ctx.restore();
+}
+
+// The Oracle: Monolith's fortune-telling machine. A tall cobalt-and-brass booth on iron legs,
+// a hooded automaton head with one great violet eye, and a crystal ball held out in front
+// that swirls with smoke. Faces left. Original design.
+export function drawOracle(ctx, m) {
+  const def = MUSES.oracle;
+  const walk = m.attacking ? 0 : Math.sin(m.phase * 2.5);
+  const plate = m.flash > 0 ? "#ffffff" : m.slowed > 0 ? "#a9d8e6" : def.color;
+  const pulse = 0.6 + 0.4 * Math.sin(m.phase * 3);
+  ctx.save(); ctx.translate(m.x, m.y + 6); ctx.scale(def.size * 0.8, def.size * 0.8);
+  ctx.fillStyle = "rgba(0,0,0,.4)"; ctx.beginPath(); ctx.ellipse(4, 32, 34, 7, 0, 0, Math.PI * 2); ctx.fill();
+  // iron legs
+  for (const [lx, ph] of [[-14, walk], [20, -walk]]) {
+    ctx.fillStyle = def.dark; roundRect(ctx, lx - 6, 12 - Math.max(0, ph) * 3, 12, 20, 3); ctx.fill();
+    ctx.fillStyle = "#24262c"; roundRect(ctx, lx - 8, 28 - Math.max(0, ph) * 3, 16, 5, 2); ctx.fill();
+  }
+  // the booth: a cabinet with brass trim and a velvet curtain window
+  ctx.fillStyle = plate; ctx.strokeStyle = "#c9a24a"; ctx.lineWidth = 2.5;
+  roundRect(ctx, -20, -30, 46, 46, 5); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#3a1d5a"; roundRect(ctx, -12, -22, 30, 22, 3); ctx.fill();
+  ctx.fillStyle = "#5c2d86"; for (let i = 0; i < 4; i++) ctx.fillRect(-11 + i * 7.5, -22, 3, 22);
+  ctx.fillStyle = "#c9a24a"; ctx.font = "bold 7px Trebuchet MS"; ctx.textAlign = "center"; ctx.fillText("FORTUNES", 3, 11);
+  // hooded head with one great eye
+  ctx.fillStyle = "#2b2140"; ctx.strokeStyle = "#c9a24a"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(-14, -30); ctx.quadraticCurveTo(-16, -62, 3, -66); ctx.quadraticCurveTo(22, -62, 20, -30); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#c9a24a"; ctx.beginPath(); ctx.arc(3, -66, 3, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = plate; ctx.beginPath(); ctx.ellipse(1, -44, 10, 11, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#1a1030"; ctx.beginPath(); ctx.ellipse(-1, -44, 7, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = def.neon; ctx.shadowColor = def.neon; ctx.shadowBlur = 12 * pulse;
+  ctx.beginPath(); ctx.arc(-2 + Math.sin(m.phase * 0.7) * 2, -44, 3.2, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+  // arms reaching round the crystal ball
+  ctx.strokeStyle = def.dark; ctx.lineWidth = 4; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(-18, -16); ctx.quadraticCurveTo(-30, -14, -32, -4); ctx.moveTo(-18, 2); ctx.quadraticCurveTo(-28, 6, -36, 2); ctx.stroke(); ctx.lineCap = "butt";
+  // crystal ball on a brass stand, swirling (it flares when the Oracle attacks or casts)
+  const flare = m.attacking ? 1 : 0;
+  ctx.fillStyle = "#c9a24a"; ctx.beginPath(); ctx.moveTo(-42, 8); ctx.lineTo(-28, 8); ctx.lineTo(-31, 2); ctx.lineTo(-39, 2); ctx.closePath(); ctx.fill();
+  const bg = ctx.createRadialGradient(-37, -8, 2, -35, -6, 13);
+  bg.addColorStop(0, "#f3e6ff"); bg.addColorStop(0.5, `rgba(180,130,255,${0.7 + 0.3 * pulse})`); bg.addColorStop(1, "rgba(60,30,120,.9)");
+  ctx.fillStyle = bg; ctx.shadowColor = def.neon; ctx.shadowBlur = 10 + 10 * pulse + 14 * flare;
+  ctx.beginPath(); ctx.arc(-35, -6, 11, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+  ctx.strokeStyle = "rgba(255,255,255,.6)"; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.arc(-35, -6, 6, m.phase * 2, m.phase * 2 + 2.4); ctx.stroke();
+  ctx.beginPath(); ctx.arc(-35, -6, 3, -m.phase * 3, -m.phase * 3 + 2); ctx.stroke();
+  ctx.restore();
+  if (!m.noBar) {
+    const w = 110, y = m.y - 74 * def.size * 0.8 - 12;
+    ctx.fillStyle = "rgba(0,0,0,.6)"; ctx.fillRect(m.x - w / 2, y, w, 8);
+    ctx.fillStyle = def.neon; ctx.fillRect(m.x - w / 2, y, w * Math.max(0, m.hp / m.maxHp), 8);
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1; ctx.strokeRect(m.x - w / 2, y, w, 8);
+  }
+}
+
+// An allied Muse (level 10): the usual Muse art turned to face right, standing in a soft green
+// glow so it reads as a friend, with a green health bar.
+export function drawAllyMuse(ctx, a) {
+  ctx.save();
+  const glow = ctx.createRadialGradient(a.x, a.y + 30, 4, a.x, a.y + 30, 36);
+  glow.addColorStop(0, "rgba(125,255,154,.45)"); glow.addColorStop(1, "rgba(125,255,154,0)");
+  ctx.fillStyle = glow; ctx.beginPath(); ctx.ellipse(a.x, a.y + 30, 36, 12, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.translate(a.x, 0); ctx.scale(-1, 1); ctx.translate(-a.x, 0);
+  drawMuse(ctx, { ...a, noBar: true, maxHp: a.hp });
+  ctx.restore();
+  const s = MUSES[a.type].size;
+  if (a.hp < a.maxHp) {
+    ctx.fillStyle = "rgba(0,0,0,.5)"; ctx.fillRect(a.x - 20, a.y - 52 * s, 40, 5);
+    ctx.fillStyle = "#7dff9a"; ctx.fillRect(a.x - 20, a.y - 52 * s, 40 * Math.max(0, a.hp / a.maxHp), 5);
+  }
 }

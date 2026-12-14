@@ -19,6 +19,8 @@ export const MONGO_EVENTS = {
   calm: ["Surge survived. Web scale!", "Uptime: 100%. Still web scale."],
   won: ["MongoDB is web scale!"],
   migrate: ["Migrated! No exit fee.", "We're free to move. Always were.", "Your lock, our vine."],
+  ally: ["Muses on OUR side? Now that's synergy!", "Thanks, team! Web scale and enterprise scale, together!", "Go get 'em, Muses!"],
+  gust: ["Blow, Fan Palm, blow!", "Cooling the server room, one Tusker at a time."],
 };
 export const MUSE_LINES = [
   "Muse is enterprise scale.",
@@ -61,6 +63,7 @@ export const TUSKER_EVENTS = {
   warning: ["Scheduled maintenance window opening.", "Nightly batch job starting. Stand clear."],
   lost: ["Transaction committed. Grove archived.", "Your Grove has been migrated to cold storage."],
   lock: ["Exclusive lock acquired.", "That plant is under contract now.", "Early exit fee: one Grove."],
+  reboot: ["Failing over to hot spare.", "Rebooting. Please do not unplug.", "Have you tried turning me off and on again? I have."],
 };
 // Lines Mongo says when Root Access is used, per act
 export const ROOT_LINES = {

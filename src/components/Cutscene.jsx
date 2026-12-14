@@ -109,6 +109,8 @@ export default function Cutscene({ id, onDone }) {
   const shownRef = useRef(0);
   const fullAt = useRef(0); // when the current line finished showing
   const smog = useRef(0), smogTarget = useRef(0); // Act II haze, eased toward the beat's level
+  const sky = useRef(CUTSCENE_SKY[id] ?? null), skyTarget = useRef(CUTSCENE_SKY[id] ?? null); // a beat can clear the sky
+  const [gray, setGray] = useState(CUTSCENE_GRAY[id] || 0); // ...and bring the colour back
   const beat = beats[i];
   beatRef.current = beat;
   shownRef.current = shown;
@@ -120,11 +122,15 @@ export default function Cutscene({ id, onDone }) {
     for (const [name, d] of Object.entries(beat.set || {})) {
       // a new actor simply appears in its form; only later form changes animate
       const a = actors.current[name] || (actors.current[name] = { x: d.x ?? 480, tx: d.x ?? 480, show: false, form: d.form || "gardener" });
-      if (d.x !== undefined) { a.tx = d.x; if (!a.show) a.x = d.x + (name.startsWith("scout") ? 120 : 0); }
+      if (d.flip !== undefined) a.flip = d.flip;
+      // scouts slide in from the side they face away from
+      if (d.x !== undefined) { a.tx = d.x; if (!a.show) a.x = d.x + (name.startsWith("scout") || name === "mega1" ? (a.flip ? -120 : 120) : 0); }
       if (d.show !== undefined) a.show = d.show;
       if (d.form && d.form !== a.form) { a.prevForm = a.form; a.form = d.form; a.morphAt = now; }
     }
     if (beat.smog !== undefined) { smogTarget.current = beat.smog; if (i === 0) smog.current = beat.smog * 0.4; }
+    if (beat.sky !== undefined) skyTarget.current = beat.sky;
+    if (beat.gray !== undefined) setGray(beat.gray);
     setShown(0); shownRef.current = 0; fullAt.current = 0;
     // the line's sting plays once as it appears; a new line cuts off the last one
     const st = stingFor(beat, id, i);
@@ -167,7 +173,8 @@ export default function Cutscene({ id, onDone }) {
       const ctx = ref.current?.getContext("2d");
       if (ctx) {
         const t = ms / 1000;
-        drawStage(ctx, t, CUTSCENE_SKY[id] ?? null);
+        if (sky.current !== null) sky.current += (skyTarget.current - sky.current) * 0.02;
+        drawStage(ctx, t, sky.current);
         smog.current += (smogTarget.current - smog.current) * 0.02;
         drawSmogStage(ctx, t, smog.current);
         const b = beatRef.current;
@@ -175,7 +182,7 @@ export default function Cutscene({ id, onDone }) {
         for (const [name, a] of Object.entries(actors.current)) {
           if (!a.show) continue;
           a.x += (a.tx - a.x) * 0.06;
-          const talking = speaker === name || (name === "architect" && (speaker === "architect" || speaker === "overseer")) || (name === "scout1" && speaker === "scout") || (name === "tusker1" && (speaker === "tusker" || speaker === "belcher")) || (name === "tusker2" && speaker === "drone");
+          const talking = speaker === name || (name === "architect" && (speaker === "architect" || speaker === "overseer")) || (name === "scout1" && speaker === "scout") || (name === "tusker1" && (speaker === "tusker" || speaker === "belcher")) || (name === "tusker2" && speaker === "drone") || (name === "tusker1" && speaker === "spare") || (name === "oracle" && speaker === "oracle") || (name === "mega1" && speaker === "mega");
           // only move the mouth while the line is still typing out
           const typing = talking && shownRef.current < (b?.text.length || 0);
           const talk = typing ? mouthOpen(t) : 0;
@@ -188,8 +195,14 @@ export default function Cutscene({ id, onDone }) {
           } else if (name === "auditor") {
             ctx.translate(a.x, GROUND - 56 - hop); ctx.scale(1.5, 1.5);
             drawMuse(ctx, { type: "auditor", x: 0, y: 0, hp: 1, maxHp: 1, flash: 0, phase: t, attacking: typing, slowed: 0, noBar: true });
+          } else if (name === "oracle") {
+            ctx.translate(a.x, GROUND - 40 - hop); ctx.scale(1.25, 1.25);
+            drawMuse(ctx, { type: "oracle", x: 0, y: 0, hp: 1, maxHp: 1, flash: 0, phase: t, attacking: typing, slowed: 0, noBar: true });
+          } else if (name === "mega1") {
+            ctx.translate(a.x, GROUND - 56 - hop); ctx.scale(a.flip ? -1.3 : 1.3, 1.3);
+            drawMuse(ctx, { type: "mega", x: 0, y: 0, hp: 1, maxHp: 1, flash: 0, phase: t + 2, attacking: false, slowed: 0, noBar: true, talk });
           } else if (name.startsWith("scout")) {
-            ctx.translate(a.x, GROUND - 52 - hop); ctx.scale(1.5, 1.5);
+            ctx.translate(a.x, GROUND - 52 - hop); ctx.scale(a.flip ? -1.5 : 1.5, 1.5);
             drawMuse(ctx, { type: "scout", x: 0, y: 0, hp: 1, maxHp: 1, flash: 0, phase: t + (name === "scout2" ? 1 : 0), attacking: false, slowed: 0, talk });
           } else if (name === "architect") {
             const morph = a.morphAt ? t - a.morphAt : 99;
@@ -240,7 +253,7 @@ export default function Cutscene({ id, onDone }) {
   if (!beat) return null;
   const name = NAMES[beat.who] ?? beat.who;
   return (
-    <div className="cutscene" style={CUTSCENE_GRAY[id] ? { filter: `grayscale(${CUTSCENE_GRAY[id]})` } : undefined} onPointerDown={(e) => { if (!e.target.closest("button")) next(); }}>
+    <div className="cutscene" style={gray ? { filter: `grayscale(${gray})`, transition: "filter 2.5s" } : CUTSCENE_GRAY[id] ? { filter: "none", transition: "filter 2.5s" } : undefined} onPointerDown={(e) => { if (!e.target.closest("button")) next(); }}>
       <canvas ref={ref} width={W} height={H} />
       <div className={`dialog who-${beat.who}`}>
         {name && <div className="dialog-name">{name}</div>}

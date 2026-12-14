@@ -130,9 +130,45 @@ export const CAMPAIGN = [
       finalWave: { t: 190, warn: 6, length: 18 },
     }),
   },
+  {
+    id: "serverfarm", act: 2, title: "The Server Farm", blurb: "Deep in Monolith's server halls, where the air is thick and the racks never sleep.",
+    // racks fill the far side and Heat Vents are everywhere: at 75% smog, Watts carry the day
+    plants: ["leaf", "brace", "moss", "orchid", "storm", "fern", "gourd", "palm"], startDew: 650,
+    intro: "serverfarm", unlocks: ["palm"], demos: ["racks", "spare", "palm"],
+    smog: 0.75, vents: [{ r: 0, c: 2 }, { r: 1, c: 4 }, { r: 2, c: 2 }, { r: 3, c: 4 }, { r: 4, c: 2 }],
+    blocked: [{ r: 0, c: 6 }, { r: 1, c: 7 }, { r: 2, c: 6 }, { r: 3, c: 7 }, { r: 4, c: 6 }].map((b) => ({ ...b, kind: "rack" })),
+    build: () => ({
+      spawns: waves((add) => {
+        add(26, "tusker"); add(40, "spare"); add(52, "calf", 2, 2); add(64, "tusker", 2, 4);
+        add(76, "auditor"); add(84, "spare", 2, 3); add(92, "tusker");
+        add(104, "bull"); add(106, "spare", 2, 1.5); add(110, "tusker", 3, 1.2); add(116, "calf", 4, 0.7); // checkpoint surge
+        add(138, "auditor"); add(144, "spare", 2, 3); add(152, "bull"); add(160, "belcher"); add(166, "tusker", 2, 2);
+        add(190, "bull", 2, 3); add(193, "spare", 3, 1.5); add(197, "auditor"); add(200, "tusker", 3, 1.5); add(206, "calf", 4, 0.8); // final wave
+      }),
+      checkpoint: { t: 104, warn: 5, length: 15 },
+      finalWave: { t: 190, warn: 6, length: 18 },
+    }),
+  },
+  {
+    id: "oracle", act: 2, title: "The Oracle", blurb: "Boss fight: Monolith's fortune-teller, and some unexpected friends.",
+    // smog at 100%: only clean air (Kanopy Leaf, Scrubber Fern) and Watt plants work at all
+    plants: ["leaf", "brace", "kanopy", "moss", "orchid", "storm", "fern", "gourd", "palm"], startDew: 450,
+    intro: "oracle", outro: "oracleEnd", unlocks: ["kanopy"], demos: ["kanopy", "allies"], winTitle: "The sky is clear!",
+    smog: 1, vents: [{ r: 0, c: 3 }, { r: 1, c: 5 }, { r: 2, c: 3 }, { r: 3, c: 5 }, { r: 4, c: 3 }],
+    allies: { every: 9, portraitGap: 12 },
+    build: () => ({
+      spawns: waves((add) => {
+        add(22, "tusker"); add(34, "calf", 2, 2); add(46, "spare"); add(56, "tusker", 2, 3); add(64, "auditor");
+        add(76, "oracle");
+        add(78, "tusker", 3, 1.5); add(84, "calf", 3, 0.8); // the stampede when the Oracle arrives
+        add(108, "spare", 2, 3); add(124, "bull"); add(138, "auditor"); add(150, "tusker", 3, 2); add(168, "bull", 2, 4); add(186, "spare", 3, 2);
+      }),
+      checkpoint: { t: 76, warn: 6, length: 15 },
+    }),
+  },
 ];
 // Act II levels still to come (shown locked on the map).
-export const ACT2_SOON = ["The Server Farm", "The Oracle"];
+export const ACT2_SOON = [];
 export const ACT2_START = CAMPAIGN.findIndex((l) => l.act === 2);
 
 // Endless mode: every plant, waves forever. The engine adds waves as it goes.
@@ -163,7 +199,7 @@ export const starsFor = (stats) => 1 + (stats.rollbacks === 0 ? 1 : 0) + (stats.
 export function campaignLevel(i) {
   const def = CAMPAIGN[i];
   return { ...def.build(), plants: def.plants, startDew: def.startDew, goldenBoss: !!def.goldenBoss, label: `Level ${i + 1}: ${def.title}`,
-    smog: def.smog || 0, vents: def.vents || [], blocked: def.blocked || [], act2: def.act === 2 };
+    smog: def.smog || 0, vents: def.vents || [], blocked: def.blocked || [], act2: def.act === 2, allies: def.allies || null };
 }
 
 // Saved progress: how many levels are unlocked (at least 1).

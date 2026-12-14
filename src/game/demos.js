@@ -134,6 +134,43 @@ export const DEMOS = {
     text: "Firewall Gourd is a tough wall bought with Watts, and it's too hot to bite: whatever chews on it gets singed. It takes a while to grow another, and a stampede flattens it outright.",
     setup: ({ plant, muse }) => { plant("gourd", 2, 4); plant("brace", 2, 1); muse("tusker", 2, 5.6, { speedMul: 3, hp: 260 }); muse("calf", 2, 6.6, { speedMul: 3, hp: 150 }); },
   },
+  racks: {
+    title: "The Server Farm", label: "The Server Farm · Smog 75%", dur: 7, smog: 0.75,
+    vents: [{ r: 1, c: 2 }, { r: 3, c: 2 }],
+    blocked: [{ r: 0, c: 6 }, { r: 1, c: 7 }, { r: 2, c: 6 }, { r: 3, c: 7 }, { r: 4, c: 6 }].map((b) => ({ ...b, kind: "rack" })),
+    text: "Smog 75%: dew plants are down to a quarter power. Server racks fill the far side (nothing grows on them, Tuskers squeeze past), but Heat Vents are everywhere. Watts are your lifeline here!",
+    setup: ({ plant, muse }) => { plant("moss", 1, 2); plant("moss", 3, 2); plant("orchid", 2, 1); muse("tusker", 2, 8, { speedMul: 2.5, hp: 400 }); },
+  },
+  spare: {
+    title: "New enemy: Hot Spare", dur: 8, smog: 0.75,
+    text: "New enemy: the Hot Spare! It carries a backup rack. Knock it down and it reboots once: it can't be hit for a moment, then gets back up with half its health. Hit it twice!",
+    setup: ({ plant, muse }) => { plant("orchid", 2, 1); plant("storm", 2, 2); muse("spare", 2, 6, { speedMul: 2.5, hp: 90 }); },
+  },
+  palm: {
+    title: "Fan Palm", card: "palm", dur: 8, smog: 0.75, label: "New plant: Fan Palm",
+    text: "Fan Palm runs on Watts, so smog can't slow it. Every few seconds it blasts a gust down its row that shoves every enemy back. Bosses don't budge, but it buys your shooters time.",
+    setup: ({ plant, muse }) => { plant("palm", 2, 2); plant("orchid", 2, 1); muse("tusker", 2, 5, { speedMul: 2, hp: 600 }); muse("calf", 2, 6.4, { speedMul: 2, hp: 600 }); },
+  },
+  kanopy: {
+    title: "Kanopy Leaf", card: "kanopy", dur: 9, smog: 1, label: "New plant: Kanopy Leaf · Smog 100%",
+    text: "Smog 100%: nothing grows in this air, and no dew falls from the sky. Kanopy Leaf grows dew AND keeps the air clean in the 3×3 around it, for good. Plants inside its clean air work at full power!",
+    setup: ({ plant, sim }) => {
+      for (const r of [1, 2, 3]) plant("leaf", r, 0);
+      plant("brace", 1, 2); plant("brace", 3, 3);
+      for (const p of sim.grid.flat()) if (p) { p.timer = 2.5; p.period = 11; }
+    },
+    at: [{ t: 2, fn: ({ plant }) => plant("kanopy", 2, 1) }, { t: 3, fn: ({ muse }) => { muse("tusker", 1, 7, { speedMul: 2, hp: 200 }); muse("tusker", 3, 7, { speedMul: 2, hp: 200 }); } }],
+  },
+  allies: {
+    title: "The Muses join the fight", dur: 9, smog: 1, label: "Boss fight: the Muses are with us",
+    text: "Once the Oracle shows up, the Muses fight on our side! They charge in from the left of a lane every few seconds and take on any Tusker they meet, and now and then one pops up to tell you where they're headed.",
+    setup: ({ muse }) => { muse("tusker", 1, 6, { speedMul: 1.5 }); muse("bull", 2, 6.5, { speedMul: 1.5 }); muse("calf", 3, 7, { speedMul: 1.5 }); },
+    at: [
+      { t: 0.8, fn: ({ ally, portrait }) => { ally("mega", 2); ally("muse", 1); portrait("mega", "first"); } },
+      { t: 3, fn: ({ ally }) => ally("scout", 3) },
+      { t: 5.5, fn: ({ ally, portrait }) => { ally("muse", 2); portrait("muse", "muse", 2); } },
+    ],
+  },
   auditor: {
     title: "New enemy: Licence Auditor", dur: 7,
     text: "New enemy: the Licence Auditor! Its armour halves damage from { } docs, but Arc Orchid lightning goes straight through.",

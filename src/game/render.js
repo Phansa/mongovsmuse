@@ -4,7 +4,7 @@ import {
 } from "./config.js";
 import { cellAt, cellCenter, canPlant, smogLevel } from "./engine.js";
 import {
-  roundRect, drawLeafPlant, drawBraceSprout, drawTwinBrace, drawReplicaRoot, drawIndexIvy, drawShardShrub, drawDropBloom, drawTTLThistle, drawThermalMoss, drawArcOrchid, drawScrubberFern, drawStormOrchid, drawCoolantLily, drawMigrationVine, drawFirewallGourd, drawMuse, drawDrop, drawDoc, drawRollback,
+  roundRect, drawLeafPlant, drawBraceSprout, drawTwinBrace, drawReplicaRoot, drawIndexIvy, drawShardShrub, drawDropBloom, drawTTLThistle, drawThermalMoss, drawArcOrchid, drawScrubberFern, drawStormOrchid, drawCoolantLily, drawMigrationVine, drawFirewallGourd, drawFanPalm, drawKanopyLeaf, drawAllyMuse, drawMuse, drawDrop, drawDoc, drawRollback,
 } from "./sprites.js";
 import { SHOT_COLORS, ROOT_ACCESS_DUR } from "./engine.js";
 
@@ -16,7 +16,7 @@ export function drawPlant(ctx, type, x, y, s, t, opts = {}) {
   const draw = {
     leaf: drawLeafPlant, brace: drawBraceSprout, twin: drawTwinBrace, root: drawReplicaRoot,
     ivy: drawIndexIvy, shard: drawShardShrub, drop: drawDropBloom, ttl: drawTTLThistle,
-    moss: drawThermalMoss, orchid: drawArcOrchid, fern: drawScrubberFern, storm: drawStormOrchid, lily: drawCoolantLily, vine: drawMigrationVine, gourd: drawFirewallGourd,
+    moss: drawThermalMoss, orchid: drawArcOrchid, fern: drawScrubberFern, storm: drawStormOrchid, lily: drawCoolantLily, vine: drawMigrationVine, gourd: drawFirewallGourd, palm: drawFanPalm, kanopy: drawKanopyLeaf,
   }[type];
   draw(ctx, x, y, s, t, !!opts.hit, !!opts.firing, opts.plant);
 }
@@ -326,8 +326,8 @@ function renderScene(ctx, st, ui) {
     for (let c = 0; c < COLS; c++) {
       const p = st.grid[r][c];
       if (!p) continue;
-      if (p.type === "leaf" && p.period) {
-        // Mongo Leaf charges up: dim right after making dew, bright and glowing just before the next one
+      if (PLANTS[p.type].dropEvery && p.period) {
+        // Mongo Leaf (and Kanopy Leaf) charges up: dim right after making dew, bright and glowing just before the next one
         const charge = Math.max(0, Math.min(1, 1 - p.timer / p.period));
         const ready = charge > 0.85;
         const pulse = ready ? 0.75 + 0.25 * Math.sin(st.time * 12) : 1;
@@ -382,6 +382,19 @@ function renderScene(ctx, st, ui) {
         ctx.beginPath(); ctx.arc(p.x + 28, p.y - 30, 10, -Math.PI / 2, -Math.PI / 2 + left * Math.PI * 2); ctx.stroke();
         ctx.restore();
       }
+      if (p.doom) {
+        // the Oracle's Prophecy: a violet eye over a plant that's about to be struck
+        const k = 0.6 + 0.4 * Math.sin(st.time * 10);
+        ctx.save();
+        ctx.fillStyle = `rgba(150,90,255,${0.18 + 0.12 * k})`; ctx.strokeStyle = `rgba(210,170,255,${k})`; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(p.x - 32, p.y - 38, 64, 72, 12); ctx.fill(); ctx.stroke();
+        ctx.translate(p.x, p.y - 52);
+        ctx.fillStyle = "#1a1030"; ctx.beginPath(); ctx.ellipse(0, 0, 14, 8, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#c9a2ff"; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = "#c9a2ff"; ctx.shadowColor = "#c9a2ff"; ctx.shadowBlur = 10 * k;
+        ctx.beginPath(); ctx.arc(0, 0, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
       if (p.chewed > 0) {
         // sweat drop + "slowed" mark so you can see it's struggling
         ctx.fillStyle = "#8fd8ff";
@@ -414,6 +427,7 @@ function renderScene(ctx, st, ui) {
       if (m.ghost) { ctx.save(); ctx.globalAlpha = 0.45; drawMuse(ctx, m); ctx.restore(); }
       else drawMuse(ctx, m);
     }
+
   }
   for (const s of st.shots) drawDoc(ctx, s.x, s.y, s.spin, SHOT_COLORS[s.kind]);
   for (let r = 0; r < ROWS; r++) {
@@ -421,6 +435,8 @@ function renderScene(ctx, st, ui) {
     if (rb.state === "rolling") drawRollback(ctx, rb.x, cellCenter(r, 0).y + 6, rb.spin, st.time, true);
   }
   drawSmog(ctx, st);
+  // level 10: Muses fighting on our side, drawn over the smog so they stand out
+  for (let r = 0; r < ROWS; r++) for (const a of st.allies || []) if (a.lane === r) drawAllyMuse(ctx, a);
   // tutorial pointer: a bouncing arrow over whatever to look at
   const tp = st.tutorial?.point;
   if (tp) {
@@ -443,6 +459,27 @@ function renderScene(ctx, st, ui) {
       ctx.restore();
       continue;
     }
+    if (p.kind === "gust") {
+      // Fan Palm: wind streaks racing down the row
+      const k = 1 - p.life / 0.6;
+      ctx.save(); ctx.strokeStyle = `rgba(210,240,255,${0.7 * (1 - k)})`; ctx.lineWidth = 3; ctx.lineCap = "round";
+      for (let i = 0; i < 5; i++) {
+        const yy = p.y - 28 + i * 14, x0 = p.x + k * p.len * 0.8 + (i % 2) * 20;
+        ctx.beginPath(); ctx.moveTo(x0, yy); ctx.quadraticCurveTo(x0 + 40, yy - 6, x0 + 80, yy); ctx.stroke();
+      }
+      ctx.restore();
+      continue;
+    }
+    if (p.kind === "smite") {
+      // the Prophecy strikes: a violet bolt from above
+      const k = p.life / 0.6;
+      ctx.save(); ctx.fillStyle = `rgba(200,160,255,${0.6 * k})`;
+      ctx.fillRect(p.x - 10 * k, 0, 20 * k, p.y);
+      ctx.strokeStyle = `rgba(240,220,255,${k})`; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 20 + (1 - k) * 40, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+      continue;
+    }
     if (p.kind === "splat") {
       const k = 1 - p.life / 0.3;
       ctx.fillStyle = `rgba(${p.color || "183,255,90"},${1 - k})`;
@@ -452,7 +489,7 @@ function renderScene(ctx, st, ui) {
       }
     } else if (p.kind === "poof") {
       const k = 1 - p.life / 0.5;
-      ctx.strokeStyle = `rgba(199,125,255,${1 - k})`; ctx.lineWidth = 3;
+      ctx.strokeStyle = `rgba(${p.color || "199,125,255"},${1 - k})`; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(p.x, p.y, 10 + k * 40, 0, Math.PI * 2); ctx.stroke();
       ctx.lineWidth = 1;
     } else if (p.kind === "blast") {

@@ -2,6 +2,13 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.25.0
+- Act II is complete: levels 9 and 10.
+- Level 9, The Server Farm: 75% smog, server racks you can't plant on, Heat Vents everywhere, and an announced final wave. New enemy Hot Spare (a Tusker that reboots once at half health). New plant Fan Palm (⚡50, gusts shove its row back, a bit less each time on the same enemy; bosses don't budge).
+- Level 10, The Oracle: 100% smog and a fortune-teller boss with four telegraphed moves (Prophecy marks three plants and strikes them, Bad Fortune drains half your Watts, Foretold Stampede, Call the Herd). New plant Kanopy Leaf (grows dew and keeps the 3×3 around it clean for good). Once the Oracle arrives, allied Muses charge in from the left of the lanes every few seconds and fight the Tuskers, and a Muse portrait pops up on the left now and then to say where they're going.
+- New cutscenes for both levels (the ending brings the colour back), new demos (racks, Hot Spare, Fan Palm, Kanopy Leaf, the Muses joining), and the Oracle stands beside the board in level 10.
+- Tests for both levels (tests/act2-finale.test.mjs).
+
 ## 1.24.3
 - First Light in the Grove: bars 13-16 reworked. The voice sings the theme, the opening's kalimba, hum and birdsong return over the band, and the last two bars ease back into the dawn so the song flows into its start. Birds call through the band sections too.
 

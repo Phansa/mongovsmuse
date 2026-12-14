@@ -1,7 +1,7 @@
 // Pure game simulation: no React, no canvas. update() mutates the state object.
 import {
   ROWS, COLS, BOARD_X, BOARD_Y, CELL_W, CELL_H, BOARD_W, BOARD_H, CANVAS_W,
-  START_DEW, PLANTS, MUSES, BOMB_BOSS_DAMAGE, BELCH_CAP, BASE_PLANTS, DEW, SHOT_SPEED, SLOW_FACTOR, ROLLBACK_SPEED,
+  START_DEW, PLANTS, MUSES, ALLIES, BOMB_BOSS_DAMAGE, BELCH_CAP, BASE_PLANTS, DEW, SHOT_SPEED, SLOW_FACTOR, ROLLBACK_SPEED,
 } from "./config.js";
 import { level1 } from "./level1.js";
 import { DEMOS } from "./demos.js";
@@ -53,11 +53,13 @@ export function createState(level = level1()) {
     act2: !!level.act2,
     finalWave: level.finalWave || null, // { t, warn, length }: an announced last wave after the checkpoint
     rootAccessOn: !!level.rootAccess, // only Magenta mode gets the Root Access power-up
+    // level 10: Muses on our side, marching in from the left while the boss is out
+    allies: [], allyCfg: level.allies || null, allyTimer: 0, portrait: null, portraitAt: -99, portraitN: 0,
   };
 }
 
 // Rampagers can't be hit or targeted by anything; tutorial ghosts neither
-export const targetable = (m) => !m.ghost && !MUSES[m.type].untargetable;
+export const targetable = (m) => !m.ghost && !MUSES[m.type].untargetable && !(m.rebooting > 0);
 export const isVent = (st, r, c) => st.vents.some((v) => v.r === r && v.c === c);
 export const blockedAt = (st, r, c) => (st.blocked || []).find((b) => b.r === r && b.c === c);
 // How thick the smog is right now: the level's base plus whatever the Smog Belchers pump out.
@@ -99,8 +101,8 @@ export function plant(st, type, r, c) {
   st.stats.planted++;
   st.grid[r][c] = {
     type, r, c, x, y, hp: def.hp, maxHp: def.hp,
-    timer: type === "leaf" ? def.firstDrop : type === "moss" ? def.wattEvery : def.fuse || 0.6,
-    period: type === "leaf" ? def.firstDrop : 0, // full charge time, for the glow-up
+    timer: def.dropEvery ? def.firstDrop : type === "moss" ? def.wattEvery : def.fuse || 0.6,
+    period: def.dropEvery ? def.firstDrop : 0, // full charge time, for the glow-up
     flash: 0, bob: Math.random() * 6,
   };
   return true;
@@ -223,7 +225,14 @@ export const BOSS_ABILITIES = {
   reorg: { name: "Reorg", line: "Reorg! Everyone switch teams... I mean lanes.", info: "Muses shuffle into new lanes" },
   takeover: { name: "Hostile Takeover", line: "Hostile takeover! Your best shooters work for ME now.", info: "Two shooters stop firing for a few seconds" },
   allhands: { name: "All-Hands", line: "Mandatory all-hands! Everybody in!", info: "A crowd of Muses rushes in" },
+  // The Oracle (level 10)
+  prophecy: { boss: "oracle", name: "Prophecy", line: "I foresee... three of your plants, withering.", info: "Three marked plants get struck: recall them or let them take it" },
+  fortune: { boss: "oracle", name: "Bad Fortune", line: "Your Watts? I see them... vanishing.", info: "Half your Watts are drained" },
+  foretold: { boss: "oracle", name: "Foretold Stampede", line: "A stampede is written in the stars.", info: "A Rampager charges down a lane" },
+  herd: { boss: "oracle", name: "Call the Herd", line: "The herd answers its Oracle.", info: "Tuskers rush in on other lanes" },
 };
+const bossKind = (m) => (MUSES[m.type].oracle ? "oracle" : "overseer");
+export const PROPHECY_DAMAGE = 320;
 const BOSS_WARN = 2.2, BOSS_SHOW = 4.5;
 function bossAbilities(st, m, dt) {
   if (!m.abil) m.abil = { next: 9, last: null };
@@ -235,10 +244,16 @@ function bossAbilities(st, m, dt) {
   }
   a.next -= dt;
   if (a.next > 0) return;
-  const ids = Object.keys(BOSS_ABILITIES).filter((k) => k !== a.last);
+  const ids = Object.keys(BOSS_ABILITIES).filter((k) => k !== a.last && (BOSS_ABILITIES[k].boss || "overseer") === bossKind(m));
   const id = ids[Math.floor(Math.random() * ids.length)];
   a.last = id;
   a.casting = { id, left: BOSS_WARN };
+  if (id === "prophecy") {
+    // mark the plants now, so there's time to see it coming (shooters first)
+    const plants = st.grid.flat().filter(Boolean).sort(() => Math.random() - 0.5)
+      .sort((x, y) => (PLANTS[y.type].lanes || PLANTS[y.type].chain ? 1 : 0) - (PLANTS[x.type].lanes || PLANTS[x.type].chain ? 1 : 0));
+    for (const p of plants.slice(0, 3)) p.doom = true;
+  }
   st.bossCast = { id, until: st.time + BOSS_WARN + BOSS_SHOW, castAt: st.time + BOSS_WARN };
   st.events.push("bossWarn");
   st.pops.push({ kind: "text", x: m.x, y: m.y - 110, text: "⚠ " + BOSS_ABILITIES[id].name + "!", life: BOSS_WARN, big: true, color: "255,231,94" });
@@ -263,12 +278,109 @@ function castAbility(st, m, id) {
       p.hijacked = 6;
       st.pops.push({ kind: "text", x: p.x, y: p.y - 34, text: "acquired!", life: 1.6, color: "199,125,255" });
     }
+  } else if (id === "prophecy") {
+    for (const p of st.grid.flat()) {
+      if (!p?.doom) continue;
+      p.doom = false; p.hp -= PROPHECY_DAMAGE; p.flash = 0.3;
+      st.pops.push({ kind: "smite", x: p.x, y: p.y, life: 0.6 });
+      st.pops.push({ kind: "text", x: p.x, y: p.y - 40, text: "foreseen!", life: 1.4, color: "201,162,255" });
+      if (p.hp <= 0) { st.grid[p.r][p.c] = null; st.stats.plantsLost++; st.events.push("chomp"); }
+    }
+  } else if (id === "fortune") {
+    const lost = Math.floor(st.watts / 2);
+    st.watts -= lost;
+    st.pops.push({ kind: "text", x: 200, y: BOARD_Y + 20, text: `−${lost} ⚡`, life: 1.8, big: true, color: "201,162,255" });
+  } else if (id === "foretold") {
+    spawnMuse(st, "rampage", { lane: [0, 1, 3, 4][Math.floor(Math.random() * 4)] });
+  } else if (id === "herd") {
+    for (let i = 0; i < 3; i++) {
+      let lane; do { lane = Math.floor(Math.random() * ROWS); } while (lane === m.lane);
+      spawnMuse(st, ["tusker", "calf", "spare"][i], { lane, x: CANVAS_W + 30 + i * 50 });
+    }
   } else if (id === "allhands") {
     for (let i = 0; i < 4; i++) {
       let lane; do { lane = Math.floor(Math.random() * ROWS); } while (lane === m.lane);
       spawnMuse(st, i % 2 ? "scout" : "muse", { lane, x: CANVAS_W + 30 + i * 40 });
     }
   }
+}
+
+// ---- Level 10: the Muses fight on the Grove's side ----
+// While the boss is out, allied Muses march in from the left of a lane every so often and attack
+// whatever enemy they meet. Now and then one of them pops up as a portrait on the left to say so.
+export const ALLY_LINES = {
+  first: ["Muses, with me! Today we fight FOR the Grove!"],
+  scout: ["Recruits, left flank! Go go go!", "Fast-tracking help to lane {lane}!", "Onboarding... the Tuskers, out of here!"],
+  muse: ["Enterprise scale, on YOUR side for once!", "Synergy! Real synergy this time!", "Your Grove, our fight. Lane {lane}!", "Circle back? No. Charge!"],
+  mega: ["Big Muse, big help. Lane {lane}!", "Per my last stomp... MOVE, Tusker!", "Escalating this... to the Oracle's face!"],
+};
+export const ALLY_NAMES = { scout: "Muse Scout", muse: "Muse", mega: "Mega Muse" };
+export function spawnAlly(st, type, lane) {
+  const a = ALLIES[type];
+  const ally = { ally: true, type, lane, x: BOARD_X - 30, y: cellCenter(lane, 0).y, hp: a.hp, maxHp: a.hp, flash: 0, phase: Math.random() * 6, attacking: false, slowed: 0 };
+  st.allies.push(ally);
+  st.pops.push({ kind: "poof", x: ally.x + 20, y: ally.y, life: 0.4, color: "125,255,154" });
+  return ally;
+}
+export function sayPortrait(st, who, kind, lane) {
+  const list = ALLY_LINES[kind];
+  const text = list[st.portraitN++ % list.length].replace("{lane}", lane + 1);
+  st.portrait = { who, name: ALLY_NAMES[who], text, until: st.time + 4.2, id: st.portraitN };
+  st.portraitAt = st.time;
+  st.events.push("ally");
+}
+function alliesTick(st, dt) {
+  const cfg = st.allyCfg;
+  const boss = st.muses.find((m) => MUSES[m.type].boss);
+  if (cfg && boss && !st.sandbox) {
+    // the lanes with the most enemies (the boss counts double) get help first
+    const busiest = () => {
+      const w = [0, 0, 0, 0, 0];
+      for (const m of st.muses) if (targetable(m)) w[m.lane] += MUSES[m.type].boss ? 2 : 1;
+      const lanes = [0, 1, 2, 3, 4].sort(() => Math.random() - 0.5).sort((a, b) => w[b] - w[a]);
+      return lanes;
+    };
+    if (!st.alliesOn) {
+      // the moment the boss shows up, the Muses arrive: three at once, and their leader says hello
+      st.alliesOn = true;
+      const lanes = busiest();
+      ["mega", "muse", "scout"].forEach((t, i) => spawnAlly(st, t, lanes[i]));
+      st.allyTimer = cfg.every;
+      sayPortrait(st, "mega", "first", lanes[0]);
+    }
+    st.allyTimer -= dt;
+    if (st.allyTimer <= 0) {
+      st.allyTimer = cfg.every;
+      const lanes = busiest();
+      const n = Math.random() < 0.45 ? 2 : 1;
+      const types = [];
+      for (let i = 0; i < n; i++) { const r = Math.random(); types.push(r < 0.2 ? "mega" : r < 0.55 ? "scout" : "muse"); }
+      types.forEach((t, i) => spawnAlly(st, t, lanes[i]));
+      // a portrait pops up on the left now and then, not every time
+      if (st.time - st.portraitAt > (cfg.portraitGap || 12) && Math.random() < 0.6) sayPortrait(st, types[0], types[0], lanes[0]);
+    }
+  }
+  if (st.portrait && st.time > st.portrait.until) st.portrait = null;
+  for (const a of st.allies) {
+    a.phase += dt;
+    a.flash = Math.max(0, a.flash - dt);
+    const d = ALLIES[a.type];
+    // the first enemy right in front of it (flying drones and Rampagers are out of reach)
+    const foe = st.muses.filter((m) => m.lane === a.lane && targetable(m) && !MUSES[m.type].flies && m.x - a.x > -20 && m.x - a.x < 40 + 14 * MUSES[m.type].size)
+      .sort((x, y) => x.x - y.x)[0];
+    if (foe) {
+      a.attacking = true;
+      foe.hp -= d.dps * dt; foe.flash = Math.max(foe.flash, 0.05);
+    } else {
+      a.attacking = false;
+      a.x += d.speed * dt;
+    }
+    // a Rampager tramples straight through allies too
+    for (const m of st.muses) if (MUSES[m.type].untargetable && m.lane === a.lane && !(m.warn > 0) && Math.abs(m.x - a.x) < 30) a.hp = 0;
+    if (a.hp <= 0) { a.dead = true; st.pops.push({ kind: "poof", x: a.x, y: a.y, life: 0.5, color: "125,255,154" }); }
+    else if (a.x > CANVAS_W + 40) a.dead = true;
+  }
+  st.allies = st.allies.filter((a) => !a.dead);
 }
 
 // ---- Endless mode ----
@@ -421,6 +533,8 @@ function nextDemo(st) {
     sim,
     plant: (type, r, c) => { sim.readyAt = {}; sim.plants = Object.keys(PLANTS); plant(sim, type, r, c); },
     muse: (type, lane, col, o = {}) => Object.assign(spawnMuse(sim, type, { lane, x: BOARD_X + col * CELL_W }), o.hp ? { hp: o.hp, maxHp: o.hp } : {}, { speedMul: o.speedMul, dpsMul: o.dpsMul }),
+    ally: (type, lane, col = -0.3) => Object.assign(spawnAlly(sim, type, lane), { x: BOARD_X + col * CELL_W }),
+    portrait: (who, kind = who, lane = 2) => sayPortrait(sim, who, kind, lane),
   };
   def.setup(api);
   Object.assign(d, { id: d.list[d.i], sim, api, t: 0, fired: 0 });
@@ -566,9 +680,10 @@ export function update(st, dt) {
     // smog saps every plant's power (dew and firing speed); a Scrubber Fern next to it keeps the air clean
     const smogK = PLANTS[p.type].smogProof || PLANTS[p.type].bomb ? 1 : 1 - (cleanAir(st, r, c) ? 0 : smogNow);
     p.timer -= (p.chewed > 0 && !PLANTS[p.type].bomb ? dt * CHEWED_RATE : dt) * smogK;
-    if (p.type === "leaf" && p.timer <= 0) {
-      p.timer = PLANTS.leaf.dropEvery;
-      p.period = PLANTS.leaf.dropEvery;
+    if (PLANTS[p.type].dropEvery && p.timer <= 0) {
+      // Mongo Leaf and Kanopy Leaf grow dew
+      p.timer = PLANTS[p.type].dropEvery;
+      p.period = PLANTS[p.type].dropEvery;
       spawnDrop(st, p.x + 10, p.y - 20, p.y + 10);
     } else if (p.type === "moss") {
       if (p.timer <= 0) {
@@ -613,6 +728,23 @@ export function update(st, dt) {
           st.pops.push({ kind: "text", x: freed.x, y: freed.y - 40, text: "migrated!", life: 1.2, color: "160,255,170" });
           st.events.push("migrate");
         }
+      }
+      p.firing = Math.max(0, (p.firing || 0) - dt);
+    } else if (PLANTS[p.type].gust) {
+      // Fan Palm: a gust down its row shoves every walker back (bosses and Rampagers don't budge)
+      const d = PLANTS[p.type];
+      const inRow = (m) => m.lane === r && targetable(m) && !MUSES[m.type].boss && m.x > p.x - 10 && m.x < p.x + CELL_W * d.range;
+      if (p.timer <= 0 && st.muses.some(inRow)) {
+        p.timer = d.fireEvery; p.firing = 0.5;
+        for (const m of st.muses.filter(inRow)) {
+          // each gust on the same enemy pushes it a bit less, so a Palm can stall but never hold a lane alone
+          m.x = Math.min(CANVAS_W - 40, m.x + d.push * Math.pow(0.6, m.gusts || 0));
+          m.gusts = (m.gusts || 0) + 1;
+          // a Lock Drone caught in the gust loses its grip
+          if (m.locking) { m.locking.lockedBy = null; m.locking = null; }
+        }
+        st.pops.push({ kind: "gust", x: p.x + 20, y: p.y, len: CELL_W * d.range, life: 0.6 });
+        st.events.push("gust");
       }
       p.firing = Math.max(0, (p.firing || 0) - dt);
     } else if (PLANTS[p.type].bomb) {
@@ -681,8 +813,19 @@ export function update(st, dt) {
     const k = m.slowed > 0 ? SLOW_FACTOR : 1;
     const c = Math.floor((m.x - 30 - BOARD_X) / CELL_W);
     const target = c >= 0 && c < COLS ? st.grid[m.lane][c] : null;
+    // Hot Spare rebooting: stands still, can't be hit, then gets back up
+    if (m.rebooting > 0) {
+      m.rebooting -= dt; m.attacking = false;
+      if (m.rebooting <= 0) { m.hp = m.maxHp * md.reboot; st.pops.push({ kind: "text", x: m.x, y: m.y - 50, text: "back online!", life: 1.2, color: "125,255,176" }); }
+      continue;
+    }
+    const ally = !m.ghost && !md.flies ? st.allies.find((a) => a.lane === m.lane && a.hp > 0 && m.x - a.x < 40 + 14 * md.size && m.x - a.x > -20) : null;
     if (md.lock && !m.ghost && droneLock(st, m)) {
       // clamped onto a plant: hovers there, holding it locked in
+    } else if (ally) {
+      // an allied Muse is in the way: fight it
+      m.attacking = true;
+      ally.hp -= md.dps * (m.dpsMul || 1) * k * dt; ally.flash = 0.05;
     } else if (target && m.x - target.x < 46 && !m.ghost && !md.lock) {
       m.attacking = true;
       target.hp -= md.dps * (m.dpsMul || 1) * k * dt;
@@ -730,11 +873,18 @@ export function update(st, dt) {
       m.rolled = rb;
       // a boss only takes a big chunk and gets pushed back
       if (MUSES[m.type].boss) { m.hp -= m.maxHp * 0.3; m.x = Math.max(m.x, rb.x + 140); m.flash = 0.3; }
-      else m.hp = 0;
+      else { m.hp = 0; m.wiped = true; }
     }
     if (rb.x > CANVAS_W + 50) rb.state = "spent";
   }
   for (const m of st.muses) {
+    if (m.hp <= 0 && !m.gone && MUSES[m.type].reboot && !m.rebooted && !m.erased && !m.wiped) {
+      // a Hot Spare goes down once, then reboots from its backup
+      m.rebooted = true; m.rebooting = MUSES[m.type].rebootTime; m.hp = 1; m.slowed = 0;
+      st.events.push("reboot");
+      st.pops.push({ kind: "text", x: m.x, y: m.y - 50, text: "rebooting…", life: 1.4, color: "125,255,176" });
+      continue;
+    }
     if (m.hp <= 0 && !m.gone) {
       m.dead = true;
       st.events.push("poof");
@@ -754,6 +904,7 @@ export function update(st, dt) {
     }
   }
   st.muses = st.muses.filter((m) => !m.dead && !m.gone);
+  if (st.allyCfg || st.allies.length) alliesTick(st, dt);
 
   // dew drops
   for (const d of st.drops) {

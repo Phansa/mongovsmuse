@@ -84,6 +84,19 @@ export const PLANTS = {
     // and smashes it for `damage`. It can't free itself, so a drone that locks the vine shuts it down.
     act2: true, migrate: 1, fireEvery: 6, damage: 200, cooldown: 12,
   },
+  palm: {
+    name: "Fan Palm", cost: 0, wattCost: 50, hp: 300, blurb: "Gusts blow its row back",
+    // a server-room cooling fan grown into a palm: every `fireEvery` seconds, when an enemy is within
+    // `range` tiles ahead, a gust shoves every walker in its row back `push` pixels (bosses don't budge).
+    // Each enemy is pushed a little less every time it's hit (x0.6), so it can't hold a lane on its own.
+    act2: true, smogProof: true, gust: 1, fireEvery: 7, push: 55, range: 5, cooldown: 14,
+  },
+  kanopy: {
+    name: "Kanopy Leaf", cost: 125, hp: 400, blurb: "Grows dew · clean air 3×3",
+    // Mongo Labs' big idea (level 10): a Mongo Leaf under a living canopy. It grows dew like a
+    // Mongo Leaf and keeps the air clean in the 3x3 around it (itself included), for good.
+    act2: true, clean: 1, firstDrop: 5, dropEvery: 11, cooldown: 15,
+  },
 };
 // Plants for Quick Battle, Atlas Infinite and Magenta (Act II plants need vents).
 export const BASE_PLANTS = Object.keys(PLANTS).filter((k) => !PLANTS[k].act2);
@@ -110,9 +123,22 @@ export const MUSES = {
   // it reaches: that plant is locked in and does nothing until the drone is shot down or a
   // Migration Vine next to it rips the drone off. Plants behind it in the row can shoot it.
   drone: { hp: 150, speed: 30, dps: 0, color: "#2f63c4", dark: "#4f555f", neon: "#ffb52e", size: 0.9, flies: true, lock: true },
+  // Hot Spare: a Tusker with a backup rack on its back. The first time it drops, it reboots
+  // (can't be hit for `rebootTime` seconds) and gets back up with `reboot` of its health. Once.
+  spare: { hp: 260, speed: 15, dps: 45, color: "#2c5cb8", dark: "#5a606b", neon: "#7dffb0", size: 1.05, tusker: true, reboot: 0.5, rebootTime: 1.6 },
   // Licence Auditor: slow, armoured clipboard bot; { } docs only do half damage to it
   auditor: { hp: 520, speed: 9, dps: 50, color: "#8d93a3", dark: "#5c6272", neon: "#ff6b3d", size: 1.15, armor: 0.5 },
+  // The Oracle: Monolith's fortune-telling AI, the Act II boss. Telegraphed prophecies (engine.js).
+  oracle: { hp: 5200, speed: 4.2, dps: 120, color: "#2a4f9e", dark: "#3d4350", neon: "#c9a2ff", size: 1.8, boss: true, oracle: true },
   overseer: { hp: 2800, speed: 4.5, dps: 120, color: "#9b86c9", dark: "#5e4a8a", neon: "#ffe75e", size: 1.75, boss: true, summonEvery: 14 },
+};
+
+// Level 10: Muses on the Grove's side. They march in from the left and walk right, fighting
+// whatever enemy they bump into. They're drawn with the Muse art, facing right.
+export const ALLIES = {
+  muse: { hp: 260, speed: 26, dps: 50 },
+  scout: { hp: 170, speed: 40, dps: 40 },
+  mega: { hp: 620, speed: 17, dps: 85 },
 };
 
 // A one-shot blast that hits a boss takes this much off instead of wiping it.

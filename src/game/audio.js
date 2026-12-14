@@ -67,6 +67,10 @@ const curTrack = () => editorTrack || special || PLAYLIST[current];
 let editorTrack = null; // when set, the song editor is playing this track on loop
 let editorLoop = null; // [fromStep, toStep) when the editor loops one section
 const BARS_PER_TRACK = 64; // each song plays 4 times through its 16 bars before the playlist moves on
+// Songs are 16 bars unless track.bars says longer (a multiple of 4). A longer song plays fewer
+// times through, so every song lasts about as long in the game.
+export const songBars = (T) => T?.bars || 16;
+const runBars = (T) => songBars(T) * Math.max(1, Math.round(BARS_PER_TRACK / songBars(T)));
 let current = 0; // set to a random song below, once the helpers exist
 // Shuffle is on unless the player turned it off.
 let shuffle = localStorage.getItem("mvm-shuffle") !== "0";
@@ -126,10 +130,10 @@ export async function renderSong(track, { passes = 1, from = 0 } = {}) {
   let ctx;
   try {
     editorTrack = game ? null : track; editorLoop = null; surge = false; special = game ? track : null; tempoScale = 1;
-    const steps = 16 * BAR * passes;
+    const steps = songBars(track) * BAR * passes;
     // how long one pass lasts (a song may change tempo as it goes)
     let len = 0;
-    const first = from * 16 * BAR;
+    const first = from * songBars(track) * BAR;
     for (let i = first; i < first + steps; i++) {
       const sk = smogcoreAt(track, i);
       const bpm = sk >= 0 && track.smogcore.bpm ? track.smogcore.bpm[0] + (track.smogcore.bpm[1] - track.smogcore.bpm[0]) * sk : track.bpm;
@@ -482,7 +486,7 @@ export function speak(text, volume = 1) {
 }
 function calloutStep(T, i, t) {
   if (!T.callouts?.length) return;
-  const loopBar = Math.floor(i / BAR) % 16;
+  const loopBar = Math.floor(i / BAR) % songBars(T);
   const s = i % BAR;
   for (const c of T.callouts) {
     if (c.bar === loopBar && c.step === s) {
@@ -567,7 +571,7 @@ function gearBell(freq, t, dur, vol = 0.06, { ratio = 3.53, depth = 2.2, bus = P
 
 // Rising chord-tone arpeggios (always in key): track.arps = [{ from, to, inst, oct }], bars 0-15.
 function arpStep(T, i, t, STEP) {
-  const bar = Math.floor(i / BAR) % 16, s = i % BAR;
+  const bar = Math.floor(i / BAR) % songBars(T), s = i % BAR;
   if (s % 2) return;
   const root = T.roots[bar % 4], shape = T.shapes[bar % 4], k = s / 2;
   for (const a of T.arps) {
@@ -628,11 +632,11 @@ function decayAt(i) {
 }
 // A motif stamp with solo: true has the hook rest under it, so the two never talk over each other.
 function soloMotifAt(T, barNo) {
-  const b = barNo % 16;
+  const b = barNo % songBars(T);
   return (T.motif || []).some((m) => m.solo && (b === m.bar || b === m.bar + 1));
 }
 function motifStep(T, i, t, STEP) {
-  const loopBar = Math.floor(i / BAR) % 16, s = i % BAR;
+  const loopBar = Math.floor(i / BAR) % songBars(T), s = i % BAR;
   const d = T.decay ? decayAt(i) : 0;
   for (const m of T.motif) {
     const def = MOTIFS[m.id || "mongo-vs-muse"];
@@ -641,7 +645,7 @@ function motifStep(T, i, t, STEP) {
     if (rel !== 0 && rel !== 1) continue;
     const at = rel * 16 + s;
     // m.alt: a different voice on each pass through the song in the game, so it never plays twice the same way
-    const inst = m.alt && !editorTrack ? m.alt[Math.floor(Math.floor(i / BAR) / 16) % m.alt.length] : m.inst;
+    const inst = m.alt && !editorTrack ? m.alt[Math.floor(Math.floor(i / BAR) / songBars(T)) % m.alt.length] : m.inst;
     const key = (m.key ?? T.roots[0]) + 12 * (m.oct ?? 1);
     // in a decay song the theme turns minor halfway, and starts losing notes near the end
     const minor = T.decay ? d > 0.5 : m.minor;
@@ -685,6 +689,7 @@ function scheduleStep(i, t) {
   if (T.arps) arpStep(T, i, t, STEP);
   if (T.lines) lineStep(T, i, t, STEP);
   if (T.sections.includes("sunrise")) return sunriseStep(T, i, t, STEP);
+  if (T.sections.includes("battle")) return battleStep(T, i, t, STEP);
   const ROOTS = T.roots, SHAPES = T.shapes, SECTIONS = T.sections, HOOK = T.hook;
   const BREAK_A = T.breaks[0], BREAK_B = T.breaks[1];
   const barNo = Math.floor(i / BAR);
@@ -1007,11 +1012,11 @@ const HANDOVER_KIT = (first) => ({
 // Written melodies: track.lines = [{ bar: start bar 0-15, inst (or a list, layered), alt?: a voice
 // per pass in the game, key?, oct?, notes: [[step from the start bar, semitones above the key, length]] }].
 function lineStep(T, i, t, STEP) {
-  const bar = Math.floor(i / BAR) % 16, s = i % BAR;
+  const bar = Math.floor(i / BAR) % songBars(T), s = i % BAR;
   for (const L of T.lines) {
     const at = (bar - L.bar) * 16 + s;
     if (at < 0) continue;
-    const inst = L.alt && !editorTrack ? L.alt[Math.floor(Math.floor(i / BAR) / 16) % L.alt.length] : L.inst;
+    const inst = L.alt && !editorTrack ? L.alt[Math.floor(Math.floor(i / BAR) / songBars(T)) % L.alt.length] : L.inst;
     const key = (L.key ?? T.roots[0]) + 12 * (L.oct ?? 1);
     for (const [st, n, len, vowel] of L.notes) if (st === at) for (const v of [].concat(inst)) {
       if (v === "voice" && vowel) voiceNote(midi(key + n), t, STEP * len * 0.95, vowel);
@@ -1191,6 +1196,151 @@ function sunriseStep(T, i, t, STEP) {
   if (blk === 1 && s === 13) birdsong(i, t, 0.3);
 }
 
+// ---- "battle": Act I's rhythm-battle band, one section for the whole song ----
+// A bouncy, punchy sing-off. The melodies are the track's written lines (riffs, and the Muse
+// and Mongo trading phrases); this section plays the band under them, and track.battle gives
+// each bar a role that decides how it backs them:
+//   count  a sung "three, two, one, go!" the first time through (a drum fill on later passes)
+//   intro  the band hits; square-lead "arrows" climb into the riff
+//   riff   full groove, on-beat stabs        muse   off-beat stabs, busy 16th hats (the Muse sings)
+//   mongo  on-beat stabs, open hats          hey    mongo, then the beat drops for a sung "hey!"
+//   duet   half time, big chords and a harp  rematch  a breakdown: kick and snaps, pan arpeggio, choir
+//   rush   breakcore: stuttered snares, dotted supersaw stabs
+//   trade  the two swap every half bar: off-beat then on-beat stabs, crash-free and tight
+//   final  the riff's groove with open hats and the biggest fills
+// The last bar of every 4 rolls into the next. Drums and bass are re-cut every bar.
+const BATTLE_ROLES = ["count", "intro", "riff", "riff", "muse", "muse", "mongo", "hey", "muse", "muse", "mongo", "mongo", "duet", "duet", "final", "final"];
+const BATTLE_KICKS = ["k.....k...k.....", "k.....k.k.......", "k..k..k...k.....", "k.....k...k..k..", "k.k...k...k...k.", "k.....kk..k....."];
+const BATTLE_BASS = [ // one bar each: semitones from the chord root (root, fifth, octaves only, so always in key)
+  [0, null, null, 0, null, null, 12, null, 0, null, null, 0, null, 7, null, 12],
+  [0, null, 12, null, 0, null, null, 7, null, 0, 12, null, 0, null, 7, null],
+  [0, null, null, null, 0, null, 12, 0, null, null, 0, null, 12, null, 7, null],
+  [0, null, 0, null, null, 12, null, 0, null, 0, null, null, 7, null, 0, 12],
+  [0, null, null, 0, null, null, 0, null, 12, null, null, 7, null, null, 0, null],
+];
+function clap(t, vol = 0.5) {
+  for (const [dt, v] of [[0, 0.7], [0.011, 0.55], [0.023, 1]]) noise(P.snare, t + dt, dt < 0.02 ? 0.02 : 0.14, { vol: vol * v, freq: 1500, q: 0.9 });
+  noise(P.snare, t, 0.09, { vol: vol * 0.35, freq: 4500, q: 0.6 });
+}
+function punchKick(t, vol = 0.95) {
+  kick(t, vol);
+  tone(P.kick, 2400, t, 0.012, { type: "square", vol: 0.05 * vol }); // the click on top
+}
+// sub bass with a quick 808-style pitch drop into each note, and a little grit for small speakers
+function sub808(freq, t, dur, vol = 1) {
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = "sine";
+  o.frequency.setValueAtTime(freq * 1.5, t); o.frequency.exponentialRampToValueAtTime(freq, t + 0.035);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.3 * vol, t + 0.006);
+  g.gain.setValueAtTime(0.3 * vol, t + dur * 0.75); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(P.bass); o.start(t); o.stop(t + dur + 0.02);
+  tone(P.bass, freq * 2, t, Math.min(dur, 0.15), { type: "square", vol: 0.035 * vol, cutoff: 900 });
+}
+function stab(root, tri, t, dur, vol = 0.03) { // a short plucky square chord
+  for (const iv of tri) tone(P.chords, midi(root + 24 + iv), t, dur, { type: "square", vol, cutoff: 2600 });
+}
+function battleStep(T, i, t, STEP) {
+  const N = songBars(T);
+  const barNo = Math.floor(i / BAR), s = i % BAR, lb = barNo % N;
+  const pass = editorTrack ? 0 : Math.floor(barNo / N) % 4;
+  const [root, shape] = T.prog?.[lb] || [T.roots[lb % 4], T.shapes[lb % 4]];
+  const tri = shape.slice(0, 3);
+  const R = (k) => rnd(barNo, k); // one choice per bar: different every bar, and every pass
+  let role = (T.battle || BATTLE_ROLES)[lb] || "riff";
+  if (surge && (role === "count" || role === "duet" || role === "rematch")) role = "riff";
+  if (role === "count" && pass) role = "intro";
+  const half = s < 8;
+  const muse = role === "muse" || (role === "trade" && half); // whose turn it is to sing
+  const blockEnd = lb % 4 === 3;
+  const nextRole = (T.battle || BATTLE_ROLES)[(lb + 1) % N];
+
+  // soft pad under everything (fuller in the breakdowns)
+  const big = role === "duet" || role === "rematch";
+  if (s === 0) for (const iv of tri) tone(P.chords, midi(root + 12 + iv), t, STEP * 16, { type: "triangle", vol: big ? 0.035 : 0.02, attack: STEP * 2 });
+  const prev = (T.battle || BATTLE_ROLES)[(lb + N - 1) % N];
+  if (s === 0 && role !== "count" && (lb % 4 === 0 || prev === "count") && role !== "rematch") noise(P.fx, t, 0.7, { vol: 0.2, freq: 7000, q: 0.4 }); // crash
+
+  // ---- "three, two, one, go!" ----
+  if (role === "count") {
+    const CALL = { 0: ["ee", 0], 4: ["oo", 0], 8: ["ah", 0], 12: ["oh", 12] }; // three, two, one... go!
+    if (CALL[s]) {
+      const [v, up] = CALL[s];
+      voiceNote(midi(T.roots[0] + 12 + tri[s === 12 ? 0 : 2] + up), t, STEP * (s === 12 ? 4 : 2.5), v, s === 12 ? 0.15 : 0.12);
+      tone(P.fx, midi(T.roots[0] + 36 + (s === 12 ? 12 : 7)), t, 0.09, { type: "square", vol: 0.04 }); // a blip on each count
+    }
+    if (s % 4 === 0) punchKick(t, s === 12 ? 0.95 : 0.6);
+    if (s % 2 === 0) hat(t, 0.06);
+    if (s === 12) noise(P.fx, t, STEP * 4, { vol: 0.18, freq: 400, q: 1, sweepTo: 8000 });
+    return;
+  }
+
+  // ---- drums ----
+  const roll = (from, n0 = 0.18) => { const n = s >= from + 2 ? 4 : 2; for (let k = 0; k < n; k++) snare(t + (STEP / n) * k, n0 + (s - from) * 0.06, 1 + (s - from) * 0.07); };
+  if (role === "duet") {
+    // half time: a big backbeat, and room for the voices
+    if (s === 0 || (s === 10 && R(31) < 0.6)) punchKick(t);
+    if (s === 8) { clap(t, 0.6); snare(t, 0.35, 0.9); }
+    if (s % 2 === 0) hat(t, s % 4 === 2 ? 0.1 : 0.06);
+    if (blockEnd && s >= 12) roll(12, 0.15);
+  } else if (role === "rematch") {
+    // the breakdown: a heartbeat kick, finger snaps, a shaker, then a riser and a roll back in
+    if (s === 0 || (s === 10 && lb % 2)) punchKick(t, 0.7);
+    if (s === 4 || s === 12) noise(P.snare, t, 0.07, { vol: 0.14, freq: 2200, q: 1.2 });
+    noise(P.hats, t, 0.03, { vol: s % 4 === 2 ? 0.045 : 0.022, freq: 7500, q: 3 });
+    if (nextRole !== "rematch" && s === 0) noise(P.fx, t, STEP * 16, { vol: 0.2, freq: 300, q: 1, sweepTo: 9000 });
+    if (nextRole !== "rematch" && s >= 8) roll(8, 0.1);
+  } else if (role === "hey" && s >= 12) {
+    // the beat drops out for a beat: a sung "hey!" hands the mic back
+    if (s === 12) voiceNote(midi(root + 24 + tri[2]), t, STEP * 2, "ee", 0.13);
+    if (s === 14) clap(t, 0.5);
+  } else if (blockEnd && s >= 12) {
+    roll(12, role === "final" ? 0.22 : 0.18); // a roll that pitches up into the next phrase
+    if ((role === "final" || nextRole === "count") && s === 12) noise(P.fx, t, STEP * 4, { vol: 0.2, freq: 300, q: 1, sweepTo: 9000 });
+  } else {
+    const kicks = lb % 4 === 0 ? BATTLE_KICKS[0] : BATTLE_KICKS[Math.floor(R(21) * BATTLE_KICKS.length)];
+    const rush = role === "rush";
+    if (kicks[s] === "k") punchKick(t);
+    if (s === 4 || s === 12) { clap(t, 0.55); snare(t, 0.3, 1.05); }
+    else if (rush && rnd(i, 22) < 0.22) { snare(t, 0.3, 1.2); snare(t + STEP / 2, 0.24, 1.35); } // breakcore stutters
+    else if (rush && s % 2 === 1 && rnd(i, 23) < 0.3) snare(t, 0.4, 0.75 + rnd(i, 27) * 0.5); // pitched snare edits
+    else if (s % 2 === 1 && rnd(i, 24) < 0.12) snare(t, 0.1, 1.4); // ghost
+    // hats: 16ths with accents; busier when the Muse is singing, with 32nd rolls now and then
+    const hroll = (muse && s % 8 >= 4 && R(25 + (half ? 0 : 1)) < 0.6) || (s === 14 && R(26) < 0.3);
+    if (hroll) { hat(t, 0.08); hat(t + STEP / 2, 0.06); }
+    else if (muse || rush || s % 2 === 0 || role === "final") hat(t, s % 4 === 2 ? 0.12 : s % 2 ? 0.05 : 0.08);
+    if (s % 4 === 2 && !muse && (role === "mongo" || role === "hey" || role === "final" || role === "trade")) noise(P.hats, t, 0.12, { vol: 0.035, freq: 8000, q: 1 }); // open hat
+  }
+
+  // ---- bass ----
+  const handover = role === "hey" && s >= 12;
+  if (role === "duet") {
+    if (s === 0 || s === 10) sub808(midi(root - 12 + (s === 10 ? 7 : 0)), t, STEP * (s === 0 ? 9.5 : 5.5));
+  } else if (role === "rematch") {
+    if (s === 0) sub808(midi(root - 12), t, STEP * 7, 0.8);
+    if (s === 10 && lb % 2) sub808(midi(root - 12 + 7), t, STEP * 5, 0.7);
+  } else if (!handover && !(blockEnd && s >= 14)) {
+    const line = BATTLE_BASS[Math.floor(R(41) * BATTLE_BASS.length)];
+    const v = line[s];
+    if (v !== null) { let len = 1; while (s + len < 16 && len < 4 && line[s + len] === null) len++; sub808(midi(root - 12 + v), t, STEP * len * 0.92); }
+  }
+
+  // ---- chords: who's singing decides the stabs ----
+  if (role === "duet") {
+    if (s === 0) supersaw(root, tri, t, STEP * 15, 0.017);
+    if (s % 2 === 0) { const k = s / 2 + (lb % 2) * 8; motifNote("harp", midi(root + 12 + tri[k % 3] + 12 * (Math.floor(k / 3) % 2)), t, STEP * 2); }
+  } else if (role === "rematch") {
+    // a steel-pan arpeggio climbing through the chord, and a soft "oo" choir
+    if (s % 2 === 0) { const k = s / 2; motifNote("pan", midi(root + 12 + tri[k % 3] + 12 * Math.floor(k / 3)), t, STEP * 1.6); }
+    if (s === 0) for (const iv of tri) vox(midi(root + 12 + iv), t, STEP * 16, "oo", 0.03, 0, STEP * 5);
+  } else if (role === "rush") {
+    if (s === 0 || s === 3 || s === 6 || s === 10) supersaw(root, tri, t, STEP * 1.2, 0.019); // dotted stabs
+  } else if (!handover) {
+    if (muse) { if (s % 4 === 2) stab(root, tri, t, STEP * 0.9, 0.028); } // off-beat, needling
+    else if (role === "trade" ? s === 8 || s === 11 || s === 14 : s === 0 || s === 3 || s === 6 || s === 10 || (s === 13 && !blockEnd)) stab(root, tri, t, STEP * 1.2, 0.032);
+    if (role === "intro" && s >= 8 && s % 2 === 0) tone(P.lead, midi(root + 24 + tri[(s - 8) / 2 % 3] + 12 * Math.floor((s - 8) / 6)), t, STEP * 0.8, { type: "square", vol: 0.045 }); // arrows into the riff
+  }
+}
+
 function startMusic() {
   if (musicOn || !ac) return;
   musicOn = true;
@@ -1204,7 +1354,7 @@ function startMusic() {
       scheduleStep(step, nextTime);
       step++;
       if (special && specialBars && step >= specialBars * BAR) { stopMusic(); return; }
-      if (step >= BARS_PER_TRACK * BAR && !surge && !editorTrack && !special) {
+      if (step >= runBars(curTrack()) * BAR && !surge && !editorTrack && !special) {
         if (repeat) step = 0; // play the same song again from the top
         else nextTrack();
       }

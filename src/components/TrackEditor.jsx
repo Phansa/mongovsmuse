@@ -23,6 +23,7 @@ const SECTION_INFO = {
   foundry: "Cold tick, slow heartbeat and a low minor pad: where Last Light leaves off",
   smog: "Fast foundry breakcore, cut up fresh every bar: reese bass, steam-organ stabs, anvil, pistons, gear-bell sparks",
   sunrise: "Act I's sunny arc, all 16 bars: dawn (no drums), the band, a half-time bridge, the full grove. Drums and bass vary every bar",
+  battle: "Act I's sing-off band for the whole song: each bar's role (count-in, riff, Muse, Mongo, duet, rematch, rush, trade, finale) is set in the song's battle list. Drums and bass vary every bar",
   meadow: "No machines: warm pad, plucked figure, birdsong. In a decay song it sours into soot as it plays",
 };
 const DRUMS = [["k", "Kick"], ["s", "Snare"], ["g", "Ghost"]];
@@ -60,7 +61,9 @@ function songProblem(t) {
   if (typeof t.bpm !== "number" || t.bpm < 40 || t.bpm > 300) return "bpm must be a number from 40 to 300";
   if (!Array.isArray(t.roots) || t.roots.length !== 4 || !t.roots.every((r) => Number.isFinite(r))) return "roots must be 4 note numbers";
   if (!Array.isArray(t.shapes) || t.shapes.length !== 4 || !t.shapes.every((sh) => Array.isArray(sh) && sh.length && sh.every(Number.isFinite))) return "shapes must be 4 chords";
-  if (!Array.isArray(t.sections) || t.sections.length !== 4 || !t.sections.every((x) => x in SECTION_INFO)) return `sections must be 4 of: ${Object.keys(SECTION_INFO).join(", ")}`;
+  const bars = t.bars ?? 16;
+  if (!Number.isInteger(bars) || bars < 16 || bars > 64 || bars % 4) return "bars must be a multiple of 4 from 16 to 64";
+  if (!Array.isArray(t.sections) || t.sections.length !== bars / 4 || !t.sections.every((x) => x in SECTION_INFO)) return `sections must be ${bars / 4} of: ${Object.keys(SECTION_INFO).join(", ")}`;
   if (t.breaks && (!Array.isArray(t.breaks) || t.breaks.length !== 2 || !t.breaks.every((x) => typeof x === "string" && x.length === 16))) return "breaks must be two 16-step patterns";
   if (t.hook && (!Array.isArray(t.hook) || t.hook.length !== 32)) return "hook must have 32 steps";
   if (t.bass && (!Array.isArray(t.bass) || t.bass.length !== 32)) return "bass must have 32 steps";

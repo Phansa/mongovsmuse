@@ -38,3 +38,22 @@ test("First Light in the Grove is an Act I track, in D major, with its own theme
   for (const L of t.lines) for (const [, n] of L.notes) assert.ok(inKey(t.roots[0] + n), `line note ${n} is in D major`);
   for (const v of t.bass) if (v !== null) assert.ok([0, 7, 12].includes(v), "bass sticks to root, fifth and octave");
 });
+
+test("Root Note Showdown is a 36-bar Act I track in A major, at one tempo", () => {
+  const t = T.DEFAULT_TRACKS.find((x) => x.name === "Root Note Showdown");
+  assert.ok(t && !t.act2 && !t.editorOnly && !t.victory, "plays in the Act I / main playlist");
+  assert.ok(!t.smogcore, "no tempo change");
+  assert.equal(t.bars, 36);
+  assert.equal(t.sections.length, t.bars / 4, "one section per 4 bars");
+  assert.equal(t.prog.length, t.bars, "one chord per bar");
+  assert.equal(t.battle.length, t.bars, "one band role per bar");
+  const A = new Set([0, 2, 4, 5, 7, 9, 11]); // A major, relative to A
+  const inKey = (n) => A.has((((n - 45) % 12) + 12) % 12);
+  for (const [root, shape] of t.prog) for (const n of shape) assert.ok(inKey(root + n), `chord tone ${root + n} is in A major`);
+  for (const L of t.lines) {
+    for (const [st, n] of L.notes) assert.ok(inKey(45 + n), `line note ${n} is in A major`);
+    const end = L.bar * 16 + Math.max(...L.notes.map(([st, , len]) => st + len));
+    assert.ok(end <= t.bars * 16, `line at bar ${L.bar + 1} ends inside the song`);
+  }
+  for (const m of t.motif) assert.ok(m.bar + 2 <= t.bars, "motif fits in the song");
+});

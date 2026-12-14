@@ -2,6 +2,10 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.30.0
+- New Act I song "Root Note Showdown" (150 bpm, A major): a sing-off where the Muse and Mongo trade sung synth-voice phrases over a punchy beat. Part one has a "three, two, one, go!" count-in, the riff, two rounds and the main theme on brass. Part two (the rematch) adds a breakdown, a new brass riff over breakcore drums and faster and faster trades, until the two sing together in harmony. Open it at ?editor/rootnoteshowdown.
+- Songs can now be longer than 16 bars (`bars`, a multiple of 4). Root Note Showdown is 36 bars.
+
 ## 1.29.0
 - Level 9: hack a server rack. Tap a rack (no card selected) and spend ⚡100 to flash it with Mongo: it becomes a Grove Node that fires green docs down its lane, ignores the smog, and keeps whatever health the rack had left. Racks show a "⚡100 hack" tag once you can afford it. The level 9 demo and cutscene show it.
 

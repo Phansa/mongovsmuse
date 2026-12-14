@@ -16,11 +16,11 @@ export const START_DEW = 100;
 export const PLANTS = {
   leaf: {
     name: "Mongo Leaf", cost: 50, hp: 300, blurb: "Grows dew",
-    firstDrop: 6, dropEvery: 11,
+    firstDrop: 6, dropEvery: 11, cooldown: 5,
   },
   brace: {
     name: "Brace Sprout", cost: 100, hp: 300, blurb: "Fires { } docs",
-    fireEvery: 1.4, damage: 20, lanes: [0],
+    fireEvery: 1.4, damage: 20, lanes: [0], cooldown: 5,
   },
   twin: {
     name: "Twin Brace", cost: 200, hp: 300, blurb: "Fires 2 docs",

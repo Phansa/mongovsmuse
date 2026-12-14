@@ -68,8 +68,8 @@ export const PLANTS = {
     act2: true, smogProof: true, fireEvery: 2.2, damage: 34, chain: 3, chainRange: 150, cooldown: 15,
   },
   fern: {
-    name: "Scrubber Fern", cost: 50, hp: 300, blurb: "Clears smog nearby",
-    act2: true, clean: 1, lifetime: 60, cooldown: 12, // wilts after 60 seconds
+    name: "Scrubber Fern", cost: 50, hp: 300, blurb: "Clean air 3×3 · one at a time",
+    act2: true, clean: 1, lifetime: 60, cooldown: 60, // wilts after 60 seconds; the cooldown matches, so only one at a time
   },
 };
 // Plants for Quick Battle, Atlas Infinite and Magenta (Act II plants need vents).

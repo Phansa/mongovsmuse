@@ -88,7 +88,7 @@ export const DEMOS = {
   },
   fern: {
     title: "Scrubber Fern", card: "fern", dur: 8, smog: 0.5, label: "New plant: Scrubber Fern · Smog 50%",
-    text: "Smog 50%: all plants at half power. Scrubber Fern clears the air in the 3×3 around it, so the plants next to it work at full power. It wilts after 60 seconds: watch its ring.",
+    text: "Smog 50%: all plants at half power. Scrubber Fern clears the air in the 3×3 around it, so the plants next to it work at full power. It lasts 60 seconds (watch its ring), and the next one is ready just as it wilts, so you only get one at a time: place it where it matters most.",
     setup: ({ plant, sim }) => {
       for (const r of [1, 3]) plant("leaf", r, 0);
       for (const p of sim.grid.flat()) if (p) { p.timer = 3; p.period = 11; }

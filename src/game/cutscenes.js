@@ -111,7 +111,7 @@ export const CUTSCENES = {
     { who: "architect", text: "A Smog Belcher. The longer one lives, the thicker the smog gets, and it never clears. Take them down first!" },
     { who: "mongo", text: "But how do we fight with half our power?" },
     { who: "architect", text: "Mongo Labs has been growing something in the back greenhouse. A fern that scrubs the air clean." },
-    { who: "narrator", text: "New plants! Scrubber Fern clears the smog in the 3×3 around it for 60 seconds, then wilts. Coolant Lily floats on the stream, the only thing that grows there, and slows Tuskers as they wade." },
+    { who: "narrator", text: "New plants! Scrubber Fern clears the smog in the 3×3 around it for 60 seconds, then wilts. You can only grow one at a time. Coolant Lily floats on the stream, the only thing that grows there, and slows Tuskers as they wade." },
     { who: "mongo", text: "Clean air, full power, web scale. Let's go!" },
   ],
 };

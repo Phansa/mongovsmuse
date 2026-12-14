@@ -2,6 +2,9 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.4.3
+- Scrubber Fern's cooldown now matches its 60-second lifetime, so only one can be alive at a time; card, demo and cutscene explain it.
+
 ## 1.4.2
 - Level 7 is now "The Oplog River", turned into a data swamp by Monolith's runoff.
 - Smog Belchers raise the smog for good the longer they live (+1% every 2 seconds, up to +25% a level).

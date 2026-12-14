@@ -56,7 +56,7 @@ export const CUTSCENES = {
       set: { mongo: { x: 250, show: true }, architect: { x: 700, show: true, form: "overseer" } } },
     { who: "mongo", text: "We're web scale. We were ALWAYS web scale." },
     { who: "overseer", text: "Web scale? Hah. Let me show you... ENTERPRISE... SCALE!", set: { architect: { form: "golden" } } },
-    { who: "mongo", text: "He's... glowing?! His hood is standing straight up!" },
+    { who: "mongo", text: "He's... glowing?!" },
     { who: "overseer", text: "Maximum headcount! Infinite budget! I'll be onboarding recruits the whole time." },
     { who: "mongo", text: "We'll need extra firepower to face him. Drop Bloom! TTL Thistle! You're standing by?" },
     { who: "narrator", text: "Drop Bloom wipes a 3×3 area and TTL Thistle expires a whole row. Save them for the Overseer!" },

@@ -409,7 +409,7 @@ export default function App() {
             <Overlay status={snap.status} paused={paused} onResume={() => setPaused(false)} stats={snap.stats} time={snap.time} stars={stars}
               title={snap.status === "won" ? (levelIdx === CAMPAIGN.length - 1 ? "The Grove is web scale!" : `${CAMPAIGN[levelIdx].title}: cleared!`) : null}
               actions={snap.status === "won"
-                ? [...(levelIdx + 1 < CAMPAIGN.length ? [{ label: "Next level ▶", onClick: () => startLevel(levelIdx + 1) }] : []), { label: "🗺 Level map", onClick: openMap }]
+                ? (levelIdx + 1 < CAMPAIGN.length ? [{ label: "Next level ▶", onClick: () => startLevel(levelIdx + 1) }] : [])
                 : [{ label: "Try again", onClick: () => startLevel(levelIdx, { skipIntro: true }) }, { label: "🗺 Level map", onClick: openMap }]} />
           ) : mode === "endless" ? (
             <Overlay status={snap.status} paused={paused} onResume={() => setPaused(false)} stats={snap.stats} time={snap.time}

@@ -267,6 +267,11 @@ button.on { border-color: #8be05a; background: #24502f; }
 .modes button.act2 { border-color: #a07a50; }
 .modes button.act2.on { border-color: #ffb070; box-shadow: 0 0 16px #ff8a3d; background: #3a2a1a; }
 .modes button:disabled { opacity: .5; cursor: default; }
+/* Act III teaser: not playable yet, so it sits under the two acts in neon cyberpunk colours */
+.mode-row.act3-row { border-top: none; padding-top: 0; }
+.modes .mode-row button.act3 { width: 514px; opacity: 1; border-style: dashed; border-color: #ff3fd8; color: #ffd6f6;
+  background: linear-gradient(90deg, rgba(60, 10, 70, .85), rgba(10, 40, 70, .85)); box-shadow: 0 0 12px rgba(255, 63, 216, .35); }
+.modes button.act3 small { color: #7ff3ff; opacity: .9; }
 .levels .level.soon { opacity: .35; }
 .modes button, .levels .level {
   display: flex; flex-direction: column; align-items: center; gap: 2px;

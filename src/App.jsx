@@ -496,6 +496,11 @@ export default function App() {
                     🏭 Campaign Act II<small>{act2Open() ? "The Smog of Monolith · new!" : "🔒 Beat Act I to unlock"}</small>
                   </button>
                 </div>
+                <div className="mode-row act3-row">
+                  <button className="act3 soon" disabled aria-label="Campaign Act III, coming soon">
+                    🌐 Campaign Act III<small>Coming soon · the network is listening…</small>
+                  </button>
+                </div>
                 <div className="mode-row">
                   <button className={choice === 2 ? "on" : ""} onClick={startClassic} onPointerEnter={() => setChoice(2)}>
                     ⚔️ Quick Battle<small>One classic level</small>

@@ -329,20 +329,42 @@ function resumeAudio() {
   try { const p = ac.resume(); if (p && p.catch) p.catch(() => {}); } catch { /* needs a tap first */ }
 }
 let pageLifeWatched = false;
+// Set when the page went to the background with sound on. iOS Safari can hand back a
+// context that says "running" but stays silent, or that never resumes at all (WebKit
+// bugs 263627 and 276016), so on a phone the first tap after coming back throws the old
+// context away and builds a fresh one. The song keeps its place: only the sound nodes change.
+let leftPage = false;
+const touchDevice = typeof navigator !== "undefined" && navigator.maxTouchPoints > 0;
+function rebuildAudio() {
+  const old = ac, wasOn = musicOn;
+  clearInterval(timer); musicOn = false;
+  try { old.close().catch(() => {}); } catch { /* already closed */ }
+  ac = null; master = musicBus = trackBus = padBus = sfxBus = decayFilter = null;
+  P = {}; noiseBuf = null; reverbBuf = null; stingOut = null; s0Mix = null;
+  ensureAudio();
+  if (ac && wasOn && !musicHold) startMusic();
+}
 function watchPageLife() {
   if (pageLifeWatched || typeof document === "undefined") return;
   pageLifeWatched = true;
-  const live = ac;
-  // Pause the clock ourselves while hidden: a context we suspended comes back far more
-  // reliably on iOS than one the system interrupted, and no notes pile up meanwhile.
-  const onHide = () => { if (live.state === "running") live.suspend().catch(() => {}); };
-  const onShow = () => { if (document.visibilityState !== "hidden" && ac === live) resumeAudio(); };
+  // Pause the clock ourselves while hidden, so no notes pile up meanwhile.
+  const onHide = () => {
+    if (!ac || rendering) return;
+    leftPage = true;
+    if (ac.state === "running") ac.suspend().catch(() => {});
+  };
+  const onShow = () => { if (document.visibilityState !== "hidden") resumeAudio(); };
+  // iOS only lets a context restart (or a new one start) from a real tap.
+  const onTap = () => {
+    if (!ac || rendering) return;
+    if (leftPage && touchDevice) { leftPage = false; rebuildAudio(); }
+    else { leftPage = false; resumeAudio(); }
+  };
   document.addEventListener("visibilitychange", () => (document.visibilityState === "hidden" ? onHide() : onShow()));
   window.addEventListener("pagehide", onHide);
   window.addEventListener("pageshow", onShow);
   window.addEventListener("focus", onShow);
-  // iOS only lets a context restart from a real tap; touchend and click count there.
-  for (const ev of ["touchend", "click", "pointerdown", "keydown"]) window.addEventListener(ev, onShow, { capture: true, passive: true });
+  for (const ev of ["touchend", "click", "pointerdown", "keydown"]) window.addEventListener(ev, onTap, { capture: true, passive: true });
 }
 
 // While held (during cutscenes) the music stays off, whatever else asks for it.

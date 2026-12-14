@@ -2,6 +2,9 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.37.2
+- Music now really comes back on iPhone after switching apps. Safari can hand back its sound silent for good, so on a phone the first tap after you return rebuilds the game's sound from scratch, and the song carries on where it was.
+
 ## 1.37.1
 - Kero the toad now wears a headband with a metal plate engraved with a leaf in curly braces, { leaf }, the Grove's own emblem (it replaces his chef's bandana).
 

@@ -2,6 +2,9 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 2.3.2
+- Fix: on the home screen, highlighting Campaign Act III or Magenta (hover or arrow keys) now shows Magenta's TV on the right, saying hello. It stays there on the Act III level map.
+
 ## 2.3.1
 - Fix: developer mode is now a checkbox next to "Report a bug" in the footer, instead of a button on the home screen that overlapped the other buttons on phones. The phone's full-screen home and level map pages show the footer links (and the checkbox) at the bottom. It works the same: every level opens and your real save is untouched.
 

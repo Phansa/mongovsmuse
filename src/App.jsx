@@ -775,6 +775,9 @@ export default function App() {
         // the last Act II level: the Oracle herself looms beside the board
         const oracle = !intro && mode === "campaign" && CAMPAIGN[levelIdx]?.id === "oracle";
         if (oracle) return <SideCharacter who="oracle" quote="I have foreseen all of this." line={lines.muse} />;
+        // Magenta (the AI gardener's TV) while the Act III or Magenta mode button is highlighted, and on the Act III map
+        if ((intro === "begin" && (choice === 4 || choice === 5)) || (intro === "map" && mapAct === 3))
+          return <SideCharacter who="magenta" quote="Hello! I am Magenta. How can I help you today?" line={lines.muse} />;
         // Act III: a smiling Coalition Muse (on the home screen too, while Act III is highlighted)
         const coalition = intro === "begin" ? choice === 5 : intro === "map" ? mapAct === 3 : snap.act3;
         if (coalition) return <SideCharacter who="muse" quote="The Coalition is here to help." line={lines.muse} />;

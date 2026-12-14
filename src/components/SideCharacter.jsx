@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { drawLeafPlant, drawMuse, mouthOpen } from "../game/sprites.js";
+import { drawLeafPlant, drawMuse, drawMagentaTV, mouthOpen } from "../game/sprites.js";
 
 // A big animated character beside the board with a speech bubble.
 export default function SideCharacter({ who, quote, line }) {
@@ -23,6 +23,10 @@ export default function SideCharacter({ who, quote, line }) {
         if (who === "mongo") {
           const bob = talk > 0 ? Math.abs(Math.sin(t * 6)) * 2.5 : 0;
           drawLeafPlant(ctx, c.width / 2, c.height / 2 - bob, 2.6, t, false, talk);
+        } else if (who === "magenta") {
+          // Magenta, the AI gardener: its TV floating in place, grinning
+          const bob = Math.sin(t * 1.8) * 5;
+          drawMagentaTV(ctx, c.width / 2, c.height / 2 + 20 + bob, 1.55, t, { talk });
         } else if (who === "oracle") {
           // the Oracle hovering in place, crystal ball flaring while she speaks
           const bob = Math.sin(t * 1.4) * 4;
@@ -56,7 +60,7 @@ export default function SideCharacter({ who, quote, line }) {
   }, [who]);
 
   return (
-    <aside className={`side ${who}${who === "tusker" || who === "oracle" ? " muse" : ""}`}>
+    <aside className={`side ${who}${who === "tusker" || who === "oracle" || who === "magenta" ? " muse" : ""}`}>
       <div key={line || quote} className={`bubble${line ? " talking" : ""}`}>{line || quote}</div>
       <canvas ref={ref} width={220} height={300} />
     </aside>

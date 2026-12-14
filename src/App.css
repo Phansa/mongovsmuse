@@ -116,6 +116,7 @@ footer { font-size: 12px; opacity: .55; padding: 12px; text-align: center; }
 .stage { display: flex; align-items: flex-start; justify-content: center; gap: 12px; width: 100%; }
 .side { flex: 0 0 180px; display: flex; flex-direction: column; align-items: center; margin-top: 90px; }
 .side canvas { width: 180px; height: auto; }
+.side.magenta .bubble { border-color: #ff4fd8; color: #ffd1f3; }
 .bubble {
   position: relative; max-width: 190px; padding: 10px 14px; border-radius: 16px;
   font-weight: bold; font-size: 16px; text-align: center; line-height: 1.25;
@@ -767,3 +768,11 @@ button.on { border-color: #8be05a; background: #24502f; }
   border-radius: 14px; border: 2px solid #7dff9a; background: rgba(10, 40, 24, .92); color: #eaffef; box-shadow: 0 0 22px rgba(125, 255, 154, .7); animation: finisher-pulse 1s ease-in-out infinite; }
 @keyframes finisher-pulse { 50% { box-shadow: 0 0 34px rgba(125, 255, 154, 1); } }
 @media (max-width: 760px) { .finisher-btn { font-size: 16px; padding: 8px 16px; bottom: 8px; } }
+
+/* Magenta (the AI gardener's TV) on the right of the home screen and the Act III map */
+.side.magenta.muse .bubble { background: #2a0b3a; border-color: #ff4fd8; color: #ffd1f3; box-shadow: 0 0 14px rgba(255, 79, 216, .45); animation: pop .25s ease-out; }
+.side.magenta.muse .bubble::after { border-top-color: #ff4fd8; }
+.side.magenta.muse .bubble { text-shadow: none; }
+.side.magenta.muse canvas { filter: drop-shadow(0 0 16px rgba(255, 79, 216, .45)); }
+@media (max-width: 1340px) { .side.magenta.muse .bubble::after { border-top-color: transparent; border-left-color: #ff4fd8; } }
+@media (max-height: 520px) and (orientation: landscape) { .side.magenta.muse .bubble::after { border-left-color: transparent; border-top-color: #ff4fd8; } }

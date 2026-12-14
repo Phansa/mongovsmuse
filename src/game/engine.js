@@ -364,7 +364,7 @@ function nextDemo(st) {
   d.i++;
   if (d.i >= d.list.length) { st.demo = null; return; }
   const def = DEMOS[d.list[d.i]];
-  const sim = createState({ spawns: [{ t: 1e9, type: "muse" }], checkpoint: { t: 1e9, warn: 0, length: 0 }, startDew: 1e6, vents: def.vents, startWatts: 1e6, label: def.card ? `New plant: ${def.title}` : def.title });
+  const sim = createState({ spawns: [{ t: 1e9, type: "muse" }], checkpoint: { t: 1e9, warn: 0, length: 0 }, startDew: 1e6, vents: def.vents, smog: def.smog, startWatts: 1e6, label: def.label || (def.card ? `New plant: ${def.title}` : def.title) });
   sim.sandbox = true;
   const api = {
     sim,

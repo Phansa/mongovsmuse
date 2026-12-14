@@ -353,6 +353,21 @@ export default function TrackEditor() {
         ))}
       </div>
 
+      <h2>Steam kit <small>Steampunk colour, used by the Act II songs. Tick a sound to add it to this song.</small></h2>
+      <div className="callouts steam-kit">
+        <div className="row">
+          {[["hiss", "Steam hiss"], ["organ", "Wheezing organ"], ["musicbox", "Music box lead"], ["calliope", "Steam calliope lead"], ["whistle", "Factory whistle"], ["crackle", "Gramophone crackle"]].map(([k, label]) => (
+            <label key={k}><input type="checkbox" checked={!!track.steam?.[k]} onChange={(e) => { const v = e.target.checked; edit((t) => { t.steam = { ...(t.steam || {}), [k]: v }; }); }} /> {label}</label>
+          ))}
+        </div>
+        <div className="row">
+          <label>Pipe clanks <input className="name pattern" maxLength={16} value={track.steam?.clank || ""} placeholder="x = metal, o = pipe, . = rest"
+            onChange={(e) => { const v = e.target.value; edit((t) => { t.steam = { ...(t.steam || {}), clank: v }; }); }} /></label>
+          <label>Anvil <input className="name pattern" maxLength={16} value={track.steam?.anvil || ""} placeholder="a = strike, . = rest"
+            onChange={(e) => { const v = e.target.value; edit((t) => { t.steam = { ...(t.steam || {}), anvil: v }; }); }} /></label>
+        </div>
+      </div>
+
       <h2>Callouts <small>Spoken words on the beat (uses your browser's built-in voice). Bar 1–16 of the loop, step 1–16 within the bar (1, 5, 9, 13 are the beats).</small></h2>
       <div className="callouts">
         {(track.callouts || []).map((co, i) => (

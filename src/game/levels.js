@@ -81,7 +81,7 @@ export const CAMPAIGN = [
   {
     id: "smoke", act: 2, title: "Smoke on the Horizon", blurb: "25% smog. Heat Vents, Thermal Moss, Arc Orchid, and Licence Auditors.",
     plants: ["leaf", "brace", "twin", "ivy", "root", "shard", "drop", "ttl", "moss", "orchid"], startDew: 225,
-    intro: "smog", unlocks: ["moss", "orchid"], demos: ["moss", "orchid", "auditor"],
+    intro: "smog", unlocks: ["moss", "orchid"], demos: ["smog", "moss", "orchid", "auditor"],
     smog: 0.25, vents: [{ r: 0, c: 5 }, { r: 2, c: 6 }, { r: 4, c: 5 }],
     build: () => ({
       spawns: waves((add) => {

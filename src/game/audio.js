@@ -396,6 +396,30 @@ function steamStep(T, i, t, STEP) {
   if (c === "o") { tone(P.fx, 420, t, 0.22, { type: "triangle", vol: 0.16, slideTo: 380 }); tone(P.fx, 633, t, 0.18, { type: "square", vol: 0.04 }); }
   if (st.hiss && s === 0 && barNo % 2 === 0) noise(P.fx, t, STEP * 6, { vol: 0.1, freq: 5000, q: 0.3, sweepTo: 1500 });
   if (st.organ && s === 0) for (const n of shape.slice(0, 3)) tone(P.chords, midi(root + 12 + n), t, STEP * 15, { type: "sawtooth", vol: 0.02, attack: STEP * 3, cutoff: 900, detune: 14 });
+  // anvil: heavy foundry strikes ("a" in the 16-step pattern)
+  if (st.anvil?.[s] === "a") {
+    tone(P.fx, 2350, t, 0.25, { type: "square", vol: 0.035 }); tone(P.fx, 3520, t, 0.18, { type: "triangle", vol: 0.04 });
+    tone(P.fx, 180, t, 0.12, { type: "triangle", vol: 0.25, slideTo: 90 }); noise(P.fx, t, 0.05, { vol: 0.25, freq: 2500, q: 1 });
+  }
+  // factory whistle at the start of each 4-bar section
+  if (st.whistle && s === 0 && barNo % 4 === 0) {
+    tone(P.fx, midi(root + 36), t, STEP * 10, { type: "sine", vol: 0.07, attack: 0.08, slideTo: midi(root + 33) });
+    tone(P.fx, midi(root + 43), t, STEP * 10, { type: "sine", vol: 0.04, attack: 0.08, slideTo: midi(root + 40) });
+    noise(P.fx, t, STEP * 8, { vol: 0.06, freq: 2600, q: 6 });
+  }
+  // gramophone crackle: a bed of hiss and random pops, like an old record
+  if (st.crackle) {
+    if (s === 0) noise(P.fx, t, STEP * 16, { vol: 0.025, freq: 3500, q: 0.4 });
+    const r = Math.sin(i * 12.9898) * 43758.5453; // deterministic per step
+    if (r - Math.floor(r) < 0.45) noise(P.fx, t + STEP * (r - Math.floor(r)), 0.008, { vol: 0.18, freq: 4000, q: 0.7 });
+  }
+}
+// Steam calliope: a breathy, slightly out-of-tune whistle organ.
+function calliope(freq, t, dur, vol = 0.07) {
+  tone(P.lead, freq, t, dur, { type: "triangle", vol, attack: 0.02 });
+  tone(P.lead, freq * 1.004, t, dur, { type: "sine", vol: vol * 0.7, attack: 0.03, detune: 14 });
+  tone(P.lead, freq * 2, t, dur * 0.8, { type: "sine", vol: vol * 0.25, attack: 0.02 });
+  noise(P.lead, t, Math.min(dur, 0.12), { vol: vol * 0.9, freq: Math.min(9000, freq * 3), q: 3 });
 }
 
 // The leitmotif (or any motif from motifs.js) stamped into a track:
@@ -411,6 +435,9 @@ export function motifNote(inst, freq, t, dur, bus) {
   } else if (inst === "organ") {
     tone(b, freq, t, dur, { type: "sawtooth", vol: 0.045, attack: 0.05, cutoff: 1100, detune: 12 });
     tone(b, freq / 2, t, dur, { type: "square", vol: 0.02, attack: 0.05, cutoff: 700 });
+  } else if (inst === "calliope") {
+    if (bus) { tone(b, freq, t, dur, { type: "triangle", vol: 0.08, attack: 0.02 }); tone(b, freq * 1.004, t, dur, { type: "sine", vol: 0.05, attack: 0.03 }); noise(b, t, 0.1, { vol: 0.06, freq: Math.min(9000, freq * 3), q: 3 }); }
+    else calliope(freq, t, dur, 0.08);
   } else tone(b, freq, t, dur, { type: "square", vol: 0.075 });
 }
 function motifStep(T, i, t, STEP) {
@@ -535,7 +562,8 @@ function scheduleStep(i, t) {
     // hook chops, pitched up two octaves
     const h = HOOK[(barNo % 2) * 16 + s];
     if (h >= 0) {
-      if (T.steam?.musicbox) tone(P.lead, midi(root + 36 + shape[h]), t, STEP * 1.8, { type: "triangle", vol: 0.1, detune: 22 });
+      if (T.steam?.calliope) calliope(midi(root + 24 + shape[h]), t, STEP * 1.6);
+      else if (T.steam?.musicbox) tone(P.lead, midi(root + 36 + shape[h]), t, STEP * 1.8, { type: "triangle", vol: 0.1, detune: 22 });
       else tone(P.lead, midi(root + 24 + shape[h]), t, STEP * 0.9, { type: "square", vol: 0.07 });
     }
     // vocal stab on the downbeat of every other bar

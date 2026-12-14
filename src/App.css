@@ -440,3 +440,10 @@ button.on { border-color: #8be05a; background: #24502f; }
 .motif-lock { font-size: 14px; }
 .motif-notes { font-family: monospace; color: #ffe75e; }
 .motif-about { flex-basis: 100%; opacity: .75; }
+
+/* version tag, top right */
+.version { position: fixed; top: 6px; right: 10px; z-index: 60; font-size: 11px; font-family: monospace; color: #8fffe6; opacity: .6; text-decoration: none; background: rgba(10, 6, 30, .6); padding: 2px 7px; border-radius: 6px; }
+.version:hover { opacity: 1; }
+@media (max-width: 760px) { .version { top: 2px; right: 4px; font-size: 9px; padding: 1px 5px; } }
+.steam-kit .row { flex-wrap: wrap; gap: 6px 16px; }
+.steam-kit .pattern { font-family: monospace; width: 11em; letter-spacing: 1px; }

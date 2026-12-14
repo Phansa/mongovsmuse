@@ -49,6 +49,16 @@ export const DEMOS = {
     text: "New Muse: the Merger! Drop it and it splits into three small Muses across three lanes. Weaker, but more of them.",
     setup: ({ plant, muse }) => { plant("shard", 2, 0); plant("twin", 2, 1); muse("merger", 2, 6, { speedMul: 2, hp: 120 }); },
   },
+  smog: {
+    title: "Smog: 25%", label: "Smog warning: 25%", card: "leaf", dur: 8, smog: 0.25, vents: [{ r: 1, c: 5 }, { r: 3, c: 5 }],
+    text: "Smog is at 25%, so Mongo Leafs grow dew 25% slower, and it gets worse every level. Don't lean on Leafs alone: grow Thermal Moss on the glowing Heat Vents for Watts.",
+    setup: ({ plant, sim }) => {
+      sim.watts = 0;
+      for (const r of [0, 1, 2, 3, 4]) plant("leaf", r, 0);
+      for (const p of sim.grid.flat()) if (p) { p.timer = 1.5 + p.r * 0.6; p.period = 11; }
+    },
+    at: [{ t: 3.2, fn: ({ plant }) => plant("moss", 1, 5) }, { t: 3.8, fn: ({ plant }) => plant("moss", 3, 5) }],
+  },
   moss: {
     title: "Thermal Moss", card: "moss", dur: 6, vents: [{ r: 2, c: 4 }],
     text: "Thermal Moss only grows on a Heat Vent. It soaks up Monolith's waste heat and turns it into Watts ⚡, smog or no smog.",

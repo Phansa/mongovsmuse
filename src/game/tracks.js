@@ -11,8 +11,9 @@
 // motif (optional): stamped copies of a locked motif from motifs.js (the "Mongo vs Muse" leitmotif):
 //   [{ id: "mongo-vs-muse", bar: start bar 0-15 (lasts 2 bars), inst: "lead"|"brass"|"musicbox"|"organ", minor, key?, oct? }].
 // act2 (optional): only plays on Act II levels (6-10), which play nothing else.
-// steam (optional): steampunk colour: { clank: 16-step "x" metal / "o" pipe hits, hiss: steam bursts,
-//   organ: wheezing organ pad, musicbox: detuned music-box lead }.
+// steam (optional): steampunk colour: { clank: 16-step "x" metal / "o" pipe hits, anvil: 16-step "a" foundry strikes,
+//   hiss: steam bursts, organ: wheezing organ pad, musicbox: detuned music-box lead, calliope: steam-calliope lead,
+//   whistle: factory whistle each section, crackle: gramophone hiss and pops }.
 export const DEFAULT_TRACKS = [
   {
     name: "Grove Overdrive", bpm: 172, vocals: false,
@@ -75,8 +76,8 @@ export const DEFAULT_TRACKS = [
            3, -1, -1, 2, -1, -1, 1, -1, 0, -1, -1, -1, -1, -1, -1, -1],
     bass: [0, null, null, null, null, null, null, null, -5, null, null, null, -2, null, null, null,
            0, null, null, null, null, null, 3, null, -5, null, null, null, -7, null, null, null],
-    steam: { clank: "....o.......o...", hiss: true, organ: true },
-    mix: { kick: 0.9, snare: 0.7, hats: 0.5, bass: 0.7, chords: 1.3, lead: 0.8, vocals: 0, fx: 1 },
+    steam: { clank: "....o.......o...", hiss: true, organ: true, whistle: true, crackle: true },
+    mix: { kick: 0.9, snare: 0.7, hats: 0.5, bass: 0.4, chords: 1.3, lead: 0.8, vocals: 0, fx: 1 },
   },
   {
     name: "Piston March", bpm: 104, vocals: false, act2: true,
@@ -89,12 +90,12 @@ export const DEFAULT_TRACKS = [
            0, -1, 0, -1, 2, -1, 1, -1, 0, -1, -1, -1, -1, -1, -1, -1],
     bass: [0, null, 0, null, 7, null, 0, null, 0, null, 0, null, 7, null, 5, null,
            0, null, 0, null, 7, null, 0, null, 3, null, 2, null, 0, null, -5, null],
-    steam: { clank: "x.x.x.x.x.x.x.x.", hiss: true },
+    steam: { clank: "x.x.x.x.x.x.x.x.", hiss: true, anvil: "a.......a...a...", whistle: true },
     mix: { kick: 1.1, snare: 0.9, hats: 0.6, bass: 0.65, chords: 0.9, lead: 0.9, vocals: 0, fx: 0.9 },
   },
   {
     name: "Soot Lullaby", bpm: 96, vocals: false, act2: true,
-    motif: [{ id: "mongo-vs-muse", bar: 0, inst: "musicbox", minor: true }, { id: "mongo-vs-muse", bar: 8, inst: "musicbox", minor: true }],
+    motif: [{ id: "mongo-vs-muse", bar: 0, inst: "musicbox", minor: true }, { id: "mongo-vs-muse", bar: 8, inst: "calliope", minor: true }],
     roots: [52, 48, 45, 47], // Em C Am B: tense and smoky
     shapes: [[0, 3, 7, 12], [0, 4, 7, 11], [0, 3, 7, 10], [0, 4, 7, 10]],
     sections: ["drop", "chop", "drop", "break"],
@@ -103,7 +104,7 @@ export const DEFAULT_TRACKS = [
            3, -1, 2, -1, 1, -1, 0, -1, 1, -1, 2, -1, 1, -1, -1, -1],
     bass: [0, 0, null, 0, null, 1, 0, null, 0, 0, null, 3, null, 1, 0, null,
            0, 0, null, 0, null, 1, 0, null, -1, -1, null, -1, -2, null, -1, null],
-    steam: { clank: "..x...x...x..x..", musicbox: true },
+    steam: { clank: "..x...x...x..x..", calliope: true, crackle: true },
     mix: { kick: 0.9, snare: 0.8, hats: 0.5, bass: 0.9, chords: 0.7, lead: 1.1, vocals: 0, fx: 0.8 },
   },
   {

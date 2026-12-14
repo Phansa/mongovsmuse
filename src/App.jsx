@@ -579,6 +579,8 @@ export default function App() {
       <SideCharacter who="muse" quote="Muse is enterprise scale" line={lines.muse} />
       </div>
       {mode === "magenta" && !snap.timeStop && <div className={`magenta-tint tint-${MAGENTA_TINT}`} aria-hidden="true" />}
+      <a className="version" href="https://github.com/Phansa/mongovsmuse/commits/main" target="_blank" rel="noreferrer"
+        title={`Built ${__APP_BUILT__} from commit ${__APP_COMMIT__}`}>v{__APP_VERSION__} · {__APP_COMMIT__}</a>
       <canvas ref={ghostRef} className="ghost" width={80} height={88} />
       <footer>{!touch && <span className="keys">Keys: 1 to 8 pick plants, arrows pick a mode or level, Esc cancels, R uses Root Access, Space starts and pauses, M mutes, N skips the song, F toggles 2x speed. Right-click or Recall removes a plant for half its dew back. · </span>}<a href="?editor" style={{ color: "#8fffe6" }}>🎛 Song editor</a> · <a href="https://github.com/Phansa/mongovsmuse/issues/new" target="_blank" rel="noreferrer" style={{ color: "#8fffe6" }}>🐞 Report a bug</a></footer>
     </main>

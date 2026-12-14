@@ -8,7 +8,7 @@ export default function Hud({ snap, selected, onPick }) {
         <span className="drop" />
         <span className="dew-count">{snap.dew}</span>
       </div>
-      {Object.entries(PLANTS).map(([key, def]) => (
+      {Object.entries(PLANTS).filter(([key]) => !snap.plants || snap.plants.includes(key)).map(([key, def]) => (
         <PlantCard
           key={key}
           type={key}

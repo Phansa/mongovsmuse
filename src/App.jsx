@@ -6,6 +6,8 @@ import { PLANTS } from "./game/config.js";
 import GameCanvas from "./components/GameCanvas.jsx";
 import Hud from "./components/Hud.jsx";
 import Overlay from "./components/Overlay.jsx";
+import Cutscene from "./components/Cutscene.jsx";
+import { CAMPAIGN, campaignLevel, campaignProgress, unlockLevel } from "./game/levels.js";
 import SideCharacter from "./components/SideCharacter.jsx";
 import { MONGO_LINES, MONGO_EVENTS, MUSE_LINES, MUSE_EVENTS, pick } from "./game/quotes.js";
 import { getVolumes, setMusicVolume, setSfxVolume, unlock, isMuted, setMuted, restartMusic, setTempoScale, trackName, nextTrack, isShuffle, setShuffle } from "./game/audio.js";
@@ -23,6 +25,7 @@ function snapshot(st) {
     phase: st.checkpoint.phase,
     surgeIn: Math.max(0, Math.ceil(st.checkpoint.t - st.time)),
     track: trackName(),
+    plants: st.plants,
     cooldowns: Object.fromEntries(Object.entries(PLANTS).map(([k, d]) => {
       const left = cooldownLeft(st, k);
       return [k, d.cooldown && left > 0 ? { left, frac: left / d.cooldown } : null];
@@ -36,19 +39,18 @@ export default function App() {
   const [snap, setSnap] = useState(() => snapshot(stateRef.current));
   const [selected, setSelected] = useState(null);
   const [paused, setPaused] = useState(false);
-  // Start screen: "Begin?" until Space/tap, then a quick "Start!" flash.
-  const [intro, setIntro] = useState("begin"); // begin | start | null
+  // Screens over the board: "Begin?" title (pick a mode) -> campaign level map ->
+  // cutscene -> a quick "Start!" flash -> play (null).
+  const [intro, setIntroState] = useState("begin"); // begin | map | scene | start | null
   const introRef = useRef("begin");
-  useEffect(() => { introRef.current = intro; }, [intro]);
+  const setIntro = (v) => { introRef.current = v; setIntroState(v); };
   const startTimer = useRef(null);
-  const begin = useCallback(() => {
-    if (introRef.current !== "begin") return;
-    unlock();
-    introRef.current = "start";
-    setIntro("start");
-    clearTimeout(startTimer.current);
-    startTimer.current = setTimeout(() => { introRef.current = null; setIntro(null); }, 900);
-  }, []);
+  const [mode, setMode] = useState("classic"); // classic | campaign
+  const [choice, setChoice] = useState(0); // title screen: 0 quick battle, 1 campaign
+  const [levelIdx, setLevelIdx] = useState(0);
+  const [mapPick, setMapPick] = useState(0);
+  const [progress, setProgress] = useState(campaignProgress);
+  const [scene, setScene] = useState(null); // { id, then }
   const [muted, setMutedState] = useState(isMuted());
   const [speed, setSpeed] = useState(1);
   const [vols, setVols] = useState(getVolumes);
@@ -175,15 +177,85 @@ export default function App() {
       document.removeEventListener("pointerleave", onLeave);
     };
   }, [onTick]);
-  const restart = () => {
-    stateRef.current = createState();
+  const loadLevel = (lvl) => {
+    stateRef.current = createState(lvl);
     setSelected(null);
     setPaused(false);
-    clearTimeout(startTimer.current);
-    introRef.current = "begin";
-    setIntro("begin");
     restartMusic();
     onTick();
+  };
+  const flashStart = () => {
+    setIntro("start");
+    clearTimeout(startTimer.current);
+    startTimer.current = setTimeout(() => setIntro(null), 1100);
+  };
+  const playScene = (id, then) => {
+    if (!id) { then(); return; }
+    setScene({ id, then });
+    setIntro("scene");
+  };
+  const endScene = () => {
+    const then = scene?.then;
+    setScene(null);
+    setIntro(null);
+    then?.();
+  };
+  const toTitle = () => {
+    clearTimeout(startTimer.current);
+    setMode("classic");
+    loadLevel();
+    setIntro("begin");
+  };
+  const startClassic = () => { unlock(); setMode("classic"); loadLevel(); flashStart(); };
+  const openMap = () => {
+    unlock();
+    const p = campaignProgress();
+    setProgress(p);
+    setMapPick(Math.min(p, CAMPAIGN.length) - 1);
+    setIntro("map");
+  };
+  const startLevel = (i, { skipIntro = false } = {}) => {
+    if (i < 0 || i >= CAMPAIGN.length || i + 1 > campaignProgress()) return;
+    unlock();
+    setMode("campaign");
+    setLevelIdx(i);
+    loadLevel(campaignLevel(i));
+    if (skipIntro) flashStart();
+    else playScene(CAMPAIGN[i].intro, flashStart);
+  };
+  const begin = () => (choice === 0 ? startClassic() : openMap());
+  const restart = () => (mode === "campaign" ? startLevel(levelIdx, { skipIntro: true }) : toTitle());
+
+  // Campaign: a win unlocks the next level and may play a cutscene.
+  const handledWin = useRef(null);
+  useEffect(() => {
+    if (mode !== "campaign" || snap.status !== "won" || handledWin.current === stateRef.current) return;
+    handledWin.current = stateRef.current;
+    unlockLevel(levelIdx + 2);
+    setProgress(campaignProgress());
+    const out = CAMPAIGN[levelIdx].outro;
+    if (out) setTimeout(() => playScene(out, () => {}), 1200);
+  }, [snap.status, mode, levelIdx]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Keys on the title and map screens (kept in a ref so the listener sees fresh state).
+  const screenKeys = useRef(null);
+  screenKeys.current = (e) => {
+    const k = e.key;
+    if (introRef.current === "begin") {
+      if (k === " " || k === "Enter") { e.preventDefault(); begin(); }
+      else if (k === "ArrowLeft" || k === "ArrowRight" || k === "ArrowUp" || k === "ArrowDown") { e.preventDefault(); setChoice((c) => 1 - c); }
+      return true;
+    }
+    if (introRef.current === "map") {
+      const max = Math.min(progress, CAMPAIGN.length) - 1;
+      if (k === " " || k === "Enter") { e.preventDefault(); startLevel(mapPick); }
+      else if (k === "ArrowRight" || k === "ArrowDown") { e.preventDefault(); setMapPick((m) => Math.min(max, m + 1)); }
+      else if (k === "ArrowLeft" || k === "ArrowUp") { e.preventDefault(); setMapPick((m) => Math.max(0, m - 1)); }
+      else if (k === "Escape") toTitle();
+      return true;
+    }
+    if (introRef.current) { if (k === " ") e.preventDefault(); return true; }
+    return false;
   };
 
   useEffect(() => {
@@ -195,17 +267,17 @@ export default function App() {
       if (e.key === "n" || e.key === "N") nextTrack();
       else if (e.key === "f" || e.key === "F") setSpeed((v) => (v === 1 ? 2 : 1));
       else if (e.key === "m" || e.key === "M") { setMuted(!isMuted()); setMutedState(isMuted()); }
-      else if (/^[1-9]$/.test(e.key) && Object.keys(PLANTS)[e.key - 1]) setSelected(Object.keys(PLANTS)[e.key - 1]);
+      else if (screenKeys.current(e)) return;
+      else if (/^[1-9]$/.test(e.key) && stateRef.current.plants[e.key - 1]) setSelected(stateRef.current.plants[e.key - 1]);
       else if (e.key === "Escape") setSelected(null);
-      else if (e.key === " " && introRef.current) { e.preventDefault(); begin(); }
-      else if (e.key === "p" || e.key === " ") { e.preventDefault(); if (!introRef.current) setPaused((p) => !p); }
+      else if (e.key === "p" || e.key === " ") { e.preventDefault(); setPaused((p) => !p); }
     };
     window.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("pointerdown", wake);
     };
-  }, [begin]);
+  }, []);
 
   // For quick testing from the browser console.
   useEffect(() => { window.__mongo = { stateRef, update }; }, []);
@@ -237,19 +309,57 @@ export default function App() {
               {snap.phase === "warning" ? `Checkpoint! A huge wave of Muses arrives in ${snap.surgeIn}…` : "MUSE SURGE!"}
             </div>
           )}
-          {intro && snap.status === "playing" && (
-            <div className={`intro ${intro}`} onPointerDown={begin}>
-              {intro === "begin" ? (
-                <>
-                  <div className="intro-word">Begin?</div>
-                  <div className="intro-hint">Space to start</div>
-                </>
-              ) : (
-                <div className="intro-word">Start!</div>
-              )}
+          {intro === "begin" && (
+            <div className="intro begin">
+              <div className="intro-word">Begin?</div>
+              <div className="modes">
+                <button className={choice === 0 ? "on" : ""} onClick={startClassic} onPointerEnter={() => setChoice(0)}>
+                  ⚔️ Quick Battle<small>One classic level</small>
+                </button>
+                <button className={choice === 1 ? "on" : ""} onClick={openMap} onPointerEnter={() => setChoice(1)}>
+                  📜 Campaign<small>5 levels with a story</small>
+                </button>
+              </div>
+              <div className="intro-hint">Space to start</div>
             </div>
           )}
-          <Overlay status={snap.status} paused={paused} onRestart={restart} onResume={() => setPaused(false)} />
+          {intro === "map" && (
+            <div className="intro map">
+              <div className="map-title">📜 The Grove of Mongo</div>
+              <div className="levels">
+                {CAMPAIGN.map((l, i) => {
+                  const locked = i + 1 > progress, done = i + 1 < progress;
+                  return (
+                    <button key={l.id} disabled={locked}
+                      className={`level${mapPick === i ? " on" : ""}${locked ? " locked" : ""}${done ? " done" : ""}`}
+                      onClick={() => startLevel(i)} onPointerEnter={() => !locked && setMapPick(i)}>
+                      <span className="lvl-num">{locked ? "🔒" : done ? "✓" : i + 1}</span>
+                      <span className="lvl-title">{l.title}</span>
+                      <span className="lvl-blurb">{l.blurb}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="intro-hint">Space to play · Esc to go back</div>
+              <button className="back" onClick={toTitle}>← Back</button>
+            </div>
+          )}
+          {intro === "start" && (
+            <div className="intro start">
+              {mode === "campaign" && <div className="intro-level">Level {levelIdx + 1}: {CAMPAIGN[levelIdx].title}</div>}
+              <div className="intro-word">Start!</div>
+            </div>
+          )}
+          {intro === "scene" && scene && <Cutscene key={scene.id} id={scene.id} onDone={endScene} />}
+          {!intro && (mode === "campaign" ? (
+            <Overlay status={snap.status} paused={paused} onResume={() => setPaused(false)}
+              title={snap.status === "won" ? (levelIdx === CAMPAIGN.length - 1 ? "The Grove is web scale!" : `${CAMPAIGN[levelIdx].title}: cleared!`) : null}
+              actions={snap.status === "won"
+                ? [...(levelIdx + 1 < CAMPAIGN.length ? [{ label: "Next level ▶", onClick: () => startLevel(levelIdx + 1) }] : []), { label: "🗺 Level map", onClick: openMap }]
+                : [{ label: "Try again", onClick: () => startLevel(levelIdx, { skipIntro: true }) }, { label: "🗺 Level map", onClick: openMap }]} />
+          ) : (
+            <Overlay status={snap.status} paused={paused} onRestart={restart} onResume={() => setPaused(false)} />
+          ))}
         </div>
         <div className="controls">
           <button onClick={() => setPaused((p) => !p)} disabled={snap.status !== "playing" || intro !== null}>
@@ -259,6 +369,8 @@ export default function App() {
             {speed === 2 ? "⏩ 2x" : "▶ 1x"}
           </button>
           <button onClick={restart}>Restart</button>
+          {mode === "campaign" && <button onClick={openMap} disabled={intro === "scene"}>🗺 Levels</button>}
+          <button onClick={toTitle} disabled={intro === "begin"}>🏠 Menu</button>
           <button onClick={toggleMute} aria-pressed={muted}>{muted ? "🔇 Sound off" : "🔊 Sound on"}</button>
           <span className="volumes">
             <label title="Music volume">🎵
@@ -276,7 +388,7 @@ export default function App() {
       <SideCharacter who="muse" quote="Muse is enterprise scale" line={lines.muse} />
       </div>
       <canvas ref={ghostRef} className="ghost" width={80} height={88} />
-      <footer>Keys: 1 to 6 pick plants, Esc cancels, Space starts and pauses, M mutes, N skips the song, F toggles 2x speed. Right-click or Recall removes a plant for half its dew back. · <a href="?editor" style={{ color: "#8fffe6" }}>🎛 Song editor</a></footer>
+      <footer>Keys: 1 to 6 pick plants, arrows pick a mode or level, Esc cancels, Space starts and pauses, M mutes, N skips the song, F toggles 2x speed. Right-click or Recall removes a plant for half its dew back. · <a href="?editor" style={{ color: "#8fffe6" }}>🎛 Song editor</a></footer>
     </main>
   );
 }

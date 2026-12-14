@@ -1,0 +1,68 @@
+// Campaign cutscenes. Fictional characters only.
+// Each beat: { who, text, set?: { actorName: { x, show, form } } }.
+// Actors: mongo, architect (form "gardener" | "overseer"), scout1, scout2.
+// x is in stage pixels (stage is 960 wide); "who" names the speaker.
+
+export const NAMES = {
+  mongo: "Mongo Leaf", architect: "The Architect", overseer: "Muse Overseer",
+  scout: "Muse Scout", narrator: "",
+};
+
+export const CUTSCENES = {
+  prologue: [
+    { who: "narrator", text: "The Grove of Mongo: a happy garden of documents, where every schema is free to grow.",
+      set: { mongo: { x: 250, show: true }, architect: { x: 420, show: true, form: "gardener" } } },
+    { who: "architect", text: "Morning, team! Another beautiful day of flexible schemas." },
+    { who: "mongo", text: "Web scale, boss! The dew's fresh and the docs are flowing." },
+    { who: "scout", text: "Psst. Gardener. The Muse Tower has a corner office with your name on it.",
+      set: { scout1: { x: 760, show: true } } },
+    { who: "architect", text: "A corner office? With a view of the river?" },
+    { who: "mongo", text: "Boss? They're just scouts. Right?" },
+    { who: "architect", text: "Hold the line today, team. I... need to take a meeting.",
+      set: { architect: { x: 600 } } },
+  ],
+  defection: [
+    { who: "narrator", text: "That evening, the Head Gardener walked across the river to the gleaming Muse Tower.",
+      set: { mongo: { x: 250, show: true }, architect: { x: 640, show: true, form: "gardener" }, scout1: { x: 800, show: true } } },
+    { who: "scout", text: "Welcome aboard! Here's your hoodie. It's enterprise grade." },
+    { who: "architect", text: "Well... it IS very cozy...", set: { architect: { form: "overseer" } } },
+    { who: "overseer", text: "I am the Muse Overseer now. The Grove will be absorbed into the Muse network." },
+    { who: "mongo", text: "Wait... is that our old badge?" },
+    { who: "overseer", text: "Synergy, Mongo. You'll understand when you're enterprise scale.",
+      set: { architect: { x: 760 }, scout2: { x: 860, show: true } } },
+    { who: "mongo", text: "Then we'll hold the Grove without you. Plants, we're web scale!" },
+  ],
+  recruiting: [
+    { who: "overseer", text: "Welcome to the Recruiting Drive! Our new hires are FAST. Ask about our benefits.",
+      set: { mongo: { x: 250, show: true }, architect: { x: 740, show: true, form: "overseer" }, scout1: { x: 600, show: true }, scout2: { x: 860, show: true } } },
+    { who: "mongo", text: "Fast? Then we bring two of everything." },
+    { who: "narrator", text: "New plants! Twin Brace fires two docs at once. Index Ivy slows Muses down." },
+  ],
+  takeover: [
+    { who: "overseer", text: "I've prepared an offer you can't refuse. Also, a very large wave.",
+      set: { mongo: { x: 250, show: true }, architect: { x: 740, show: true, form: "overseer" }, scout1: { x: 620, show: true }, scout2: { x: 860, show: true } } },
+    { who: "mongo", text: "Replica Set Root, you're with me. If one of us falls, another takes over." },
+    { who: "narrator", text: "New plant! Replica Set Root is a wall that fails over to a fresh copy once." },
+  ],
+  merger: [
+    { who: "overseer", text: "Synergy! Our Muses now merge... and when you hit them, they split across lanes.",
+      set: { mongo: { x: 250, show: true }, architect: { x: 740, show: true, form: "overseer" }, scout1: { x: 620, show: true }, scout2: { x: 860, show: true } } },
+    { who: "mongo", text: "Then we shard too. Shard Shrub, cover three lanes!" },
+    { who: "narrator", text: "New plant! Shard Shrub fires into its own lane and both lanes next to it." },
+  ],
+  boss: [
+    { who: "overseer", text: "I built this Grove. Now it scales with ME.",
+      set: { mongo: { x: 250, show: true }, architect: { x: 700, show: true, form: "overseer" } } },
+    { who: "mongo", text: "We're web scale. We were always web scale." },
+    { who: "overseer", text: "Then let's see you handle Enterprise Scale. I'll be onboarding recruits the whole time." },
+    { who: "narrator", text: "Boss fight! The Overseer is huge and tough. A Rollback only knocks a chunk off and shoves him back." },
+  ],
+  ending: [
+    { who: "overseer", text: "Impossible... the Grove... out-scaled me?",
+      set: { mongo: { x: 250, show: true }, architect: { x: 620, show: true, form: "overseer" } } },
+    { who: "architect", text: "Honestly? The corner office had no plants in it.", set: { architect: { form: "gardener", x: 520 } } },
+    { who: "mongo", text: "Door's always open, boss." },
+    { who: "architect", text: "Maybe I'll visit. As a consultant." },
+    { who: "narrator", text: "The Grove of Mongo stays web scale. Thanks for playing! The End." },
+  ],
+};

@@ -99,6 +99,7 @@ export const SHOT_COLORS = { brace: "183,255,90", twin: "183,255,90", ivy: "94,2
 function spawnMuse(st, type, at = {}) {
   let lane = at.lane;
   if (lane === undefined) do { lane = Math.floor(Math.random() * ROWS); } while (lane === st.lastLane && Math.random() < 0.6);
+  if (MUSES[type].boss && at.lane === undefined) lane = 2; // the boss walks down the middle
   st.lastLane = lane;
   st.events.push("muse");
   const m = MUSES[type];

@@ -345,7 +345,7 @@ export function drawMuse(ctx, m) {
   }
   if (m.type === "overseer") drawOverseerGear(ctx, m.phase);
   ctx.restore();
-  if (MUSES[m.type].boss) {
+  if (MUSES[m.type].boss && !m.noBar) {
     const w = 90, y = m.y - 50 * s - 14;
     ctx.fillStyle = "rgba(0,0,0,.6)"; ctx.fillRect(m.x - w / 2, y, w, 8);
     ctx.fillStyle = "#ffe75e"; ctx.fillRect(m.x - w / 2, y, w * Math.max(0, m.hp / m.maxHp), 8);

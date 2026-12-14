@@ -1,0 +1,154 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { drawLeafPlant, drawMuse, drawArchitect } from "../game/sprites.js";
+import { CUTSCENES, NAMES } from "../game/cutscenes.js";
+
+const W = 960, H = 534, GROUND = 300;
+
+function drawStage(ctx, t) {
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, "#1a1040"); sky.addColorStop(1, "#2b1b5c");
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+  for (let i = 0; i < 40; i++) {
+    ctx.fillStyle = `rgba(255,255,255,${0.3 + 0.3 * Math.sin(t + i)})`;
+    ctx.fillRect((i * 173) % W, (i * 97) % 180, 2, 2);
+  }
+  // moon
+  ctx.fillStyle = "#fff6d6"; ctx.beginPath(); ctx.arc(140, 70, 26, 0, Math.PI * 2); ctx.fill();
+  // the Muse Tower across the river
+  ctx.fillStyle = "#3a2470";
+  ctx.beginPath(); ctx.moveTo(850, GROUND - 10); ctx.lineTo(870, 40); ctx.lineTo(900, 20); ctx.lineTo(930, 40); ctx.lineTo(950, GROUND - 10); ctx.fill();
+  for (let r = 0; r < 9; r++) for (let c = 0; c < 3; c++) {
+    const on = Math.sin(t * 2 + r * 3 + c) > -0.3;
+    ctx.fillStyle = on ? "#ff5fa2" : "#5e3a9a";
+    ctx.fillRect(876 + c * 18, 60 + r * 24, 8, 10);
+  }
+  ctx.fillStyle = "#5ef2ff"; ctx.shadowColor = "#5ef2ff"; ctx.shadowBlur = 12;
+  ctx.beginPath(); ctx.arc(900, 16, 5, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+  // river
+  ctx.fillStyle = "#1d3f7a"; ctx.fillRect(680, GROUND - 6, 120, H);
+  ctx.strokeStyle = "rgba(143,255,230,.35)"; ctx.lineWidth = 2;
+  for (let i = 0; i < 4; i++) {
+    ctx.beginPath(); const y = GROUND + 10 + i * 22;
+    ctx.moveTo(690 + ((t * 30 + i * 40) % 60), y); ctx.lineTo(720 + ((t * 30 + i * 40) % 60), y); ctx.stroke();
+  }
+  // the Grove (left) and the far bank (right)
+  ctx.fillStyle = "#1d4a35"; ctx.fillRect(0, GROUND - 6, 680, H);
+  ctx.fillStyle = "#2a2050"; ctx.fillRect(800, GROUND - 6, 160, H);
+  ctx.fillStyle = "#2f6e4a";
+  for (let x = 0; x < 680; x += 24) { ctx.beginPath(); ctx.ellipse(x, GROUND - 6, 14, 6, 0, Math.PI, 0); ctx.fill(); }
+  // little background plants in the Grove
+  for (const [x, s] of [[60, 0.7], [470, 0.55], [130, 0.5]]) {
+    ctx.globalAlpha = 0.55; drawLeafPlant(ctx, x, GROUND - 40, s, t + x, false); ctx.globalAlpha = 1;
+  }
+}
+
+export default function Cutscene({ id, onDone }) {
+  const beats = CUTSCENES[id] || [];
+  const [i, setI] = useState(0);
+  const [shown, setShown] = useState(0); // typed characters
+  const ref = useRef(null);
+  const actors = useRef({});
+  const beatRef = useRef(null);
+  const beat = beats[i];
+  beatRef.current = beat;
+
+  // apply this beat's stage directions
+  useEffect(() => {
+    if (!beat) return;
+    const now = performance.now() / 1000;
+    for (const [name, d] of Object.entries(beat.set || {})) {
+      const a = actors.current[name] || (actors.current[name] = { x: d.x ?? 480, tx: d.x ?? 480, show: false, form: "gardener" });
+      if (d.x !== undefined) { a.tx = d.x; if (!a.show) a.x = d.x + (name.startsWith("scout") ? 120 : 0); }
+      if (d.show !== undefined) a.show = d.show;
+      if (d.form && d.form !== a.form) { a.prevForm = a.form; a.form = d.form; a.morphAt = now; }
+    }
+    setShown(0);
+  }, [i]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // typewriter
+  useEffect(() => {
+    if (!beat || shown >= beat.text.length) return;
+    const id = setTimeout(() => setShown((n) => Math.min(beat.text.length, n + 2)), 18);
+    return () => clearTimeout(id);
+  }, [shown, beat]);
+
+  const next = useCallback(() => {
+    const b = beatRef.current;
+    if (b && shown < b.text.length) { setShown(b.text.length); return; }
+    if (i + 1 >= beats.length) onDone();
+    else setI(i + 1);
+  }, [i, shown, beats.length, onDone]);
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === " " || e.key === "Enter") { e.preventDefault(); e.stopImmediatePropagation(); next(); }
+      else if (e.key === "Escape") { e.stopImmediatePropagation(); onDone(); }
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [next, onDone]);
+
+  // draw loop
+  useEffect(() => {
+    let raf;
+    const draw = (ms) => {
+      const ctx = ref.current?.getContext("2d");
+      if (ctx) {
+        const t = ms / 1000;
+        drawStage(ctx, t);
+        const b = beatRef.current;
+        const speaker = b?.who;
+        for (const [name, a] of Object.entries(actors.current)) {
+          if (!a.show) continue;
+          a.x += (a.tx - a.x) * 0.06;
+          const talking = speaker === name || (name === "architect" && (speaker === "architect" || speaker === "overseer")) || (name === "scout1" && speaker === "scout");
+          const hop = talking ? Math.abs(Math.sin(t * 6)) * 4 : 0;
+          ctx.save();
+          if (name === "mongo") drawLeafPlant(ctx, a.x, GROUND - 60 - hop, 1.9, t, false);
+          else if (name.startsWith("scout")) {
+            ctx.translate(a.x, GROUND - 52 - hop); ctx.scale(1.5, 1.5);
+            drawMuse(ctx, { type: "scout", x: 0, y: 0, hp: 1, maxHp: 1, flash: 0, phase: t + (name === "scout2" ? 1 : 0), attacking: false, slowed: 0 });
+          } else if (name === "architect") {
+            const morph = a.morphAt ? t - a.morphAt : 99;
+            const form = morph < 0.7 ? a.prevForm : a.form;
+            const shake = morph < 1.2 ? (Math.random() - 0.5) * 8 * (1 - morph / 1.2) : 0;
+            if (form === "overseer") {
+              ctx.translate(a.x + shake, GROUND - 78 - hop); ctx.scale(1.25, 1.25);
+              drawMuse(ctx, { type: "overseer", x: 0, y: 0, hp: 1, maxHp: 1, flash: 0, phase: t, attacking: talking && Math.sin(t * 3) > 0.6, slowed: 0, noBar: true });
+            } else drawArchitect(ctx, a.x + shake, GROUND - 52 - hop, 1.9, t, talking);
+            if (morph < 1.2) {
+              // swirl of neon and a flash at the swap
+              ctx.restore(); ctx.save();
+              const k = morph / 1.2;
+              for (let j = 0; j < 10; j++) {
+                const ang = j / 10 * Math.PI * 2 + morph * 8;
+                ctx.fillStyle = a.form === "overseer" ? "#c77dff" : "#7dff9a";
+                ctx.beginPath(); ctx.arc(a.x + Math.cos(ang) * 70 * (1 - k * 0.5), GROUND - 90 + Math.sin(ang) * 70 * (1 - k * 0.5), 5, 0, Math.PI * 2); ctx.fill();
+              }
+              const flash = Math.max(0, 1 - Math.abs(morph - 0.7) * 4);
+              if (flash > 0) { ctx.fillStyle = `rgba(255,255,255,${flash * 0.85})`; ctx.fillRect(0, 0, W, H); }
+            }
+          }
+          ctx.restore();
+        }
+      }
+      raf = requestAnimationFrame(draw);
+    };
+    raf = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  if (!beat) return null;
+  const name = NAMES[beat.who] ?? beat.who;
+  return (
+    <div className="cutscene" onPointerDown={(e) => { if (!e.target.closest("button")) next(); }}>
+      <canvas ref={ref} width={W} height={H} />
+      <div className={`dialog who-${beat.who}`}>
+        {name && <div className="dialog-name">{name}</div>}
+        <div className="dialog-text">{beat.text.slice(0, shown)}</div>
+        <div className="dialog-hint">{i + 1}/{beats.length} · Space or tap to continue</div>
+      </div>
+      <button className="skip" onClick={onDone}>Skip ⏭</button>
+    </div>
+  );
+}

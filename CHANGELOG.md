@@ -2,6 +2,9 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.36.3
+- Phones and smaller screens now show the side-character banter. In portrait, Mongo and the Muse (or Tusker, or the Oracle) sit in a row under the controls, each a small portrait with its speech bubble; in landscape they sit in the gaps either side of the board. The idle catchphrase is dimmed so a new line stands out. Wide desktop is unchanged.
+
 ## 1.36.2
 - Fixed the Act II opening cutscene describing the Tusker as gunmetal with red eyes: it now matches the cobalt redesign (cobalt plates, steel-grey trunk, silver eyes).
 

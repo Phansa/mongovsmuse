@@ -139,7 +139,45 @@ footer { font-size: 12px; opacity: .55; padding: 12px; text-align: center; }
   93% { transform: translate(3px, -1px) skewX(5deg); }
   96% { transform: translate(-1px, 0); }
 }
-@media (max-width: 1340px) { .side { display: none; } }
+/* Narrower screens: no room beside the board, so the two characters sit side by side under it,
+   each a small portrait with its speech bubble pointing at it (Mongo left, the foe right) */
+@media (max-width: 1340px) {
+  .stage { flex-wrap: wrap; gap: 6px 8px; }
+  .stage > .game { flex: 0 1 auto; }
+  .side { order: 2; flex: 1 1 0; min-width: 0; max-width: 480px; margin-top: 4px; flex-direction: row; align-items: center; gap: 10px; }
+  .side.mongo { flex-direction: row-reverse; }
+  .side canvas { width: 72px; flex: 0 0 72px; }
+  .side .bubble { flex: 0 1 auto; max-width: none; min-width: 0; font-size: 14px; padding: 8px 11px; }
+  .side .bubble:not(.talking) { opacity: .6; }
+  .side .bubble::after { bottom: auto; top: 50%; left: -10px; transform: translateY(-50%); border: 10px solid transparent; border-left: 0; }
+  .mongo .bubble::after { border-right-color: #f3fbe9; }
+  .side.muse .bubble::after { left: auto; right: -10px; border: 10px solid transparent; border-right: 0; border-left-color: #ff4d6d; }
+  .side.mongo { justify-content: flex-end; }
+}
+/* stacked: board full width, characters on one row below it */
+@media (max-width: 1340px) and (min-height: 521px) {
+  .stage > .game { flex-basis: 100%; }
+}
+/* phone portrait: the empty space under the controls holds the banter */
+@media (max-width: 760px) and (min-height: 521px) {
+  .stage { gap: 4px 6px; }
+  .side { margin-top: 6px; gap: 4px; }
+  .side canvas { width: 50px; flex-basis: 50px; }
+  .side .bubble { font-size: 13px; padding: 6px 9px; line-height: 1.2; }
+}
+/* landscape phone: the board is height-bound, so the characters fit in the gaps either side of it */
+@media (max-height: 520px) and (orientation: landscape) {
+  .stage { flex-wrap: nowrap; gap: 6px; }
+  .stage > .side:first-child { order: 0; }
+  .stage > .game { order: 1; }
+  .side { order: 2; flex-direction: column; justify-content: flex-start; margin-top: 30px; gap: 6px; max-width: 170px; }
+  .side.mongo, .side.muse { flex-direction: column; justify-content: flex-start; }
+  .side canvas { width: 54px; flex-basis: auto; order: 2; }
+  .side .bubble { order: 1; font-size: 12px; padding: 5px 8px; }
+  .side .bubble::after, .side.muse .bubble::after { top: auto; bottom: -8px; left: 50%; right: auto; transform: translateX(-50%); border: 8px solid transparent; border-bottom: 0; }
+  .mongo .bubble::after { border-top-color: #f3fbe9; }
+  .side.muse .bubble::after { border-top-color: #ff4d6d; }
+}
 
 .controls { flex-wrap: wrap; align-items: center; }
 .now-playing { font-size: 13px; color: #8fffe6; padding: 0 4px; display: inline-flex; align-items: center; gap: 4px; }

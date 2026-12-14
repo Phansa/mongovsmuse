@@ -55,7 +55,7 @@ export default function App() {
   const startTimer = useRef(null);
   const touch = useRef(typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches).current;
   const [mode, setMode] = useState("classic"); // classic | campaign
-  const [choice, setChoice] = useState(0); // title screen: 0 quick battle, 1 campaign
+  const [choice, setChoice] = useState(0); // title screen: 0 campaign, 1 quick battle, 2 Atlas Infinite
   const [levelIdx, setLevelIdx] = useState(0);
   const [mapPick, setMapPick] = useState(0);
   const [progress, setProgress] = useState(campaignProgress);
@@ -237,7 +237,7 @@ export default function App() {
     if (skipIntro) flashStart();
     else playScene(CAMPAIGN[i].intro, flashStart);
   };
-  const begin = () => [startClassic, openMap, startEndless][choice]();
+  const begin = () => [openMap, startClassic, startEndless][choice]();
   const restart = () => (mode === "campaign" ? startLevel(levelIdx, { skipIntro: true }) : mode === "endless" ? startEndless() : toTitle());
   const stars = snap.status === "won" ? starsFor(snap.stats) : null;
 
@@ -340,11 +340,11 @@ export default function App() {
             <div className="intro begin">
               <div className="intro-word">Begin?</div>
               <div className="modes">
-                <button className={choice === 0 ? "on" : ""} onClick={startClassic} onPointerEnter={() => setChoice(0)}>
-                  ⚔️ Quick Battle<small>One classic level</small>
-                </button>
-                <button className={choice === 1 ? "on" : ""} onClick={openMap} onPointerEnter={() => setChoice(1)}>
+                <button className={choice === 0 ? "on" : ""} onClick={openMap} onPointerEnter={() => setChoice(0)}>
                   📜 Campaign<small>5 levels with a story</small>
+                </button>
+                <button className={choice === 1 ? "on" : ""} onClick={startClassic} onPointerEnter={() => setChoice(1)}>
+                  ⚔️ Quick Battle<small>One classic level</small>
                 </button>
                 <button className={choice === 2 ? "on" : ""} onClick={startEndless} onPointerEnter={() => setChoice(2)}>
                   ♾️ Atlas Infinite<small>Endless waves{endlessBest() ? ` · best: wave ${endlessBest()}` : ""}</small>

@@ -4,12 +4,22 @@ An original lane defense game made with React and Vite. Plant Mongo plants in th
 
 **Play:** https://phansa.github.io/mongovsmuse/
 
+Modes: **Campaign** (5 levels with cutscenes and a boss), **Quick Battle**, and **Atlas Infinite** (endless waves).
+
+## Found a bug?
+
+Please [open a GitHub issue](https://github.com/Phansa/mongovsmuse/issues/new) so the developer can fix it. Say what you were doing, what you expected, and what happened instead, plus your device and browser (for example "iPhone, Safari"). A screenshot helps a lot.
+
 ## Plants
 
 - **Mongo Leaf** (50 dew): grows a dew drop every 11 seconds.
 - **Brace Sprout** (100 dew): fires { } JSON docs down its lane.
+- **Twin Brace** (200 dew): fires two docs at a time.
+- **Replica Set Root** (75 dew): a tough wall that fails over to a fresh copy once.
 - **Index Ivy** (150 dew): fires docs that slow Muses for 3 seconds.
 - **Shard Shrub** (200 dew): fires into its own lane and both neighbours.
+- **Drop Bloom** (150 dew): one-shot bomb that wipes the 3×3 area around it.
+- **TTL Thistle** (125 dew): one-shot that expires every Muse in its row.
 
 Each row has one **Rollback** hiding in its burrow: the first Muse to get through sets it rolling, clearing the whole row. After that, the next Muse through that row ends the game.
 

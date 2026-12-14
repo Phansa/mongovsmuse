@@ -2,6 +2,9 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 1.22.4
+- Tutorial: the same big bobbing yellow arrow used on the board now also points at the plant card (or Recall) you need to press.
+
 ## 1.22.3
 - Soot Lullaby: the main leitmotif is gone; it uses only Act II's Foundry theme (music box alone over a hushed opening, calliope over the full band in bars 9-10 with the hook resting, music box an octave up at the end). It now opens with the half-time breakdown.
 

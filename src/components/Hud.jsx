@@ -1,5 +1,5 @@
 import { PLANTS } from "../game/config.js";
-import PlantCard from "./PlantCard.jsx";
+import PlantCard, { TeachArrow } from "./PlantCard.jsx";
 import { foeName } from "../game/quotes.js";
 
 export default function Hud({ snap, selected, onPick, highlight, onRootAccess, meters }) {
@@ -38,6 +38,7 @@ export default function Hud({ snap, selected, onPick, highlight, onRootAccess, m
         />
       ))}
       <button className={`card recall${selected === "recall" ? " selected" : ""}${highlight === "recall" ? " teach" : ""}`} onPointerDown={(e) => onPick(e, "recall")}>
+        {highlight === "recall" && <TeachArrow />}
         <span className="recall-icon">↩</span>
         <span className="name">Recall</span>
       </button>

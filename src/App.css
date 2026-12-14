@@ -381,7 +381,12 @@ button.on { border-color: #8be05a; background: #24502f; }
 .tutorial-text { flex: 1; font-size: 15px; line-height: 1.35; text-align: left; }
 .tutorial-text b { color: #6dff9e; }
 .tutorial button { font-size: 12px; white-space: nowrap; }
-.card.teach { outline: 3px solid #ffe75e; outline-offset: 2px; animation: teach 0.9s ease-in-out infinite; }
+.card.teach { outline: 3px solid #ffe75e; outline-offset: 2px; animation: teach 0.9s ease-in-out infinite; overflow: visible; z-index: 30; }
+/* the big bobbing yellow arrow over the card the tutorial wants you to press */
+.teach-arrow { position: absolute; left: 50%; bottom: calc(100% - 6px); width: 46px; height: 56px; margin-left: -23px; pointer-events: none; z-index: 31;
+  filter: drop-shadow(0 0 6px rgba(255, 231, 94, .8)); animation: teach-bob 0.63s ease-in-out infinite alternate; }
+@keyframes teach-bob { from { transform: translateY(-12px); } to { transform: translateY(0); } }
+@media (max-width: 760px) { .teach-arrow { width: 36px; height: 44px; margin-left: -18px; } }
 @keyframes teach { 50% { transform: translateY(-4px); box-shadow: 0 0 22px #ffe75e; } }
 .lvl-replay { font-size: 11px; color: #8fffe6; text-decoration: underline; cursor: pointer; }
 @media (max-width: 760px), (max-height: 520px) {

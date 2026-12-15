@@ -2,6 +2,9 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 2.9.0
+- New: golden skins in the Grove shop. Kero sells a Golden Mongo Leaf for 500 Atlas credits and a Golden Brace Sprout for 1000, under their own "Golden skins" heading, and you can switch each one on or off like a bowl. They work in every level and mode, and they stay gold on smog levels (cut out of the gray and the smog) and under Magenta's pink tint (drawn pre-shifted so they come out gold). Colours live in src/game/skins.js.
+
 ## 2.8.0
 - New: Act III ends with its own victory dance and credits after the Singularity's ending scene. On a clear night in the neon city, the Act III plants dance while the Muse Scout, Duet, Mongo, Dots and the Architect hold one glowing green cable, with Magenta cheering above them at Sync 0%. The credits star Magenta, the Coalition, the Act III plants and the hive's cast. After the credits, the Oracle's crystal ball flickers back on: "I… foresee… a sequel." The Muses in the Act II dance keep smiling now too.
 

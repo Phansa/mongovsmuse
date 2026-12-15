@@ -190,3 +190,41 @@ test("hard mode is bought in the Grove, scales every enemy up and pays double", 
   G.setPowerUp("hard", false);
   assert.ok(!G.withPowerUps(lvl).hard, "switched off");
 });
+
+// ---- Golden skins: 500 for Mongo Leaf, 1000 for Brace Sprout, always gold ----
+test("golden skins cost 500 and 1000, switch on and off, and change no level rules", async () => {
+  store.clear();
+  assert.equal(G.POWERUPS.goldLeaf.cost, 500);
+  assert.equal(G.POWERUPS.goldBrace.cost, 1000);
+  assert.deepEqual(G.goldSkinsOn(), []);
+  G.bankCredits(1499);
+  assert.equal(G.buy("goldLeaf"), true);
+  assert.equal(G.buy("goldBrace"), false, "999 left is not enough for the Brace");
+  G.bankCredits(1);
+  assert.equal(G.buy("goldBrace"), true);
+  assert.equal(G.groveSave().credits, 0);
+  assert.deepEqual(G.goldSkinsOn().sort(), ["brace", "leaf"]);
+  G.setPowerUp("goldLeaf", false);
+  assert.deepEqual(G.goldSkinsOn(), ["brace"]);
+  const lvl = L.campaignLevel(1);
+  assert.equal(G.withPowerUps(lvl), lvl, "a skin alone doesn't touch the level");
+});
+
+test("under Magenta's pink tint the golden skin is drawn so it still comes out gold", async () => {
+  const S = await import("../src/game/skins.js");
+  const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  for (const hex of Object.values(S.GOLD).filter(Boolean)) {
+    const seen = S.tinted(rgb(S.untint(hex, "light")).map((v) => v / 255), "light").map((v) => v * 255);
+    const want = rgb(hex);
+    // red and green (the gold) land within a few steps; blue may sit a little high where the screen can't go below 0
+    assert.ok(Math.abs(seen[0] - want[0]) < 4 && Math.abs(seen[1] - want[1]) < 4, `${hex} -> ${seen.map(Math.round)}`);
+    assert.ok(seen[0] > seen[2] && seen[1] > seen[2], `${hex} still reads as gold under the tint`);
+  }
+  S.setGoldSkins(["leaf"]);
+  S.setTint("light");
+  assert.notEqual(S.skinFor("leaf"), S.GOLD, "pre-shifted under the tint");
+  S.setTint(null);
+  assert.equal(S.skinFor("leaf"), S.GOLD);
+  assert.equal(S.skinFor("brace"), undefined, "no skin: the plant's own green");
+  S.setGoldSkins([]);
+});

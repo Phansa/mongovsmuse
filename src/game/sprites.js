@@ -1,5 +1,6 @@
 // Original character drawings, made of canvas shapes.
 import { MUSES, PLANTS } from "./config.js";
+import { GREEN } from "./skins.js";
 
 export function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
@@ -19,15 +20,16 @@ export function mouthOpen(t) {
 }
 
 // talk: 0 = mouth closed, 1 = wide open (animated by the caller while speaking)
-export function drawMongoFace(ctx, s, lookX, blink, hit, talk = 0) {
+// pal: a skin palette (skins.js) for a gilded face; leave it out for Mongo's own colours
+export function drawMongoFace(ctx, s, lookX, blink, hit, talk = 0, pal = GREEN) {
   ctx.save(); ctx.scale(s, s);
-  const skin = hit ? "#ffffff" : "#f3d3a4";
-  ctx.fillStyle = hit ? "#ffffff" : "#e8bf86";
+  const skin = hit ? "#ffffff" : pal.skin;
+  ctx.fillStyle = hit ? "#ffffff" : pal.ear;
   ctx.beginPath(); ctx.arc(-15, -15, 8, 0, Math.PI * 2); ctx.arc(15, -15, 8, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = skin;
   ctx.beginPath(); ctx.ellipse(0, 0, 21, 19, 0, 0, Math.PI * 2); ctx.fill();
   // white patch around the right eye
-  ctx.fillStyle = "#fffaf0";
+  ctx.fillStyle = pal.patch;
   ctx.beginPath(); ctx.ellipse(10, -4, 8, 9, 0.3, 0, Math.PI * 2); ctx.fill();
   // eyes
   ctx.fillStyle = "#1b1030";
@@ -64,55 +66,58 @@ export function leaf(ctx, x, y, len, wid, ang, fill, vein) {
   ctx.beginPath(); ctx.moveTo(2, 0); ctx.lineTo(len - 3, 0); ctx.stroke();
   ctx.restore();
 }
-export function stemAndPot(ctx, t) {
+export function stemAndPot(ctx, t, pal = GREEN) {
   ctx.fillStyle = "rgba(0,0,0,.35)";
   ctx.beginPath(); ctx.ellipse(0, 33, 22, 6, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = "#3f8f3a"; ctx.lineWidth = 4;
+  ctx.strokeStyle = pal.stem; ctx.lineWidth = 4;
   ctx.beginPath(); ctx.moveTo(0, 30); ctx.quadraticCurveTo(Math.sin(t * 2) * 4, 18, 0, 6); ctx.stroke();
-  leaf(ctx, 0, 24, 18, 6, -0.4, "#5cbf4a", "#2f7a2a");
-  leaf(ctx, 0, 26, 18, 6, Math.PI + 0.4, "#5cbf4a", "#2f7a2a");
-  ctx.fillStyle = "#6b4a2c";
+  leaf(ctx, 0, 24, 18, 6, -0.4, pal.leafMid, pal.vein);
+  leaf(ctx, 0, 26, 18, 6, Math.PI + 0.4, pal.leafMid, pal.vein);
+  ctx.fillStyle = pal.pot;
   ctx.beginPath(); ctx.ellipse(0, 31, 16, 5, 0, 0, Math.PI * 2); ctx.fill();
+  if (pal.rim) { ctx.strokeStyle = pal.rim; ctx.lineWidth = 1.5; ctx.stroke(); }
 }
 
 // Mongo Leaf: Mongo's face in a ring of glowing leaves. Makes dew.
-export function drawLeafPlant(ctx, x, y, s, t, hit, talk = 0) {
+// pal: the golden skin from the Grove shop (skins.js); left out, it's green.
+export function drawLeafPlant(ctx, x, y, s, t, hit, talk = 0, _plant, pal = GREEN) {
+  talk = +talk || 0;
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
-  stemAndPot(ctx, t);
+  stemAndPot(ctx, t, pal);
   ctx.translate(0, -6 - talk * 1);
   ctx.rotate(Math.sin(t * 1.5) * 0.06 + (talk > 0 ? Math.sin(t * 7) * 0.02 : 0));
   const glow = 0.5 + Math.sin(t * 3) * 0.5;
-  ctx.shadowColor = "#b6ff7a"; ctx.shadowBlur = 8 * glow;
+  ctx.shadowColor = pal.glow; ctx.shadowBlur = 8 * glow;
   for (let i = 0; i < 10; i++) {
     // leaves rustle while it talks
     const rustle = talk > 0 ? Math.sin(t * 16 + i * 1.7) * 0.03 : 0;
-    leaf(ctx, 0, 0, 36 + talk * 1 * Math.sin(t * 12 + i), 9, (i / 10) * Math.PI * 2 + t * 0.15 + rustle, i % 2 ? "#7bd65a" : "#55b843", "#2f7a2a");
+    leaf(ctx, 0, 0, 36 + talk * 1 * Math.sin(t * 12 + i), 9, (i / 10) * Math.PI * 2 + t * 0.15 + rustle, i % 2 ? pal.leafA : pal.leafB, pal.vein);
   }
   ctx.shadowBlur = 0;
-  drawMongoFace(ctx, 1, 0, Math.sin(t * 0.9) > 0.97, hit, talk);
+  drawMongoFace(ctx, 1, 0, Math.sin(t * 0.9) > 0.97, hit, talk, pal);
   ctx.restore();
 }
 
 // Brace Sprout: one Twin Brace head on a stem, in a pot.
-export function drawBraceSprout(ctx, x, y, s, t, hit, firing) {
+export function drawBraceSprout(ctx, x, y, s, t, hit, firing, _plant, pal = GREEN) {
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
-  stemAndPot(ctx, t);
+  stemAndPot(ctx, t, pal);
   const sway = Math.sin(t * 2.2) * 5;
-  ctx.strokeStyle = "#3f8f3a"; ctx.lineWidth = 4; ctx.lineCap = "round";
+  ctx.strokeStyle = pal.stem; ctx.lineWidth = 4; ctx.lineCap = "round";
   ctx.beginPath(); ctx.moveTo(0, 12); ctx.quadraticCurveTo(-3, 0, sway * 0.8, -8); ctx.stroke();
   ctx.restore();
   ctx.save(); ctx.translate(x + sway * 0.8 * s, y - 10 * s); ctx.rotate(sway * 0.025);
-  drawBraceHead(ctx, 0, 0, 0.74 * s, t, hit, firing);
+  drawBraceHead(ctx, 0, 0, 0.74 * s, t, hit, firing, pal);
   ctx.restore();
 }
 
 // One Brace head: Mongo's face cradled by two curled leaves shaped like { }.
-export function drawBraceHead(ctx, x, y, s, t, hit, firing) {
+export function drawBraceHead(ctx, x, y, s, t, hit, firing, pal = GREEN) {
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
   ctx.translate(0, -6);
   const open = firing ? 3 : 0;
-  ctx.strokeStyle = "#4fc24a"; ctx.lineWidth = 6; ctx.lineCap = "round";
-  ctx.shadowColor = "#b7ff5a"; ctx.shadowBlur = 6;
+  ctx.strokeStyle = pal.brace; ctx.lineWidth = 6; ctx.lineCap = "round";
+  ctx.shadowColor = pal.braceGlow; ctx.shadowBlur = 6;
   for (const dir of [-1, 1]) {
     const bx = dir * (27 + open);
     ctx.beginPath();
@@ -124,9 +129,9 @@ export function drawBraceHead(ctx, x, y, s, t, hit, firing) {
     ctx.stroke();
   }
   ctx.shadowBlur = 0;
-  leaf(ctx, 0, -18, 16, 6, -1.9, "#5cbf4a", "#2f7a2a");
-  leaf(ctx, 0, -18, 16, 6, -1.2, "#7bd65a", "#2f7a2a");
-  drawMongoFace(ctx, 0.95, 1.5, Math.sin(t * 1.1 + 2) > 0.97, hit);
+  leaf(ctx, 0, -18, 16, 6, -1.9, pal.leafMid, pal.vein);
+  leaf(ctx, 0, -18, 16, 6, -1.2, pal.leafA, pal.vein);
+  drawMongoFace(ctx, 0.95, 1.5, Math.sin(t * 1.1 + 2) > 0.97, hit, 0, pal);
   ctx.restore();
 }
 

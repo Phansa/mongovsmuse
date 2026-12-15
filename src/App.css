@@ -685,6 +685,10 @@ button.on { border-color: #8be05a; background: #24502f; }
 .bowl.owned { border-color: #1f8a5b; }
 .bowl.on { background: rgba(31, 138, 91, .2); border-color: #00ed64; }
 .bowl-icon { font-size: 30px; flex: none; }
+.skins-head { margin-top: 6px; }
+.bowl.skin { border-color: rgba(255, 216, 77, .35); }
+.bowl.skin.on { background: rgba(255, 200, 60, .14); border-color: #ffd84d; }
+.skin-preview { display: block; width: 40px; height: 40px; }
 .bowl-text { flex: 1; min-width: 0; }
 .bowl-text b { display: block; font-size: 16px; }
 .bowl-text small { display: block; font-size: 13px; opacity: .8; line-height: 1.3; }

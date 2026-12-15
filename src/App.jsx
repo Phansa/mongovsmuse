@@ -19,7 +19,8 @@ import { CAMPAIGN, campaignLevel, campaignProgress, savedProgress, devMode, setD
 import MagentaPanel from "./components/MagentaPanel.jsx";
 import MagentaFace from "./components/MagentaFace.jsx";
 import Grove, { AtlasBook } from "./components/Grove.jsx";
-import { groveSave, bankRun as bankRunCredits, keroIntro, giftLevelId, withPowerUps, CREDITS_PER_FOE, HARD_CREDITS } from "./game/grove.js";
+import { groveSave, bankRun as bankRunCredits, keroIntro, giftLevelId, withPowerUps, goldSkinsOn, CREDITS_PER_FOE, HARD_CREDITS } from "./game/grove.js";
+import { setGoldSkins, setTint } from "./game/skins.js";
 import { level1 } from "./game/level1.js";
 import { DEFAULT_ORDERS, gardenerTick } from "./game/gardener.js";
 import SideCharacter from "./components/SideCharacter.jsx";
@@ -93,6 +94,8 @@ export default function App() {
   const [mapPick, setMapPick] = useState(0);
   const [progress, setProgress] = useState(campaignProgress);
   const [dev, setDev] = useState(devMode);
+  // golden skins from the Grove shop: re-read when the Grove closes or developer mode (its own wallet) flips
+  useEffect(() => { setGoldSkins(goldSkinsOn()); }, [intro, dev]);
   const toggleDev = () => { setDevMode(!dev); setDev(!dev); setProgress(campaignProgress()); setCredits(groveSave().credits); };
   // The footer links, with the developer mode checkbox beside Report a bug. The phone's full-screen
   // title and map sheets cover the page footer, so they carry their own copy (.sheet-footer).
@@ -552,6 +555,9 @@ export default function App() {
   const smogGray = !smogLevelDef || intro === "begin" || intro === "map" ? 0
     : smogLevelDef.id === "oracle" ? 1 : Math.round(Math.min(1, snap.smog || 0) * 100) / 100;
 
+  // Magenta's pink tint; golden skins are drawn pre-shifted under it so they still read as gold
+  const tintOn = magentaTintOn({ mode, act3: snap.act3, intro, timeStop: snap.timeStop });
+  setTint(tintOn ? MAGENTA_TINT : null);
   return (
     <main className={touch ? "touch" : ""}>
       <header>

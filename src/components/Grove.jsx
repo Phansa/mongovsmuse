@@ -1,5 +1,7 @@
-import { useState } from "react";
-import { POWERUPS, KERO_LINES, groveSave, buy, canBuy, setPowerUp, isOn } from "../game/grove.js";
+import { Fragment, useEffect, useRef, useState } from "react";
+import { drawLeafPlant, drawBraceSprout } from "../game/sprites.js";
+import { GOLD, setGoldSkins } from "../game/skins.js";
+import { POWERUPS, KERO_LINES, groveSave, buy, canBuy, setPowerUp, isOn, goldSkinsOn } from "../game/grove.js";
 import { pick } from "../game/quotes.js";
 import { TeachArrow } from "./PlantCard.jsx";
 
@@ -15,6 +17,25 @@ export function AtlasBook({ size = 20 }) {
       <path d="M8.6 8.4 Q11 9.6 12.6 8.2 T15.6 12.6" stroke="#c2410c" strokeWidth=".9" fill="none" strokeDasharray="1.2 .9" />
     </svg>
   );
+}
+
+// A live drawing of a golden skin, for its row on the menu.
+function SkinPreview({ type }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    let id;
+    const draw = (now) => {
+      const ctx = ref.current?.getContext("2d");
+      if (ctx) {
+        ctx.clearRect(0, 0, 64, 64);
+        (type === "brace" ? drawBraceSprout : drawLeafPlant)(ctx, 32, 30, 0.7, now / 1000, false, false, null, GOLD);
+      }
+      id = requestAnimationFrame(draw);
+    };
+    id = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(id);
+  }, [type]);
+  return <canvas ref={ref} className="skin-preview" width={64} height={64} aria-hidden="true" />;
 }
 
 // Kero, the toad behind the counter (an original design: round, olive, with a headband engraved { leaf }).
@@ -129,12 +150,12 @@ export default function Grove({ onClose, fresh }) {
   const [line, setLine] = useState(() => pick(fresh ? KERO_LINES.gift : KERO_LINES.hello));
   const [talkKey, setTalkKey] = useState(0);
   const say = (list) => { setLine((l) => pick(list, l)); setTalkKey((k) => k + 1); };
-  const refresh = () => setSave(groveSave());
+  const refresh = () => { setSave(groveSave()); setGoldSkins(goldSkinsOn()); };
   const onBuy = (id) => {
     const p = POWERUPS[id];
-    if (buy(id)) say(KERO_LINES.bought);
+    if (buy(id)) say(p.skin ? KERO_LINES.skinBought : KERO_LINES.bought);
     else if (p.needs && !save.owned.includes(p.needs)) say([`Order the ${POWERUPS[p.needs].name} first, then we'll talk ladles.`]);
-    else say(KERO_LINES.broke);
+    else say(p.skin ? KERO_LINES.skinBroke : KERO_LINES.broke);
     refresh();
   };
   const onToggle = (id) => { const on = !isOn(id, save); setPowerUp(id, on); say(KERO_LINES.toggled.slice(on ? 1 : 0, on ? 2 : 1)); refresh(); };
@@ -152,12 +173,16 @@ export default function Grove({ onClose, fresh }) {
           </div>
           <div className="grove-menu">
             <div className="menu-head">Today&apos;s bowls <small>Power-ups start with your next level · {save.defeated} foes defeated in all</small></div>
-            {Object.entries(POWERUPS).map(([id, p]) => {
+            {Object.entries(POWERUPS).map(([id, p], i, all) => {
               const owned = save.owned.includes(id), on = isOn(id, save);
               const locked = p.needs && !save.owned.includes(p.needs);
+              // the golden skins get their own heading, under the bowls
+              const skinsStart = p.skin && !all[i - 1][1].skin;
               return (
-                <div key={id} className={`bowl${owned ? " owned" : ""}${on ? " on" : ""}`}>
-                  <span className="bowl-icon">{p.icon}</span>
+                <Fragment key={id}>
+                {skinsStart && <div className="menu-head skins-head">Golden skins <small>Gilded plants, in every level and mode</small></div>}
+                <div className={`bowl${p.skin ? " skin" : ""}${owned ? " owned" : ""}${on ? " on" : ""}`}>
+                  <span className="bowl-icon">{p.skin ? <SkinPreview type={p.skin} /> : p.icon}</span>
                   <span className="bowl-text"><b>{p.name}</b><small>{p.info}{locked ? ` Needs ${POWERUPS[p.needs].name} first.` : ""}</small></span>
                   {owned ? (
                     <button className={`bowl-toggle${on ? " on" : ""}`} onClick={() => onToggle(id)} aria-pressed={on}>{on ? "On" : "Off"}</button>
@@ -170,6 +195,7 @@ export default function Grove({ onClose, fresh }) {
                     </span>
                   )}
                 </div>
+                </Fragment>
               );
             })}
             <div className="menu-foot">Every Muse or Tusker you defeat earns 1 Atlas credit (not in Magenta mode).</div>

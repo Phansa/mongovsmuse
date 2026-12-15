@@ -7,6 +7,7 @@ import {
   roundRect, drawLeafPlant, drawBraceSprout, drawTwinBrace, drawReplicaRoot, drawIndexIvy, drawShardShrub, drawDropBloom, drawTTLThistle, drawThermalMoss, drawArcOrchid, drawScrubberFern, drawStormOrchid, drawCoolantLily, drawMigrationVine, drawFirewallGourd, drawFanPalm, drawKanopyLeaf, drawGroveNode, drawAllyMuse, drawCaptchaCactus, drawNeonNettle, drawChecksumClover, drawLanternLichen, drawAirGapHedge, drawRebootRose, drawMuse, drawDrop, drawDoc, drawRollback, drawMagentaTV,
 } from "./sprites.js";
 import { SHOT_COLORS, ROOT_ACCESS_DUR, HARD } from "./engine.js";
+import { skinFor, goldSkin } from "./skins.js";
 
 const stars = Array.from({ length: 60 }, () => ({
   x: Math.random() * CANVAS_W, y: Math.random() * CANVAS_H, s: Math.random() * 1.6 + 0.3,
@@ -19,7 +20,39 @@ export function drawPlant(ctx, type, x, y, s, t, opts = {}) {
     moss: drawThermalMoss, orchid: drawArcOrchid, fern: drawScrubberFern, storm: drawStormOrchid, lily: drawCoolantLily, vine: drawMigrationVine, gourd: drawFirewallGourd, palm: drawFanPalm, kanopy: drawKanopyLeaf, node: drawGroveNode,
     captcha: drawCaptchaCactus, nettle: drawNeonNettle, clover: drawChecksumClover, lichen: drawLanternLichen, airgap: drawAirGapHedge, reboot: drawRebootRose,
   }[type];
-  draw(ctx, x, y, s, t, !!opts.hit, !!opts.firing, opts.plant);
+  // a golden skin from the Grove shop (Mongo Leaf, Brace Sprout), if it's switched on
+  draw(ctx, x, y, s, t, !!opts.hit, !!opts.firing, opts.plant, skinFor(type));
+}
+
+// Golden skins stay gold on smog levels: their silhouettes are cut out of the gray and the smog.
+// This draws them (solid, where they stand on the board) onto a mask canvas, and says if there were any.
+function offscreen() {
+  return typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(CANVAS_W, CANVAS_H) : Object.assign(document.createElement("canvas"), { width: CANVAS_W, height: CANVAS_H });
+}
+let goldMask = null, goldFor = null, goldAt = -1, goldAny = false;
+function drawGoldMask(st) {
+  // drawn once a frame (the smog and the gray both use it)
+  if (goldFor === st && goldAt === st.time) return goldAny ? goldMask : null;
+  goldFor = st; goldAt = st.time; goldAny = false;
+  const gold = st.grid.flat().filter((p) => p && goldSkin(p.type));
+  if (!gold.length) return null;
+  goldMask ||= offscreen();
+  const m = goldMask.getContext("2d");
+  m.clearRect(0, 0, CANVAS_W, CANVAS_H);
+  for (const p of gold) {
+    m.save();
+    if (p.backfire > 0) { m.translate(p.x, 0); m.scale(-1, 1); m.translate(-p.x, 0); }
+    drawPlant(m, p.type, p.x, p.y + 2, 1, p.bob, { plant: p });
+    m.restore();
+  }
+  goldAny = true;
+  return goldMask;
+}
+// Cuts the golden plants out of a layer (the gray mask or the smog), so they keep their colour.
+function cutGold(layer, mask) {
+  if (!mask) return;
+  layer.save(); layer.globalCompositeOperation = "destination-out"; layer.globalAlpha = 1; layer.shadowBlur = 0;
+  layer.drawImage(mask, 0, 0); layer.restore();
 }
 
 function drawBackground(ctx, st) {
@@ -246,7 +279,7 @@ function drawSmogGray(ctx, st) {
   const g = smogLevel(st);
   if (g <= 0) return;
   if (!grayMask) {
-    grayMask = typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(CANVAS_W, CANVAS_H) : Object.assign(document.createElement("canvas"), { width: CANVAS_W, height: CANVAS_H });
+    grayMask = offscreen();
   }
   const m = grayMask.getContext("2d");
   m.globalCompositeOperation = "source-over"; m.clearRect(0, 0, CANVAS_W, CANVAS_H);
@@ -267,6 +300,7 @@ function drawSmogGray(ctx, st) {
     roundRect(m, k.x + 8, k.y - CELL_H / 2 + 8, Math.max(24, k.len * reach - 16), CELL_H - 16, 18); m.fill();
     m.shadowBlur = 0; m.globalAlpha = 1;
   }
+  cutGold(m, drawGoldMask(st));
   ctx.save(); ctx.globalCompositeOperation = "saturation"; ctx.globalAlpha = g;
   ctx.drawImage(grayMask, 0, 0);
   ctx.restore();
@@ -274,9 +308,14 @@ function drawSmogGray(ctx, st) {
 
 // Drifting smog over the board; thicker the higher the smog level.
 const smogPuffs = Array.from({ length: 14 }, (_, i) => ({ x: (i * 173) % 1000, y: 40 + ((i * 97) % 440), r: 90 + (i * 37) % 80, sp: 6 + (i % 4) * 3 }));
-function drawSmog(ctx, st) {
+let smogLayer = null;
+function drawSmog(board, st) {
   const smog = smogLevel(st);
   if (!smog) return;
+  // with golden plants on the board, the smog goes onto its own layer first so they can be cut out of it
+  const gold = drawGoldMask(st);
+  let ctx = board;
+  if (gold) { smogLayer ||= offscreen(); ctx = smogLayer.getContext("2d"); ctx.clearRect(0, 0, CANVAS_W, CANVAS_H); }
   ctx.save();
   // clean-air pockets: the smog isn't drawn over the 3x3 around a Scrubber Fern
   const clean = st.grid.flat().filter((p) => p && PLANTS[p.type].clean);
@@ -293,6 +332,7 @@ function drawSmog(ctx, st) {
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
   }
   ctx.restore();
+  if (gold) { cutGold(ctx, gold); board.drawImage(smogLayer, 0, 0); ctx = board; }
   for (const p of clean) {
     ctx.strokeStyle = `rgba(170,255,210,${0.25 + 0.1 * Math.sin(st.time * 2 + p.c)})`; ctx.lineWidth = 2;
     roundRect(ctx, p.x - CELL_W * 1.5 + 4, p.y - CELL_H * 1.5 + 4, CELL_W * 3 - 8, CELL_H * 3 - 8, 22); ctx.stroke();
@@ -465,7 +505,8 @@ function renderScene(ctx, st, ui) {
         ctx.fillStyle = glow;
         ctx.beginPath(); ctx.arc(p.x, p.y - 4, 46 + 16 * charge, 0, Math.PI * 2); ctx.fill();
         ctx.save();
-        ctx.filter = `brightness(${0.4 + 0.85 * charge}) saturate(${0.5 + 0.8 * charge})`;
+        // (a golden skin dims more gently and never loses its colour, so it always reads as gold)
+        ctx.filter = goldSkin(p.type) ? `brightness(${0.9 + 0.3 * charge})` : `brightness(${0.4 + 0.85 * charge}) saturate(${0.5 + 0.8 * charge})`;
         drawPlant(ctx, p.type, p.x, p.y + 2, 1, p.bob, { hit: p.flash > 0.02, plant: p });
         ctx.restore();
         // charge meter under the pot

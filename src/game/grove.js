@@ -38,7 +38,19 @@ export const POWERUPS = {
     name: "Ghost Pepper Ramen", icon: "🌶️", cost: 100, hard: true,
     info: "Hard mode: every enemy is bigger and has 60% more health. Earns double Atlas credits.",
   },
+  // Golden skins: a gilded look for one plant, in every level and mode. They stay gold through
+  // the smog and under Magenta's pink tint (see skins.js). Switched on or off like a bowl.
+  goldLeaf: {
+    name: "Golden Mongo Leaf", icon: "✨", cost: 500, skin: "leaf",
+    info: "A gold skin for Mongo Leaf. Always gold, even in the smog and in Magenta mode.",
+  },
+  goldBrace: {
+    name: "Golden Brace Sprout", icon: "✨", cost: 1000, skin: "brace",
+    info: "A gold skin for Brace Sprout. Always gold, even in the smog and in Magenta mode.",
+  },
 };
+// The plant types whose golden skin is owned and switched on.
+export const goldSkinsOn = (s = groveSave()) => Object.entries(POWERUPS).filter(([id, p]) => p.skin && isOn(id, s)).map(([, p]) => p.skin);
 // Which rows the free Brace Sprouts go in, by how many plates are on.
 export const BRACE_ROWS = { 1: [2], 2: [1, 3], 3: [0, 2, 4] };
 export const HARD_CREDITS = 2;
@@ -144,5 +156,10 @@ export const KERO_LINES = {
     "Slurp that down. You'll feel it at the start of your next level.",
   ],
   toggled: ["Saving that bowl for later? Smart.", "Back on the menu! Next level, it's yours."],
+  skinBroke: ["Real gold leaf isn't cheap, friend. Save up a few more Atlas credits."],
+  skinBought: [
+    "Gilded by hand! Watch it shine on the board, smog or no smog.",
+    "Pure gold. Not even the smog can dull that shine, ribbit.",
+  ],
   gift: ["You held the Grove on Day One! Your first bowl is only 10 credits: tap the Morning Dew Broth for +25 starting dew."],
 };

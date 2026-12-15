@@ -61,7 +61,7 @@ export const DEMOS = {
   },
   moss: {
     title: "Thermal Moss", card: "moss", dur: 8, vents: [{ r: 2, c: 4 }], meters: true,
-    text: "Thermal Moss only grows on a Heat Vent and puffs out Watt sparks ⚡. Tap them to collect, like dew, before they fizzle out! Watts and dew are separate: Watts buy heat plants like Arc Orchid, dew still buys all your regular plants.",
+    text: "Thermal Moss only grows on a Heat Vent and puffs out Watt sparks ⚡. Up to 3 pile up on each Moss and wait for you. One tap grabs the whole pile, and any sparks next to it! Watts and dew are separate: Watts buy heat plants like Arc Orchid, dew still buys all your regular plants.",
     at: [{ t: 0.8, fn: ({ plant }) => plant("moss", 2, 4) }],
     setup: ({ sim }) => { sim.watts = 0; },
   },

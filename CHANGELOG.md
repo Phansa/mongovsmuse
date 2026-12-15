@@ -2,6 +2,9 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 2.5.2
+- Balance: Thermal Moss is easier to manage. Its Watt sparks now pile up on the Moss, up to 3, and wait there instead of fizzling out (a full Moss rests until you collect). One tap grabs the whole pile plus any sparks on Moss next to it. Sparks still fizzle if their Moss is eaten. Tests in tests/moss.test.mjs.
+
 ## 2.5.1
 - Fix: Act III levels no longer flash back to green for a moment. Magenta's pink tint (and the orders panel) now stay on through the "Start!" splash after the demos or a restart, instead of switching off for about a second. Tests in tests/magenta-tint.test.mjs.
 

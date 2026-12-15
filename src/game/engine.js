@@ -9,7 +9,11 @@ import { DEMOS } from "./demos.js";
 // Where collected dew flies to (top-left of the board, near the HUD counter).
 const DEW_TARGET = { x: 40, y: -30 };
 const WATT_TARGET = { x: 150, y: -30 }; // the Watts meter, next to the dew counter
-const WATT_LIFE = 8; // a Watt spark that isn't tapped in time fizzles out
+const WATT_LIFE = 8; // a Watt spark whose Moss is gone fizzles out if it isn't tapped in time
+export const WATT_STACK = 3; // sparks wait on their Thermal Moss, up to this many, without fizzling
+const WATT_SWEEP = 150; // one tap on a spark collects every spark this close (about one cell and a half)
+// the Watt sparks still waiting on the Thermal Moss at (r, c)
+const wattsOn = (st, r, c) => st.drops.filter((d) => d.kind === "watt" && !d.collecting && d.r === r && d.c === c);
 const CHEWED_RATE = 0.5; // how fast a plant reloads while a Muse is eating it
 
 export function cellCenter(r, c) {
@@ -157,6 +161,8 @@ export function collectAt(st, x, y) {
     const d = st.drops[i];
     if (!d.collecting && Math.hypot(d.x - x, d.y - y) < 34) {
       d.collecting = true;
+      // a Watt spark pulls in every other spark around it: the Moss's whole stack and its neighbours'
+      if (d.kind === "watt") for (const o of st.drops) if (o.kind === "watt" && !o.collecting && Math.hypot(o.x - x, o.y - y) < WATT_SWEEP) o.collecting = true;
       return true;
     }
   }
@@ -1087,10 +1093,15 @@ export function update(st, dt) {
       spawnDrop(st, p.x + 10, p.y - 20, p.y + 10);
     } else if (p.type === "moss") {
       if (p.timer <= 0) {
-        p.timer = PLANTS.moss.wattEvery;
-        // the Moss puffs out a Watt spark: tap it to collect it, like dew (it fizzles out if you don't)
-        st.drops.push({ kind: "watt", value: PLANTS.moss.watts, x: p.x - 8, y: p.y - 24, restY: p.y - 10, life: WATT_LIFE, collecting: false, phase: Math.random() * 6 });
-        st.events.push("watt");
+        // the Moss puffs out a Watt spark: tap it to collect it, like dew. Up to WATT_STACK pile up on the
+        // Moss and wait there; when it holds a full stack it rests until you collect them
+        const n = wattsOn(st, p.r, p.c).length;
+        if (n >= WATT_STACK) p.timer = 0;
+        else {
+          p.timer = PLANTS.moss.wattEvery;
+          st.drops.push({ kind: "watt", value: PLANTS.moss.watts, r: p.r, c: p.c, x: p.x - 8 + n * 10, y: p.y - 24 - n * 14, restY: p.y - 10 - n * 14, life: WATT_LIFE, collecting: false, phase: Math.random() * 6 });
+          st.events.push("watt");
+        }
       }
     } else if (PLANTS[p.type].chain) {
       const d = PLANTS[p.type];
@@ -1382,8 +1393,9 @@ export function update(st, dt) {
       if (st.autoCollect && d.y >= d.restY && (d.kind === "watt" ? WATT_LIFE : DEW.life) - d.life > AUTO_COLLECT_DELAY
         && !(st.tutorial && st.tutorial.step !== "over")) { d.collecting = true; continue; }
       if (d.kind === "watt") {
-        // demos collect their own sparks; in a real level an untapped spark fizzles out
+        // demos collect their own sparks; in a real level a spark waits on its Moss, and only fizzles out once the Moss is gone
         if (st.sandbox && d.life < WATT_LIFE - 1) d.collecting = true;
+        else if (st.grid[d.r]?.[d.c]?.type === "moss") d.life = Math.max(d.life, 2.6);
         else if (d.life <= 0) { d.dead = true; st.pops.push({ kind: "text", x: d.x, y: d.y - 10, text: "fizzle", life: 0.8, color: "200,180,120" }); }
       } else if (d.life <= 0) d.collecting = true; // auto-collect so slow tappers don't lose dew
     }

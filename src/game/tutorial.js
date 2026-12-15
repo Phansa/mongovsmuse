@@ -11,6 +11,10 @@ export const TUTORIAL = {
     touchText: "Need room or dew back? Tap the Recall card, then tap a plant to remove it for half its dew. Try it!",
     card: "recall",
   },
+  speed: {
+    text: "One more thing: the 1x button next to Pause is fast forward. Click it (or press F) to play at 2x speed, and click again for normal speed.",
+    touchText: "One more thing: the 1x button next to Pause is fast forward. Tap it to play at 2x speed, and tap again for normal speed.",
+  },
   done: { text: "That's it! Grow dew, plant defenders, protect every row. The real Muses are coming. Good luck!" },
 };
 export const tutorialSeen = () => localStorage.getItem("mvm-tutorial-done") === "1";

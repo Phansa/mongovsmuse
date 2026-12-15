@@ -9,7 +9,7 @@ const E = await import("../src/game/engine.js");
 const L = await import("../src/game/levels.js");
 
 const DT = 1 / 30;
-const STEPS = ["leaf", "dew", "brace", "shoot", "rollback", "gameover", "recall", "done"];
+const STEPS = ["leaf", "dew", "brace", "shoot", "rollback", "gameover", "recall", "speed", "done"];
 
 // What a player does at each tutorial step.
 function act(st) {

@@ -180,8 +180,8 @@ export const DEMOS = {
   },
   // ---- Act III (the Magenta gardener plays these levels) ----
   magenta3: {
-    title: "Act III: Magenta plays", label: "Magenta: the AI gardener", dur: 8, act3: true,
-    text: "In Act III, Magenta the AI gardener plants and collects the dew for you. Give it orders in the panel, and tap a lane to send help there: it puts its next shooter in that row.",
+    title: "Act III: Magenta plays", label: "Magenta: the AI gardener", dur: 11, act3: true,
+    text: "In Act III, Magenta the AI gardener plants and collects the dew for you. Give it orders in the panel, and tap a lane to send help there: it puts its next shooter in that row. Since Magenta does the work, the ⏩ speed menu next to Pause goes up to 5x, not just 2x.",
     setup: ({ plant }) => { for (const r of [0, 2, 4]) plant("leaf", r, 0); plant("brace", 2, 1); },
     at: [
       { t: 1.5, fn: ({ plant }) => plant("leaf", 1, 0) },

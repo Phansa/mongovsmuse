@@ -380,7 +380,7 @@ export default function App() {
     unlock(); setMode("magenta"); setBestBefore(magentaBest());
     loadLevel({ ...endlessLevel(), label: "Magenta", rootAccess: true }, { powerUps: false }); // Root Access is a Magenta-only power-up
     stateRef.current.gardener = true;
-    setMgLog(["Magenta: Ready! Pick a strategy or type an order. I'll handle the planting and the dew."]);
+    setMgLog(["Magenta: Ready! Pick a strategy or type an order. I'll handle the planting and the dew.", "Magenta: Tip: the ⏩ speed menu next to Pause goes up to 5x here (F steps through it)."]);
     flashStart();
   };
   const [mapAct, setMapAct] = useState(1);
@@ -744,13 +744,13 @@ export default function App() {
           </button>
           {maxSpeed > 2 ? (
             // Magenta goes up to 5x, so it gets a dropdown (F still steps through the speeds)
-            <label className={`speed-pick${speed > 1 ? " on" : ""}`} title="Game speed (F)">
+            <label className={`speed-pick${speed > 1 ? " on" : ""}${snap.demo?.id === "magenta3" ? " tutorial-glow" : ""}`} title="Game speed (F)">
               ⏩ <select value={speed} onChange={(e) => setSpeed(+e.target.value)} aria-label="Game speed">
                 {[1, 2, 3, 4, 5].map((v) => <option key={v} value={v}>{v}x</option>)}
               </select>
             </label>
           ) : (
-            <button onClick={cycleSpeed} aria-pressed={speed > 1} className={speed > 1 ? "on" : ""} title="Fast forward (F)">
+            <button onClick={cycleSpeed} aria-pressed={speed > 1} className={`${speed > 1 ? "on" : ""}${snap.tutorial === "speed" ? " tutorial-glow" : ""}`.trim()} title="Fast forward (F)">
               {speed > 1 ? `⏩ ${speed}x` : "1x"}
             </button>
           )}

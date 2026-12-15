@@ -2,6 +2,10 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 2.4.0
+- Day One tutorial: a new step after Recall explains the 1x/2x fast forward button (it glows while Mongo talks about it; F on a keyboard).
+- Magenta: the Act III "Magenta plays" demo says the speed menu goes up to 5x (the menu glows during it), and Magenta mode's opening log gives the same tip.
+
 ## 2.3.3
 - Fix: the plain board no longer flashes up when a campaign level starts. Each cutscene now hands over to the board through a short dark fade, so "Start!" (or the new-plant demos) appears without a blink, most noticeable on iPhone. Tests in tests/scene-fade.test.mjs.
 

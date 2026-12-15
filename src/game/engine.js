@@ -666,7 +666,9 @@ function tutorialTick(st, dt) {
       go("recall");
     }
   } else if (tu.step === "recall") {
-    if ((st.recalls || 0) > tu.recalls0) go("done");
+    if ((st.recalls || 0) > tu.recalls0) go("speed");
+  } else if (tu.step === "speed" && tu.wait > 7) {
+    go("done");
   } else if (tu.step === "done" && tu.wait > 4) {
     endTutorial(st);
   }

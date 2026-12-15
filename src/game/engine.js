@@ -174,7 +174,7 @@ export function musesLeft(st) {
 }
 
 const plantDef = (p) => PLANTS[p.type];
-export const SHOT_COLORS = { node: "125,255,154", lily: "140,230,255", brace: "183,255,90", twin: "183,255,90", ivy: "94,242,255", shard: "255,200,90" };
+export const SHOT_COLORS = { node: "125,255,154", lily: "140,230,255", brace: "183,255,90", twin: "183,255,90", ivy: "94,242,255", shard: "255,200,90", backfire: "255,110,90" };
 
 // hard mode toughens every enemy, except the friendly demo ones the Day One tutorial sends
 const hardMul = (st) => (st.hard && !(st.tutorial && st.tutorial.step !== "over") ? HARD.hp : 1);
@@ -305,7 +305,7 @@ function timeStopTick(st, dt) {
 export const BOSS_ABILITIES = {
   freeze: { name: "Budget Freeze", line: "Budget freeze! No more dew for you.", info: "Mongo Leafs make no dew for a few seconds" },
   reorg: { name: "Reorg", line: "Reorg! Everyone switch teams... I mean lanes.", info: "Muses shuffle into new lanes" },
-  takeover: { name: "Hostile Takeover", line: "Hostile takeover! Your best shooters work for ME now.", info: "Two shooters stop firing for a few seconds" },
+  takeover: { name: "Hostile Takeover", line: "Hostile takeover! Your best shooters work for ME now.", info: "Two shooters fire backwards for 4 seconds: their docs explode on the first plant they hit" },
   allhands: { name: "All-Hands", line: "Mandatory all-hands! Everybody in!", info: "A crowd of Muses rushes in" },
   // The Oracle (level 10)
   prophecy: { boss: "oracle", name: "Prophecy", line: "I foresee... three of your plants, withering.", info: "Three marked plants get struck: recall them or let them take it" },
@@ -319,6 +319,9 @@ export const BOSS_ABILITIES = {
 };
 const bossKind = (m) => (MUSES[m.type].oracle ? "oracle" : MUSES[m.type].singularity ? "singularity" : "overseer");
 export const PROPHECY_DAMAGE = 320;
+// Hostile Takeover: the two front shooters turn around and fire at the Grove for a few seconds;
+// each doc blows up on the first plant behind them (often a Mongo Leaf)
+export const BACKFIRE_TIME = 4, BACKFIRE_DAMAGE = 50;
 const BOSS_WARN = 2.2, BOSS_SHOW = 4.5;
 function bossAbilities(st, m, dt) {
   if (!m.abil) m.abil = { next: 9, last: null };
@@ -361,7 +364,7 @@ function castAbility(st, m, id) {
   } else if (id === "takeover") {
     const shooters = st.grid.flat().filter((p) => p && PLANTS[p.type].lanes).sort((a, b) => b.c - a.c || PLANTS[b.type].cost - PLANTS[a.type].cost);
     for (const p of shooters.slice(0, 2)) {
-      p.hijacked = 6;
+      p.backfire = BACKFIRE_TIME;
       st.pops.push({ kind: "text", x: p.x, y: p.y - 34, text: "acquired!", life: 1.6, color: "199,125,255" });
     }
   } else if (id === "prophecy") {
@@ -409,6 +412,24 @@ function castAbility(st, m, id) {
       spawnMuse(st, i % 2 ? "scout" : "muse", { lane, x: CANVAS_W + 30 + i * 40 });
     }
   }
+}
+
+// A backfired doc: flies left down its row and explodes on the first plant it meets (never its shooter)
+function backfireShot(st, s, dt) {
+  s.x -= SHOT_SPEED * dt;
+  s.y += (s.ty - s.y) * Math.min(1, dt * 10);
+  s.spin += dt * 6;
+  const row = st.grid[s.lane] || [];
+  const p = row.filter((q) => q && q !== s.from && q.x < s.x + 22 && Math.abs(q.x - s.x) < 22).sort((a, b) => b.x - a.x)[0];
+  if (p) {
+    s.dead = true;
+    p.hp -= s.damage; p.flash = 0.3;
+    st.events.push("hit");
+    st.pops.push({ kind: "poof", x: p.x, y: p.y - 6, life: 0.5, color: "255,140,60" });
+    st.pops.push({ kind: "splat", x: s.x, y: s.y, life: 0.3, color: SHOT_COLORS.backfire });
+    st.pops.push({ kind: "text", x: p.x, y: p.y - 40, text: "boom!", life: 1, color: "255,160,80" });
+    if (p.hp <= 0) { st.grid[p.r][p.c] = null; st.stats.plantsLost++; st.events.push("chomp"); }
+  } else if (s.x < -20) s.dead = true;
 }
 
 // ---- Level 10: the Muses fight on the Grove's side ----
@@ -1069,6 +1090,7 @@ export function update(st, dt) {
     p.chewed = Math.max(0, (p.chewed || 0) - dt);
     // a plant being chewed on works at half speed
     p.hijacked = Math.max(0, (p.hijacked || 0) - dt);
+    p.backfire = Math.max(0, (p.backfire || 0) - dt);
     // plants with a lifetime (Scrubber Fern) wilt away when it runs out
     if (PLANTS[p.type].lifetime) {
       p.age = (p.age || 0) + dt;
@@ -1177,13 +1199,18 @@ export function update(st, dt) {
     } else if (plantDef(p).lanes) {
       const d = plantDef(p);
       const lanes = d.lanes.map((o) => r + o).filter((l) => l >= 0 && l < ROWS);
-      const threat = st.muses.some((m) => lanes.includes(m.lane) && targetable(m) && m.x > p.x - 10 && m.x < CANVAS_W + 10);
+      // taken over by the Overseer: it fires backwards at the Grove, enemy or not
+      const back = p.backfire > 0;
+      const threat = back || st.muses.some((m) => lanes.includes(m.lane) && targetable(m) && m.x > p.x - 10 && m.x < CANVAS_W + 10);
       if (threat && p.timer <= 0) {
         p.timer = d.fireEvery;
         p.firing = 0.12;
         st.events.push("shoot");
         for (let v = 0; v < (d.volley || 1); v++) for (const lane of lanes) {
-          st.shots.push({
+          st.shots.push(back ? {
+            kind: "backfire", x: p.x - 26 + v * 30, y: p.y - 4, lane, from: p, back: true,
+            ty: cellCenter(lane, 0).y - 4, damage: BACKFIRE_DAMAGE, spin: 0,
+          } : {
             kind: p.type, x: p.x + 26 - v * 30, y: p.y - 4, lane,
             ty: cellCenter(lane, 0).y - 4, damage: d.damage, slow: d.slow || 0, spin: 0,
           });
@@ -1193,8 +1220,9 @@ export function update(st, dt) {
     }
   }
 
-  // shots: fly right, gliding into their lane
+  // shots: fly right, gliding into their lane (a taken-over shooter's docs fly left, at the Grove)
   for (const s of st.shots) {
+    if (s.back) { backfireShot(st, s, dt); continue; }
     s.x += SHOT_SPEED * dt;
     s.y += (s.ty - s.y) * Math.min(1, dt * 10);
     s.spin += dt * 6;

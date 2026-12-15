@@ -2,6 +2,9 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 2.6.0
+- New Overseer attack: **Hostile Takeover** now turns his target shooters around. The two front shooters fire backwards for 4 seconds (they face the Grove while it lasts), and each doc explodes on the first plant behind them for 50 damage, so the Mongo Leafs in the back row are usually the ones that pay. A doc with no plant behind it flies off the board. Before, the two shooters just stopped firing for 6 seconds. Tests in tests/overseer-takeover.test.mjs.
+
 ## 2.5.2
 - Balance: Thermal Moss is easier to manage. Its Watt sparks now pile up on the Moss, up to 3, and wait there instead of fizzling out (a full Moss rests until you collect). One tap grabs the whole pile plus any sparks on Moss next to it. Sparks still fizzle if their Moss is eaten. Tests in tests/moss.test.mjs.
 

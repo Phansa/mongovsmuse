@@ -1579,8 +1579,10 @@ export function drawDotsSwarm(ctx, x, y, s, t, o = {}) {
     lit(ctx, cols[i], 14); ctx.fillStyle = o.flash ? "#ffffff" : "#1a1030"; ctx.beginPath(); ctx.arc(dx, cy, 12, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = cols[i]; ctx.lineWidth = 3; ctx.stroke(); ctx.shadowBlur = 0;
     ctx.fillStyle = cols[i]; ctx.beginPath(); ctx.arc(dx - 4, cy - 2, 2.2, 0, Math.PI * 2); ctx.arc(dx + 3, cy - 2, 2.2, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = cols[i]; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(dx - 5, cy + 4);
-    for (let k = 0; k < 4; k++) ctx.lineTo(dx - 5 + k * 2.5 + 1.25, cy + (k % 2 ? 4 : 7)); ctx.lineTo(dx + 5, cy + 4); ctx.stroke();
+    ctx.strokeStyle = cols[i]; ctx.lineWidth = 1.4; ctx.beginPath();
+    if (o.smile) ctx.arc(dx, cy + 2, 4.5, 0.2, Math.PI - 0.2); // freed and happy (the Act III finale)
+    else { ctx.moveTo(dx - 5, cy + 4); for (let k = 0; k < 4; k++) ctx.lineTo(dx - 5 + k * 2.5 + 1.25, cy + (k % 2 ? 4 : 7)); ctx.lineTo(dx + 5, cy + 4); }
+    ctx.stroke();
   });
   ctx.restore();
 }

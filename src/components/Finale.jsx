@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { drawLeafPlant, drawMuse, drawArchitect, drawMagentaTV } from "../game/sprites.js";
+import { drawLeafPlant, drawMuse, drawArchitect, drawMagentaTV, drawDuetSinger, drawDotsSwarm } from "../game/sprites.js";
 import { FINALES } from "../game/credits.js";
 import { drawPlant } from "../game/render.js";
 
@@ -44,7 +44,7 @@ export default function Finale({ onDone, act = 1, onNext }) {
       const dt = Math.min(0.05, (ms - last) / 1000); last = ms;
       if (ctx) {
         const t = ms / 1000;
-        if (act === 2) drawAct2(ctx, t, F.dancers); else drawAct1(ctx, t);
+        if (act === 3) drawAct3(ctx, t, F.dancers); else if (act === 2) drawAct2(ctx, t, F.dancers); else drawAct1(ctx, t);
         // confetti
         for (const b of bits) {
           b.y += b.v * dt; b.r += dt * 4; if (b.y > H) { b.y = -10; b.x = Math.random() * W; }
@@ -79,7 +79,7 @@ export default function Finale({ onDone, act = 1, onNext }) {
       {stage === "tag" && (
         <div className="credits tag">
           <div className="tag-line">{F.tag.line}</div>
-          {F.tag.tv ? <TagTV /> : <TagMuse />}
+          {F.tag.who === "magenta" ? <TagTV /> : <TagMuse type={F.tag.who} />}
           <div className="tag-quote">{F.tag.quote}</div>
           <div className="tag-end">{F.tag.end}</div>
           <div className="overlay-actions">
@@ -196,9 +196,87 @@ function drawAct2(ctx, t, dancers) {
 
   function muse(type, x, y, s, ph, flip, golden = false) {
     ctx.save(); ctx.translate(x, y); ctx.scale(flip ? -s : s, s);
-    drawMuse(ctx, { type, x: 0, y: 0, hp: 1, maxHp: 1, flash: 0, phase: ph, attacking: Math.sin(t * 4) > 0.6, slowed: 0, noBar: true, golden });
+    drawMuse(ctx, { type, x: 0, y: 0, hp: 1, maxHp: 1, flash: 0, phase: ph, attacking: false, slowed: 0, noBar: true, golden });
     ctx.restore();
   }
+}
+
+// Act III: a clear night in the neon city, the rain over and the hive's eye dark on its tower.
+// The Act III plants dance in the back row. In front, the Coalition, Mongo and the Architect hold
+// one glowing green cable (the connections they chose), with data pulses running along it, and
+// Magenta floats over Mongo, cheering.
+function drawAct3(ctx, t, dancers) {
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, "#0d0a22"); sky.addColorStop(0.55, "#2a0f3a"); sky.addColorStop(1, "#3a1240");
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+  for (let i = 0; i < 40; i++) {
+    const x = (i * 197) % W, y = (i * 83) % 200;
+    ctx.fillStyle = `rgba(255,255,255,${0.3 + 0.3 * Math.sin(t * 2 + i)})`; ctx.fillRect(x, y, 2, 2);
+  }
+  // the skyline, windows lit pink and cyan, and the hive's tower with its eye switched off
+  const towers = [[20, 170, 90], [120, 120, 70], [200, 190, 110], [330, 140, 80], [600, 160, 90], [700, 100, 70], [780, 180, 120], [900, 130, 60]];
+  towers.forEach(([x, top, w], i) => {
+    ctx.fillStyle = "#17112e"; ctx.fillRect(x, top, w, 290 - top);
+    for (let wy = top + 12; wy < 270; wy += 18) for (let wx = x + 8; wx < x + w - 8; wx += 16) {
+      const on = Math.sin(wx * 7.1 + wy * 3.3 + i) > 0.1;
+      if (on) { ctx.fillStyle = (wx + wy) % 3 ? "rgba(255,79,216,.55)" : "rgba(94,242,255,.5)"; ctx.fillRect(wx, wy, 7, 9); }
+    }
+  });
+  ctx.fillStyle = "#120c24"; ctx.fillRect(455, 70, 50, 220);
+  ctx.save(); ctx.translate(480, 100); ctx.fillStyle = "#2a2440"; ctx.strokeStyle = "#3d355c"; ctx.lineWidth = 2;
+  ctx.beginPath(); for (let k = 0; k < 6; k++) { const a = Math.PI / 3 * k + Math.PI / 6; ctx.lineTo(Math.cos(a) * 18, Math.sin(a) * 18); } ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.restore();
+  // a neon heart sign, flickering
+  const flick = Math.sin(t * 13) > -0.9 ? 1 : 0.3;
+  ctx.save(); ctx.globalAlpha = flick; ctx.shadowColor = "#00ed64"; ctx.shadowBlur = 14; ctx.strokeStyle = "#7dff9a"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(250, 178); ctx.bezierCurveTo(250, 160, 226, 160, 226, 176); ctx.bezierCurveTo(226, 190, 250, 200, 250, 210); ctx.bezierCurveTo(250, 200, 274, 190, 274, 176); ctx.bezierCurveTo(274, 160, 250, 160, 250, 178); ctx.stroke();
+  ctx.restore();
+  // the plaza: circuit-board tiles with green traces
+  ctx.fillStyle = "#132833"; ctx.fillRect(0, 280, W, H - 280);
+  ctx.fillStyle = "#10202a"; ctx.fillRect(0, 400, W, H - 400);
+  ctx.strokeStyle = "rgba(0,237,100,.18)"; ctx.lineWidth = 1.5;
+  for (let k = 0; k < 12; k++) { const y = 300 + k * 20; ctx.beginPath(); ctx.moveTo((k * 131) % W, y); ctx.lineTo(((k * 131) % W) + 60, y); ctx.lineTo(((k * 131) % W) + 70, y + 10); ctx.stroke(); }
+  ctx.fillStyle = "#ff4fd8"; ctx.fillRect(0, 280, W, 3);
+  // back row: the Act III plants
+  dancers.forEach((type, i) => {
+    const beat = t * 4 + i * 0.6;
+    const x = 90 + i * (780 / (dancers.length - 1)) + Math.sin(beat * 0.5) * 8;
+    const hop = Math.abs(Math.sin(beat)) * 16;
+    ctx.save(); ctx.translate(x, 318 - hop); ctx.rotate(Math.sin(beat) * 0.2);
+    drawPlant(ctx, type, 0, 0, 0.85, t + i, { firing: Math.sin(beat) > 0.9 });
+    ctx.restore();
+  });
+  // front row, holding one cable: Muse Scout, Duet, Mongo, Dots, the Architect
+  const bob = (k) => Math.abs(Math.sin(t * 4 + k)) * 10;
+  const mh = Math.abs(Math.sin(t * 3)) * 40;
+  const front = [
+    { x: 110, y: FRONT_Y - bob(0), hand: -34, draw: (y) => { ctx.save(); ctx.translate(110, y); ctx.scale(-1.4, 1.4); drawMuse(ctx, { type: "scout", x: 0, y: 0, hp: 1, maxHp: 1, flash: 0, phase: t, attacking: false, slowed: 0, noBar: true }); ctx.restore(); } },
+    { x: 290, y: FRONT_Y - 4 - bob(1), hand: -30, draw: (y) => drawDuetSinger(ctx, 290, y, 1.3, t, { talk: Math.sin(t * 6) > 0 ? 1 : 0 }) },
+    { x: 480, y: FRONT_Y + 47 - mh, hand: -70, draw: (y) => { ctx.save(); ctx.translate(480, y); ctx.rotate(Math.sin(t * 3) * 0.2); drawLeafPlant(ctx, 0, 0, 1.6, t, false); ctx.restore(); } },
+    { x: 670, y: FRONT_Y + 12 - bob(2), hand: -40, draw: (y) => drawDotsSwarm(ctx, 670, y, 1.4, t, { smile: true }) },
+    { x: 840, y: FRONT_Y - 29 - bob(3), hand: -2, draw: (y) => drawArchitect(ctx, 840, y, 1.5, t * 2, true) },
+  ];
+  for (let i = 0; i + 1 < front.length; i++) {
+    const a = front[i], b = front[i + 1];
+    cable(ctx, { x: a.x, y: a.y + a.hand }, { x: b.x, y: b.y + b.hand }, 18, t + i * 0.37);
+  }
+  for (const d of front) d.draw(d.y);
+  // Magenta floats over Mongo, cheering, its picture perfectly clear (Sync 0%)
+  drawMagentaTV(ctx, 480, 228 + Math.sin(t * 2) * 8, 1.05, t, { mood: Math.floor(t / 1.5) % 2 ? "cheer" : "happy", talk: Math.sin(t * 9) > 0 ? 0.6 : 0, sync: 0 });
+}
+
+// A glowing green cable strung between two points, with a data pulse running along it.
+function cable(ctx, a, b, sag, t) {
+  const mx = (a.x + b.x) / 2, my = Math.max(a.y, b.y) + sag * 2;
+  const at = (u) => ({ x: (1 - u) ** 2 * a.x + 2 * u * (1 - u) * mx + u * u * b.x, y: (1 - u) ** 2 * a.y + 2 * u * (1 - u) * my + u * u * b.y });
+  ctx.save(); ctx.lineCap = "round";
+  ctx.shadowColor = "#00ed64"; ctx.shadowBlur = 10;
+  ctx.strokeStyle = "#1f8a52"; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.quadraticCurveTo(mx, my, b.x, b.y); ctx.stroke();
+  ctx.strokeStyle = "#7dff9a"; ctx.lineWidth = 1.5; ctx.stroke();
+  const p = at((t * 0.8) % 1);
+  ctx.fillStyle = "#eaffd8"; ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
 }
 
 // A leafy vine strung between two points, sagging in the middle.
@@ -238,7 +316,9 @@ function TagTV() {
   return <canvas ref={ref} width={260} height={220} />;
 }
 
-function TagMuse() {
+// A tag villain looking out after the credits: the Overseer (Act I) or the Oracle (Act III),
+// whose orb flares now and then.
+function TagMuse({ type = "overseer" }) {
   const ref = useRef(null);
   useEffect(() => {
     let raf;
@@ -247,14 +327,15 @@ function TagMuse() {
       if (ctx) {
         const t = ms / 1000;
         ctx.clearRect(0, 0, c.width, c.height);
-        ctx.save(); ctx.translate(c.width / 2, c.height / 2 + 30); ctx.scale(1.6, 1.6);
-        drawMuse(ctx, { type: "overseer", x: 0, y: 0, hp: 1, maxHp: 1, flash: 0, phase: t, attacking: Math.sin(t * 2) > 0.5, slowed: 0, noBar: true });
+        const oracle = type === "oracle";
+        ctx.save(); ctx.translate(c.width / 2, c.height / 2 + (oracle ? 40 : 30)); ctx.scale(oracle ? 0.9 : 1.6, oracle ? 0.9 : 1.6);
+        drawMuse(ctx, { type, x: 0, y: 0, hp: 1, maxHp: 1, flash: 0, phase: t, attacking: Math.sin(t * 2) > 0.5, slowed: 0, noBar: true, glow: oracle && Math.sin(t * 1.5) > 0.3 });
         ctx.restore();
       }
       raf = requestAnimationFrame(draw);
     };
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
-  }, []);
+  }, [type]);
   return <canvas ref={ref} width={260} height={220} />;
 }

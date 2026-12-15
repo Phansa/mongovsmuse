@@ -1,7 +1,9 @@
 // The end-of-act finales: a victory dance, a credits roll, then a post-credits tag.
-// Act I ends after the Muse Overseer (level 5), Act II after the Oracle (level 10).
+// Act I ends after the Muse Overseer (level 5), Act II after the Oracle (level 10), Act III
+// after the Singularity (level 15).
 // Each credit is [name, role]. A name in `plants` / `foes` must match the game's own names
-// (tests/finale.test.mjs checks them against PLANTS and the cutscene NAMES).
+// (tests/finale.test.mjs checks them against PLANTS, the cutscene NAMES and the enemy demos).
+// tag.who: who appears after the credits ("overseer", "magenta" or "oracle").
 
 export const FINALES = {
   1: {
@@ -31,6 +33,7 @@ export const FINALES = {
       line: "Meanwhile, across the river…",
       quote: "“The Muse Tower is hiring again. All your Grove are belong to… next quarter.”",
       end: "The End?",
+      who: "overseer",
     },
   },
   2: {
@@ -74,11 +77,58 @@ export const FINALES = {
       line: "Meanwhile, in a neon city upriver…",
       quote: "“Hello, Gardener. The Coalition has a gift for your Grove. I never sleep.”",
       end: "Act III: Always Connected",
-      tv: true, // Magenta's TV switches on (and, for a frame or two, something else looks out)
+      who: "magenta", // Magenta's TV switches on (and, for a frame or two, something else looks out)
       next: "Play Act III ▶",
     },
     // who dances in the back row (Act II plants) and the front row, arm in arm
     dancers: ["kanopy", "fern", "moss", "orchid", "lily", "vine", "gourd", "palm", "storm"],
+  },
+  3: {
+    cheer: "SYNC 0%. GROVE 100%!",
+    small: "🎉 Mongo, Magenta, the Coalition and the Architect, together! 🎉",
+    rollSecs: 40,
+    credits: [
+      ["MONGO vs MUSE", "Act III · Always Connected"],
+      ["Starring", ""],
+      ["Mongo Leaf", "as itself, offline by choice"],
+      ["Magenta", "as the gardener who came home"],
+      ["The Architect", "as the Head Gardener, who knows the way back"],
+      ["", ""],
+      ["The Coalition", ""],
+      ["Muse Scout", "as the one who said sorry first"],
+      ["Duet", "as two heads, one apology"],
+      ["Dots", "as typing…"],
+      ["", ""],
+      ["The Grove", ""],
+      ["Captcha Cactus", "as the puzzle no bot could solve"],
+      ["Neon Nettle", "as the laser show"],
+      ["Checksum Clover", "as the lie detector"],
+      ["Lantern Lichen", "as the light on what's real"],
+      ["Air-Gap Hedge", "as the lane nobody else could reach"],
+      ["Reboot Rose", "as the second chance"],
+      ["", ""],
+      ["From the hive", ""],
+      ["Scraper · Deep Crawler", "as the dew thieves"],
+      ["Prompt Injector", "as the forged orders"],
+      ["Assimilated Muse", "as the friends we got back"],
+      ["Spawnling", "as the little cable grubs"],
+      ["The Singularity", "as the voice that wasn't ours"],
+      ["", ""],
+      ["Game design", "Phansa"],
+      ["Music", "Neon breakcore, played live by your browser"],
+      ["Connections", "Chosen by hand"],
+      ["Made with", "Claude"],
+      ["", ""],
+      ["No Muses were permanently assimilated.", "They were rebooted."],
+    ],
+    tag: {
+      line: "Meanwhile, deep in Monolith's farm, a crystal ball flickers back on…",
+      quote: "“I… foresee… a sequel.”",
+      end: "To be continued?",
+      who: "oracle",
+    },
+    // back row: the Act III plants; front row: the Coalition, Mongo and the Architect, with Magenta above
+    dancers: ["captcha", "nettle", "clover", "lichen", "airgap", "reboot"],
   },
 };
 

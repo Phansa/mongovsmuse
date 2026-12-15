@@ -252,7 +252,8 @@ export const CAMPAIGN = [
     plants: ["leaf", "brace", "captcha", "nettle", "clover", "lichen", "airgap", "reboot"], startDew: 400,
     intro: "singularity", outro: "singularityEnd", unlocks: ["reboot"], demos: ["reboot", "spawnling", "disconnect"],
     magenta: true, handPlant: true, sync: 0.9, phantoms: { first: 40, every: 16 }, architectAt: 150,
-    winTitle: "Disconnected!", finale3: true,
+    winTitle: "Disconnected!",
+    finale: true, // after the ending cutscene: the Act III victory dance and credits (credits.js)
     build: () => ({
       spawns: waves((add) => {
         add(22, "amuse"); add(32, "scraper", 2, 2); add(42, "duet"); add(52, "amuse", 2, 3); add(60, "dots");

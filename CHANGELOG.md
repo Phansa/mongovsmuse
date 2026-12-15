@@ -2,6 +2,9 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 2.8.0
+- New: Act III ends with its own victory dance and credits after the Singularity's ending scene. On a clear night in the neon city, the Act III plants dance while the Muse Scout, Duet, Mongo, Dots and the Architect hold one glowing green cable, with Magenta cheering above them at Sync 0%. The credits star Magenta, the Coalition, the Act III plants and the hive's cast. After the credits, the Oracle's crystal ball flickers back on: "I… foresee… a sequel." The Muses in the Act II dance keep smiling now too.
+
 ## 2.7.0
 - New: Act II now ends with its own victory dance and credits after the Oracle's ending scene. Under a clear blue sky, the Act II plants line-dance while the Muses and the golden Architect hold up a vine and Mongo bounces on it like a trampoline. The credits star the Grove's Act II plants, the Muses, the Architect and Monolith's cast, and a post-credits tag switches on Magenta's TV and leads straight on to Act III. Credits live in src/game/credits.js; tests in tests/finale.test.mjs.
 

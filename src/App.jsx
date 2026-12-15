@@ -299,7 +299,7 @@ export default function App() {
   };
   const loadLevel = (lvl, { powerUps = true } = {}) => {
     bankRun(stateRef.current);
-    setPlaylist(lvl?.act2 ? "act2" : "main"); // Act II has its own steampunk tracks
+    setPlaylist(lvl?.act2 ? "act2" : lvl?.act3 ? "act3" : "main", lvl?.levelId); // Act II and Act III have their own tracks
     setMusicHold(false);
     // Grove power-ups (owned and switched on) apply when a level starts; never in Magenta mode
     // (Act III is played by the Magenta gardener, so like Magenta mode it takes no power-ups)

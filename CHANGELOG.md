@@ -2,6 +2,9 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 2.5.0
+- New: **Act III's own music**, one song per level, played only in Act III: **Hello, Gardener** (Smart Garden), **Fine Print** (Terms of Service) and **Always Connected** (Hallucination). A new cyberpunk band (rain on glass, synthwave arpeggios, gated drums, a robot voice made of synth formant chops) and a new motif, **the Hive**, Act III's own theme, which grows from a quiet hint in level 11 to the hivemind taking every part over in level 13.
+
 ## 2.4.0
 - Day One tutorial: a new step after Recall explains the 1x/2x fast forward button (it glows while Mongo talks about it; F on a keyboard).
 - Magenta: the Act III "Magenta plays" demo says the speed menu goes up to 5x (the menu glows during it), and Magenta mode's opening log gives the same tip.

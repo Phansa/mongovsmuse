@@ -50,8 +50,22 @@ export const MOTIFS = Object.freeze({
       { s: 24, n: 7, len: 1 }, { s: 25, n: 7, len: 1 }, { s: 26, n: 7, len: 2 }, { s: 28, n: 0, len: 4 },
     ].map(Object.freeze)),
   }),
+  // Act III's own theme, the Hive (the Singularity's network): a line that climbs step by step
+  // while an octave "ping" answers every note, like a network checking in, until the line reaches
+  // the ping and the two hold the same note: everything is connected. Minor by nature (no major
+  // third or sixth). Only for Act III songs; best on the robot voice, synth, bell or music box.
+  "hive": Object.freeze({
+    name: "Hive",
+    about: "Act III's theme, the Singularity's network: a line climbing step by step under an octave ping that answers every note, until both land on the same note and hold.",
+    notes: Object.freeze([
+      { s: 0, n: 0, len: 2 }, { s: 2, n: 12, len: 1 }, { s: 4, n: 2, len: 2 }, { s: 6, n: 12, len: 1 },
+      { s: 8, n: 3, len: 2 }, { s: 10, n: 12, len: 1 }, { s: 12, n: 5, len: 2 }, { s: 14, n: 12, len: 1 },
+      { s: 16, n: 7, len: 3 }, { s: 19, n: 12, len: 1 }, { s: 20, n: 10, len: 2 }, { s: 22, n: 12, len: 2 },
+      { s: 24, n: 12, len: 8 },
+    ].map(Object.freeze)),
+  }),
 });
-export const MOTIF_INSTRUMENTS = ["lead", "brass", "musicbox", "organ", "calliope", "bell", "gearbell", "harp", "pan", "flute", "voice", "fuzz", "grindorgan", "whistle"];
+export const MOTIF_INSTRUMENTS = ["lead", "brass", "musicbox", "organ", "calliope", "bell", "gearbell", "harp", "pan", "flute", "voice", "fuzz", "grindorgan", "whistle", "robo", "synth"];
 
 // Semitone offset of a motif note in major or minor.
 export function motifPitch(n, minor) {

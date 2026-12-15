@@ -44,15 +44,18 @@ import { MAX_BARS } from "./songLength.js";
 
 const TRACKS = loadTracks();
 // The in-game playlist leaves out editor-only tracks.
-const MAIN_LIST = TRACKS.filter((t) => !t.editorOnly && !t.victory && !t.act2 && !t.boss && !t.grove);
+const MAIN_LIST = TRACKS.filter((t) => !t.editorOnly && !t.victory && !t.act2 && !t.act3 && !t.boss && !t.grove);
 const ACT2_LIST = TRACKS.filter((t) => t.act2 && !t.boss);
+const ACT3_LIST = TRACKS.filter((t) => t.act3 && !t.boss && !t.editorOnly);
 let PLAYLIST = MAIN_LIST;
-// Act II levels play only the steampunk tracks; everything else plays the main list.
-export function setPlaylist(kind) {
-  const next = kind === "act2" && ACT2_LIST.length ? ACT2_LIST : MAIN_LIST;
-  if (next === PLAYLIST) return;
+// Act II levels play only the steampunk tracks, Act III levels only the cyberpunk ones (starting
+// on that level's own song, track.level); everything else plays the main list.
+export function setPlaylist(kind, levelId = null) {
+  const next = kind === "act2" && ACT2_LIST.length ? ACT2_LIST : kind === "act3" && ACT3_LIST.length ? ACT3_LIST : MAIN_LIST;
+  const own = levelId ? next.findIndex((t) => t.level === levelId) : -1;
+  if (next === PLAYLIST && own < 0) return;
   PLAYLIST = next;
-  current = randomStart();
+  current = own >= 0 ? own : randomStart();
   step = 0;
 }
 // A random song to start on: never the second part of a two-part song.
@@ -654,6 +657,8 @@ export function motifNote(inst, freq, t, dur, bus) {
   if (inst === "fuzz") return fuzzNote(freq, t, dur, b);
   if (inst === "grindorgan") return grindOrgan(freq, t, dur, b);
   if (inst === "whistle") return steamWhistle(freq, t, dur, b);
+  if (inst === "robo") return roboVoice(freq, t, dur, VOWEL_SEQ[Math.round(Math.log2(freq) * 12) % VOWEL_SEQ.length]);
+  if (inst === "synth") return synthLead(freq, t, dur, b);
   if (inst === "brass") {
     tone(b, freq, t, dur, { type: "sawtooth", vol: 0.06, attack: 0.03, cutoff: 2200 });
     tone(b, freq, t, dur, { type: "sawtooth", vol: 0.04, attack: 0.03, cutoff: 1800, detune: 9 });
@@ -765,6 +770,7 @@ function scheduleStep(i, t) {
   if (T.sections.includes("sunrise")) return sunriseStep(T, i, t, STEP);
   if (T.sections.includes("shop")) return shopStep(T, i, t, STEP);
   if (T.sections.includes("battle")) return battleStep(T, i, t, STEP);
+  if (T.sections.includes("neon")) return neonStep(T, i, t, STEP);
   if (T.risers) riserStep(T, i, t, STEP);
   const ROOTS = T.roots, SHAPES = T.shapes, SECTIONS = T.sections, HOOK = T.hook;
   const BREAK_A = T.breaks[0], BREAK_B = T.breaks[1];
@@ -1107,6 +1113,7 @@ function lineStep(T, i, t, STEP) {
     const tt = T.swing && at % 4 === 2 ? t + STEP * T.swing * 2 : t;
     for (const [st, n, len, vowel] of L.notes) if (st === at) for (const v of [].concat(inst)) {
       if (v === "voice" && vowel) voiceNote(midi(key + n), tt, STEP * len * 0.95, vowel);
+      else if (v === "robo" && vowel) roboVoice(midi(key + n), tt, STEP * len * 0.95, vowel);
       else motifNote(v, midi(key + n), tt, STEP * len * 0.95);
     }
   }
@@ -1920,6 +1927,243 @@ function ascendStep(T, i, s, barNo, root, shape, t, STEP) {
   if (s % 4 === 3 && rnd(i, 95) < 0.3) vox(midi(root + 24 + tri[Math.floor(rnd(i, 96) * 3)]), t, STEP * 0.8, ["ah", "oh", "ee"][Math.floor(rnd(i, 97) * 3)], 0.075);
   if (k === 3 && s < 12 && s % 2 === 0) motifNote("bell", midi(root + 12 + tri[(s / 2) % 3] + 12 * Math.floor(s / 6)), t, STEP * 1.5);
   if (s === 0 && barNo % 2 === 0) noise(P.fx, t, STEP * 5, { vol: 0.06, freq: 5000, q: 0.3, sweepTo: 1500 }); // steam, still
+}
+
+// ---- "neon": Act III's cyberpunk band (rain, neon signs and the network) ----
+// One section for the whole song; each bar's role comes from track.neon (one per bar):
+//   rain   no drums: rain on glass, a soft pad, a flickering sign, data blips far off
+//   type   no drums: typing, notification pings and a ticking clock (the fine print)
+//   boot   the AI gardener wakes: a start-up chime and an arpeggio whose filter opens over the bar
+//   glow   the arpeggio with a soft kick and hats, no snare yet
+//   pulse  synthwave groove: 16th arpeggio, kick on 1 and 3, rim on 2 and 4, pulsing bass
+//   lift   the pulse plus a gated pad, claps and open hats
+//   drive  four on the floor, a big gated snare, octave bass, pad stabs
+//   half   half-time bridge: one big snare, a choir, the arpeggio in 8ths
+//   glitch the network hiccups: a stuttering gated pad, retriggered chops, crushed blips (all quiet)
+//   core   cyber breakcore, cut up fresh every bar (only after the song has built to it)
+//   static blackout: radio static, a heartbeat, one ping
+//   sync   the hivemind: every part locks to one gated 16th pulse, four on the floor, a choir
+//   hive   sync with breakcore drums underneath
+// track.dream (Hallucination) makes the pad wobble and lets phantom bells drift in and out.
+// track.risers (wind up into the next bar) and track.downs (power down) mark the transitions.
+const NEON_ARPS = [
+  [0, 1, 2, 3, 4, 3, 2, 1, 0, 1, 2, 3, 4, 5, 4, 3],
+  [0, 2, 1, 3, 2, 4, 3, 5, 4, 3, 2, 1, 2, 3, 4, 6],
+  [0, 4, 2, 4, 1, 4, 3, 4, 0, 4, 2, 4, 1, 5, 3, 5],
+  [0, 0, 2, 0, 3, 0, 4, 0, 1, 0, 3, 0, 5, 0, 4, 2],
+  [4, 3, 2, 1, 0, 1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1],
+];
+const NEON_BASS = { // one bar of 16ths: semitones from the root (roots, fifths and octaves, always in key)
+  pulse: [[0, null, 0, null, 12, null, 0, null, 0, null, 0, null, 12, null, 7, null], [0, null, null, 0, null, null, 12, null, 0, null, null, 0, null, 7, null, 12]],
+  drive: [[0, 12, 0, 12, 0, 12, 0, 12, 0, 12, 0, 12, 0, 12, 7, 12], [0, null, 12, 0, null, 12, 0, 12, 0, null, 12, 0, null, 12, 7, 12]],
+};
+const CORE_HALVES = ["k.s..ks.", "k..ks.s.", "ks.gk.s.", "k.k.s.gs", "k..gs.ks", ".ks.k.ss", "k.s.g.ks"];
+function rainBed(t, dur, vol) {
+  // a steady downpour: noise that fades in and out instead of decaying
+  if (!noiseBuf) noise(P.fx, t, 0.01, { vol: 0.0001 });
+  const s = ac.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
+  const f = ac.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 5200; f.Q.value = 0.35;
+  const g = ac.createGain();
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + dur * 0.3);
+  g.gain.setValueAtTime(vol, t + dur * 0.7); g.gain.linearRampToValueAtTime(0.0001, t + dur);
+  s.connect(f); f.connect(g); g.connect(P.fx); s.start(t, Math.random()); s.stop(t + dur + 0.02);
+}
+function droplet(i, t, vol = 1) {
+  if (rnd(i, 61) < 0.5) noise(P.fx, t, 0.012, { vol: 0.03 * vol, freq: 2600 + rnd(i, 62) * 6000, q: 9 });
+  if (rnd(i, 63) < 0.25) noise(P.fx, t + 0.03, 0.01, { vol: 0.02 * vol, freq: 3000 + rnd(i, 64) * 5000, q: 9 });
+}
+function ping(freq, t, vol = 0.035) { // a notification: two quick sine notes, root then fifth
+  tone(P.fx, freq, t, 0.09, { type: "sine", vol });
+  tone(P.fx, freq * 1.5, t + 0.08, 0.16, { type: "sine", vol: vol * 0.9 });
+}
+function blip(freq, t, vol = 0.018) { tone(P.fx, freq, t, 0.04, { type: "square", vol, cutoff: 3000 }); }
+function arpNote(freq, t, dur, bright = 1, vol = 0.03) {
+  tone(P.chords, freq, t, dur, { type: "sawtooth", vol, cutoff: 700 + 2000 * bright });
+  tone(P.chords, freq, t, dur, { type: "square", vol: vol * 0.45, cutoff: 500 + 1400 * bright, detune: 7 });
+}
+function neonPad(root, tri, t, dur, vol = 0.014, wobble = 0) {
+  for (const iv of tri) for (const det of [-9 - wobble, 9 + wobble]) tone(padBus, midi(root + 12 + iv), t, dur, { type: "sawtooth", vol, attack: dur * 0.25, detune: det, cutoff: 1300 });
+}
+function gatedSnare(t, vol = 0.5) { // 80s gated reverb: a crack and a short burst of room
+  snare(t, vol * 0.8, 0.95);
+  noise(P.snare, t, 0.3, { vol: vol * 0.22, freq: 1500, q: 0.5 });
+}
+function neonBass(freq, t, dur, vol = 1) {
+  tone(P.bass, freq, t, dur, { type: "sine", vol: 0.3 * vol });
+  tone(P.bass, freq, t, Math.min(dur, 0.2), { type: "sawtooth", vol: 0.035 * vol, cutoff: 600 });
+}
+// The robot voice: a formant chop with a buzzy square edge, like a vocoder (synthesized, no real voices).
+function roboVoice(freq, t, dur, vowel = "ah", vol = 0.1) {
+  vox(freq, t, dur, vowel, vol);
+  tone(P.vocals, freq, t, dur, { type: "square", vol: 0.016, attack: 0.01, cutoff: 1600 });
+  tone(P.vocals, freq * 2, t, dur * 0.8, { type: "sine", vol: 0.012, attack: 0.02 });
+}
+// The synthwave lead: a bright saw with a square underneath.
+function synthLead(freq, t, dur, bus = P.lead) {
+  vibTone(bus, freq, t, dur, { type: "sawtooth", vol: 0.04, attack: 0.012, rate: 5.5, depth: 6 });
+  tone(bus, freq, t, dur, { type: "square", vol: 0.022, attack: 0.012, detune: 8, cutoff: 2200 });
+}
+function neonStep(T, i, t, STEP) {
+  const N = songBars(T);
+  const barNo = Math.floor(i / BAR), s = i % BAR, lb = barNo % N;
+  const [root, shape] = chordAt(T, barNo);
+  const tri = shape.slice(0, 3);
+  const R = (k) => rnd(barNo, k); // one choice per bar: different every bar, and every pass
+  const role = surge ? "drive" : T.neon?.[lb] || "pulse";
+  const prev = T.neon?.[(lb + N - 1) % N], next = T.neon?.[(lb + 1) % N];
+  const newBlock = prev !== role;
+  const rise = T.risers?.includes(lb) && s >= 8, down = T.downs?.includes(lb) && s >= 8;
+  const ext = (k) => shape[k % shape.length] + 12 * Math.floor(k / shape.length); // chord tones, up through the octaves
+  const quiet = role === "rain" || role === "type" || role === "static";
+  const wobble = T.dream ? 14 : 0;
+
+  // ---- weather and the city: rain in the quiet parts, a little drizzle under the band ----
+  if (s === 0 && (role === "rain" || role === "boot" || role === "glow")) rainBed(t, STEP * 17, role === "rain" ? 0.045 : 0.025);
+  if (s % 2 === 0) droplet(i, t, role === "rain" ? 1 : role === "boot" || role === "glow" ? 0.6 : 0.25);
+  if (role === "rain" && s === 7 && R(71) < 0.5) for (let k = 0; k < 3; k++) blip(midi(root + 48), t + k * 0.05, 0.008); // a sign flickers
+  if ((quiet || role === "boot") && s % 4 === 3 && rnd(i, 72) < 0.3) blip(midi(root + 36 + ext(Math.floor(rnd(i, 73) * 4))), t, 0.012); // data, far off
+
+  // ---- the pad: always there, pumping under the kick ----
+  if (s === 0 && role !== "sync" && role !== "hive" && role !== "static") neonPad(root, tri, t, STEP * 16, quiet ? 0.016 : 0.014, wobble);
+  if (role === "static" && s === 0) neonPad(root, tri, t, STEP * 16, 0.006, wobble);
+
+  // ---- the dream: phantom bells that drift in and out (Hallucination only) ----
+  if (T.dream && s % 4 === 2 && rnd(i, 74) < (role === "rain" || role === "half" ? 0.45 : 0.2)) {
+    const f = midi(root + 24 + ext(Math.floor(rnd(i, 75) * 5)));
+    gearBell(f, t, 1.4, 0.02, { ratio: 2, depth: 1.2, bus: P.fx });
+    gearBell(f, t + STEP * 3, 1.2, 0.01, { ratio: 2, depth: 1.2, bus: P.fx }); // its echo
+  }
+
+  // ---- transitions ----
+  if (newBlock && s === 0 && !quiet && role !== "boot") noise(P.fx, t, 0.7, { vol: 0.14, freq: 7000, q: 0.4 }); // crash
+  if (rise && s === 8) noise(P.fx, t, STEP * 8, { vol: 0.16, freq: 300, q: 1, sweepTo: 9000 });
+  if (down && s === 8) { // power down: a falling sweep and the lights going out
+    noise(P.fx, t, STEP * 8, { vol: 0.14, freq: 8000, q: 1, sweepTo: 200 });
+    tone(P.fx, midi(root + 36), t, STEP * 8, { type: "sine", vol: 0.03, slideTo: midi(root + 12) });
+  }
+
+  if (role === "rain") return;
+
+  if (role === "type") {
+    // keys clatter, a clock ticks, and the notifications keep coming
+    if (rnd(i, 76) < 0.55) noise(P.hats, t + rnd(i, 77) * STEP * 0.5, 0.012, { vol: 0.07, freq: 2600 + rnd(i, 78) * 1800, q: 3 });
+    if (s % 4 === 0) noise(P.hats, t, 0.02, { vol: 0.05, freq: 6500, q: 4 }); // tick
+    if (s === 6 || (s === 14 && R(79) < 0.6)) ping(midi(root + 36 + tri[R(80) < 0.5 ? 0 : 2]), t, 0.04);
+    if (s === 0 && (lb % 2 === 0)) tone(P.kick, 90, t, 0.25, { type: "sine", vol: 0.3, slideTo: 45 }); // a low heartbeat
+    if (rise && s >= 12) { const n = s >= 14 ? 4 : 2; for (let k = 0; k < n; k++) snare(t + (STEP / n) * k, 0.1 + (s - 12) * 0.04, 1.1 + (s - 12) * 0.08); }
+    return;
+  }
+
+  if (role === "static") {
+    // blackout: the signal breaks up, a heartbeat, one ping into the dark
+    if (s === 0) noise(P.fx, t, STEP * 16, { vol: 0.03, freq: 2400, q: 0.4 });
+    if (rnd(i, 81) < 0.3) noise(P.fx, t, 0.03, { vol: 0.025 + rnd(i, 82) * 0.03, freq: 1200 + rnd(i, 83) * 5000, q: 1.5 });
+    if (s === 0 || s === 3) tone(P.kick, 85, t, 0.25, { type: "sine", vol: s ? 0.22 : 0.32, slideTo: 42 });
+    if (s === 8 && lb % 2) ping(midi(root + 36), t, 0.025);
+    if (rise && s >= 12) { const n = s >= 14 ? 4 : 2; for (let k = 0; k < n; k++) snare(t + (STEP / n) * k, 0.1 + (s - 12) * 0.05, 1.1 + (s - 12) * 0.08); }
+    return;
+  }
+
+  const fill = rise && s >= 12;
+  const roll = (from, vol) => { const n = s >= 14 ? 4 : 2; for (let k = 0; k < n; k++) snare(t + (STEP / n) * k, vol + (s - from) * 0.04, 1 + (s - from) * 0.07); };
+
+  // ---- the arpeggio: the gardener's heartbeat, a new pattern each bar ----
+  const arp = NEON_ARPS[Math.floor(R(84) * NEON_ARPS.length)];
+  const arpOct = role === "drive" || role === "sync" || role === "hive" ? 24 : 12;
+  if (role === "boot") {
+    if (s === 0 && newBlock) for (let k = 0; k < 4; k++) motifNote("bell", midi(root + 12 + ext(k)), t + k * STEP, STEP * 3); // start-up chime
+    if (rnd(i, 85) < 0.25 + (lb % 4) * 0.2 || s % 4 === 0) arpNote(midi(root + 12 + ext(arp[s])), t, STEP * 0.9, (s + 1) / 16 * (0.5 + (lb % 2) * 0.5), 0.022);
+    if (s % 4 === 2) hat(t, 0.04);
+    return;
+  }
+  if (role === "half") { if (s % 2 === 0) arpNote(midi(root + 12 + ext(arp[s])), t, STEP * 1.8, 0.6, 0.024); }
+  else if (role === "glitch") { if (R(86 + (s >> 2)) > 0.3) arpNote(midi(root + arpOct + ext(arp[s & 12])), t, STEP * 0.5, 0.8, 0.022); } // stuck on one note per beat
+  else if (role === "sync" || role === "hive") arpNote(midi(root + 12 + ext(s % 4 === 0 ? 0 : arp[s])), t, STEP * 0.8, 1, 0.024);
+  else arpNote(midi(root + arpOct + ext(arp[s])), t, STEP * 0.9, role === "glow" ? 0.5 : 0.85, role === "drive" ? 0.02 : 0.024);
+
+  // ---- drums ----
+  if (role === "glow") {
+    if (s === 0 || s === 8 || (s === 10 && R(87) < 0.4)) kick(t, 0.7);
+    hat(t, s % 4 === 2 ? 0.07 : s % 2 ? 0.025 : 0.04);
+    if (fill) roll(12, 0.1);
+  } else if (role === "pulse" || role === "lift") {
+    if (fill) roll(12, 0.14);
+    else {
+      if (s === 0 || s === 8 || (s === 6 && R(88) < 0.35) || (s === 11 && R(89) < 0.35)) kick(t, 0.8);
+      if (s === 4 || s === 12) { if (role === "lift") clap(t, 0.4); else noise(P.snare, t, 0.05, { vol: 0.2, freq: 3000, q: 2 }); } // rim, or a clap once it lifts
+    }
+    hat(t, s % 4 === 2 ? 0.08 : s % 2 ? 0.03 : 0.05);
+    if (role === "lift" && s % 4 === 2) noise(P.hats, t, 0.1, { vol: 0.035, freq: 8000, q: 1 });
+  } else if (role === "drive" || role === "sync") {
+    if (fill) roll(12, 0.16);
+    else {
+      if (s % 4 === 0) kick(t, 0.8);
+      if (s === 4 || s === 12) gatedSnare(t, 0.5);
+      else if (s % 2 === 1 && rnd(i, 90) < 0.12) snare(t, 0.08, 1.4);
+    }
+    if (s % 4 === 2) noise(P.hats, t, 0.1, { vol: 0.04, freq: 8000, q: 1 });
+    hat(t, role === "sync" ? 0.05 : s % 2 ? 0.03 : 0.05);
+  } else if (role === "half") {
+    if (fill) roll(12, 0.12);
+    else {
+      if (s === 0 || (s === 7 && R(91) < 0.5)) kick(t, 0.75);
+      if (s === 8) gatedSnare(t, 0.55);
+      else if (s % 2 === 1 && rnd(i, 92) < 0.18) snare(t, 0.07, 1.4);
+    }
+    if (s % 4 === 2) hat(t, 0.05);
+  } else if (role === "glitch") {
+    // quiet and broken: a soft kick, crushed ticks in place of the snare, never a loud roll
+    if (s === 0 || s === 10) kick(t, 0.6);
+    if (s === 4 || s === 12) noise(P.snare, t, 0.06, { vol: 0.18, freq: 2600, q: 1.5 });
+    if (rnd(i, 93) < 0.4) { hat(t, 0.035); if (rnd(i, 94) < 0.3) hat(t + STEP / 2, 0.025); }
+    if (rnd(i, 95) < 0.25) blip(midi(root + 36 + ext(Math.floor(rnd(i, 96) * 4))), t, 0.016);
+    if (s >= 12 && R(97) < 0.6) vox(midi(root + 24 + tri[0]), t, STEP * 0.4, "ee", 0.05); // the chop sticks
+    if (s === 0) for (let k = 0; k < 16; k++) if (R(98 + k) > 0.35) neonPadGate(root, tri, t + k * STEP, STEP * 0.6, 0.012);
+    if (fill) roll(12, 0.1);
+  } else if (role === "core" || role === "hive") {
+    // breakcore: drums cut up fresh every bar, kept tidy (short stutters, no loud rolls)
+    if (fill) roll(12, 0.16);
+    else {
+      const second = s >= 8 && R(99) < 0.55 ? CORE_HALVES[Math.floor(R(100) * CORE_HALVES.length)] : null;
+      const hit = s === 0 ? "k" : second ? second[s - 8] : T.breaks[barNo % 2][s];
+      const stut = rnd(i, 101) < 0.08;
+      if (hit === "k") kick(t, 0.8);
+      else if (hit === "s") { snare(t, 0.45, 0.95 + rnd(i, 102) * 0.25); if (stut) snare(t + STEP / 2, 0.24, 1.25); }
+      else if (hit === "g") snare(t, 0.16, 1.4);
+      else if (stut) { snare(t, 0.18, 1.2); snare(t + STEP / 2, 0.15, 1.35); }
+      else if (rnd(i, 103) < 0.18) snare(t, 0.08, 1.35);
+      if (role === "hive" && s % 4 === 0 && hit !== "k") kick(t, 0.55); // the hive's pulse underneath
+    }
+    hat(t, s % 4 === 2 ? 0.1 : s % 2 ? 0.04 : 0.07);
+  }
+
+  // ---- bass: low in the mix, roots fifths and octaves only ----
+  if (role === "pulse" || role === "lift" || role === "glow") {
+    const line = NEON_BASS.pulse[Math.floor(R(104) * 2)], v = role === "glow" ? (s === 0 ? 0 : null) : line[s];
+    if (v !== null && !(fill && s >= 14)) { let len = 1; while (s + len < 16 && len < 4 && line[s + len] === null) len++; neonBass(midi(root - 12 + v), t, role === "glow" ? STEP * 14 : STEP * len * 0.9, role === "glow" ? 0.7 : 1); }
+  } else if (role === "drive" || role === "sync") {
+    const line = NEON_BASS.drive[role === "sync" ? 0 : Math.floor(R(105) * 2)], v = line[s];
+    if (v !== null && !(fill && s >= 14)) neonBass(midi(root - 12 + v), t, STEP * 0.85, 0.85);
+  } else if (role === "half") {
+    if (s === 0 || s === 6 || s === 10) neonBass(midi(root - 12 + (s === 10 ? 7 : 0)), t, STEP * (s === 0 ? 5.5 : 3.5));
+  } else if (role === "glitch") {
+    if (s === 0 || s === 10) neonBass(midi(root - 12), t, STEP * 2);
+  } else if (role === "core" || role === "hive") {
+    const BL = [0, null, null, 12, null, null, 0, null, 7, null, 12, null, 0, null, 7, null];
+    if (BL[s] !== null && !(fill && s >= 14)) neonBass(midi(root - 12 + BL[s]), t, STEP * 2.6, 0.9);
+  }
+
+  // ---- colour: stabs, choirs, the gated pad of the hive ----
+  if (role === "lift" && s === 0) for (let k = 0; k < 16; k += 2) neonPadGate(root, tri, t + k * STEP, STEP * 0.9, 0.009);
+  if (role === "drive" && (s === 0 || s === 6 || s === 10) && R(106) < 0.8) stab(root, tri, t, STEP * 1.1, 0.016);
+  if ((role === "half" || role === "sync" || role === "hive") && s === 0) choir(root, tri, t, STEP * 16, role === "half" ? "oo" : "ah", role === "half" ? 0.03 : 0.035);
+  if ((role === "sync" || role === "hive") && s === 0) for (let k = 0; k < 16; k++) neonPadGate(root, tri, t + k * STEP, STEP * 0.7, 0.013); // every part on one pulse
+  if (role === "core" && s === 0 && R(107) < 0.5) for (let k = 0; k < 16; k += 4) neonPadGate(root, tri, t + k * STEP, STEP * 1.5, 0.011);
+  if ((role === "drive" || role === "core") && s === 14 && R(108) < 0.35) ping(midi(root + 36 + tri[2]), t, 0.022);
+}
+// one hit of the gated pad: the chord chopped into a short burst
+function neonPadGate(root, tri, t, dur, vol) {
+  for (const iv of tri) tone(padBus, midi(root + 24 + iv), t, dur, { type: "sawtooth", vol, attack: 0.004, detune: 6, cutoff: 2400 });
 }
 
 // The boss fights have their own songs (track.boss: "overseer" or "oracle"): they take over while

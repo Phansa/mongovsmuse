@@ -31,6 +31,7 @@ const SECTION_INFO = {
   glitch: "A stuck record: each half bar repeats a slice of the break, creeping up, with stuttering vocal chops",
   march: "Boss march, no breakcore: a straight heavy beat, rolling octave bass, offbeat stabs. Grows over a run of blocks and winds up into what comes next",
   oracle: "Act II boss cathedral: pipe organ, choir, huge half-time drums with anvil and tom runs (no drums at the very top of the song)",
+  neon: "Act III's cyberpunk band for the whole song: each bar's role (rain, type, boot, glow, pulse, lift, drive, half, glitch, core, static, sync, hive) is set in the song's neon list. Drums and arpeggios vary every bar",
   ascend: "The Muses join the Grove: pumping supersaws, a driving breakbeat, bouncing bass, an 'ah' choir and climbing bells",
 };
 // the chord in a bar: the song's chord-per-bar list (prog) if it has one, else the 4-chord loop

@@ -296,7 +296,7 @@ export const starsFor = (stats) => 1 + (stats.rollbacks === 0 ? 1 : 0) + (stats.
 
 export function campaignLevel(i) {
   const def = CAMPAIGN[i];
-  return { ...def.build(), plants: def.plants, startDew: def.startDew, goldenBoss: !!def.goldenBoss, label: `Level ${i + 1}: ${def.title}`,
+  return { ...def.build(), plants: def.plants, startDew: def.startDew, goldenBoss: !!def.goldenBoss, label: `Level ${i + 1}: ${def.title}`, levelId: def.id,
     smog: def.smog || 0, vents: def.vents || [], blocked: def.blocked || [], act2: def.act === 2, allies: def.allies || null, goldenEvent: def.goldenEvent || null,
     // Act III: the Magenta gardener plays, with Root Access, Sync, suggestions and hallucinations
     act3: def.act === 3, magenta: !!def.magenta, rootAccess: !!def.magenta, sync: def.sync || 0, suggest: def.suggest || null, phantoms: def.phantoms || null,

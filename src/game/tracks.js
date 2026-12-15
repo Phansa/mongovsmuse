@@ -45,6 +45,38 @@ const OVERSEER_RIFF = [[0, 0, 2], [3, 0, 1], [4, 3, 2], [6, 7, 2], [8, 10, 3], [
   [16, 8, 3], [19, 7, 3], [22, 5, 2], [24, 3, 2], [26, 5, 2], [28, 7, 4]];
 const OVERSEER_CLIMB = [[0, 5, 2], [2, 7, 2], [4, 8, 3], [7, 7, 1], [8, 5, 2], [10, 3, 2], [12, 2, 4],
   [16, 3, 2], [18, 5, 2], [20, 7, 2], [22, 10, 2], [24, 12, 6], [30, 14, 2]];
+// ---- Act III's songs (semitones above each song's key) ----
+// Hello, Gardener (E minor): the glass-bell opening, the gardener's theme, and the sung hook.
+const GARDEN_GLASS = [[0, 19, 4], [6, 15, 2], [8, 14, 6], [16, 12, 4], [22, 15, 2], [24, 19, 8],
+  [32, 19, 4], [38, 22, 2], [40, 24, 6], [48, 22, 4], [52, 17, 4], [56, 14, 8]];
+const GARDEN_THEME = [[0, 7, 2], [2, 10, 2], [4, 12, 3], [7, 14, 1], [8, 15, 4], [12, 14, 2], [14, 12, 2],
+  [16, 12, 2], [18, 10, 2], [20, 7, 4], [24, 8, 2], [26, 7, 2], [28, 3, 4],
+  [32, 15, 2], [34, 14, 2], [36, 10, 3], [39, 12, 1], [40, 14, 4], [44, 10, 2], [46, 7, 2],
+  [48, 17, 2], [50, 14, 2], [52, 10, 4], [56, 10, 2], [58, 12, 2], [60, 14, 4]];
+const GARDEN_HOOK = [[0, 12, 2, "oh"], [2, 15, 2, "ee"], [4, 19, 4, "ah"], [8, 15, 2, "oh"], [10, 12, 2, "ee"], [12, 15, 4, "ah"],
+  [16, 14, 1, "ee"], [17, 17, 1, "ee"], [18, 22, 3, "ah"], [21, 19, 1, "oh"], [22, 17, 2, "oh"], [24, 14, 4, "ah"], [28, 10, 2, "oo"], [30, 14, 2, "ee"],
+  [32, 19, 2, "oh"], [34, 22, 2, "ee"], [36, 26, 4, "ah"], [40, 22, 2, "oh"], [42, 19, 2, "ee"], [44, 17, 4, "oo"],
+  [48, 15, 2, "oh"], [50, 19, 2, "ee"], [52, 24, 6, "ah"], [58, 22, 2, "oh"], [60, 19, 4, "ah"]];
+// Fine Print (B minor): the Coalition's "suggestion", a pushy repeated-note figure, and the sung hook.
+const PRINT_THEME = [[0, 7, 1], [1, 7, 1], [2, 7, 2], [4, 10, 2], [6, 7, 2], [8, 3, 4], [12, 5, 2], [14, 7, 2],
+  [16, 7, 1], [17, 7, 1], [18, 7, 2], [20, 12, 2], [22, 10, 2], [24, 8, 4], [28, 7, 2], [30, 3, 2],
+  [32, 10, 1], [33, 10, 1], [34, 10, 2], [36, 15, 2], [38, 14, 2], [40, 10, 4], [44, 7, 2], [46, 10, 2],
+  [48, 14, 1], [49, 14, 1], [50, 14, 2], [52, 17, 2], [54, 15, 2], [56, 14, 4], [60, 10, 4]];
+const PRINT_HOOK = [[0, 15, 2, "ee"], [2, 19, 2, "ah"], [4, 22, 3, "ee"], [7, 19, 1, "oh"], [8, 15, 4, "ah"], [12, 12, 2, "oh"], [14, 15, 2, "ee"],
+  [16, 19, 2, "ee"], [18, 20, 2, "ah"], [20, 24, 3, "ee"], [23, 22, 1, "oh"], [24, 19, 4, "ah"], [28, 15, 4, "oo"],
+  [32, 17, 2, "ee"], [34, 20, 2, "ah"], [36, 24, 3, "ee"], [39, 22, 1, "oh"], [40, 20, 2, "ah"], [42, 17, 2, "oh"], [44, 15, 4, "ah"],
+  [48, 19, 2, "ee"], [50, 23, 2, "ah"], [52, 26, 4, "ee"], [56, 23, 2, "oh"], [58, 19, 2, "ah"], [60, 17, 2, "oh"], [62, 14, 2, "ee"]];
+// Always Connected (G minor): the dream bells, the falling theme, and the "al-ways con-nec-ted" chant.
+const DREAM_BELLS = [[0, 22, 4], [6, 19, 2], [8, 15, 8], [16, 19, 4], [22, 15, 2], [24, 12, 8],
+  [32, 15, 4], [38, 17, 2], [40, 20, 8], [48, 19, 4], [54, 23, 2], [56, 26, 8]];
+const DREAM_THEME = [[0, 7, 2], [2, 10, 2], [4, 15, 4], [8, 14, 2], [10, 12, 2], [12, 10, 4],
+  [16, 12, 2], [18, 15, 2], [20, 19, 4], [24, 17, 2], [26, 15, 2], [28, 12, 4],
+  [32, 15, 2], [34, 17, 2], [36, 20, 4], [40, 19, 2], [42, 17, 2], [44, 15, 4],
+  [48, 14, 2], [50, 17, 2], [52, 19, 3], [55, 23, 1], [56, 19, 4], [60, 14, 4]];
+const DREAM_HOOK = [[0, 10, 2, "ah"], [2, 10, 2, "oh"], [4, 12, 2, "ee"], [6, 15, 4, "ah"], [10, 14, 2, "oh"], [12, 12, 4, "ah"],
+  [16, 15, 2, "ah"], [18, 15, 2, "oh"], [20, 19, 2, "ee"], [22, 20, 4, "ah"], [26, 19, 2, "oh"], [28, 15, 4, "oo"],
+  [32, 15, 1, "ah"], [33, 15, 1, "ah"], [34, 19, 2, "oh"], [36, 22, 3, "ee"], [39, 26, 1, "ah"], [40, 24, 4, "ah"], [44, 19, 4, "oo"],
+  [48, 19, 2, "ah"], [50, 17, 2, "oh"], [52, 14, 2, "ee"], [54, 11, 4, "ah"], [58, 14, 2, "oh"], [60, 7, 4, "oo"]];
 export const DEFAULT_TRACKS = [
   {
     name: "Grove Overdrive", bpm: 172, vocals: false,
@@ -409,6 +441,172 @@ export const DEFAULT_TRACKS = [
     breaks: ["k.......k.......", "k.......k.....k."],
     hook: Array(32).fill(-1),
     mix: { kick: 0.6, snare: 0.8, hats: 0.8, bass: 0.45, chords: 0.9, lead: 1.15, vocals: 1, fx: 1 },
+  },
+  // ---- Act III: cyberpunk (neon, rain and the network), one song per level ----
+  {
+    // Level 11, Smart Garden (Act III, 104 bpm, E minor, 32 bars). The Coalition's gift arrives:
+    // wonder with a cold edge. Its own theme, no main leitmotif. Bars 1-4: rain on glass, a
+    // flickering sign and a glass-bell melody. Bars 5-8: Magenta boots up (a start-up chime, an
+    // arpeggio whose filter opens, a robot voice saying "hel-lo"), then a soft kick. Bars 9-12: the
+    // synthwave pulse and the gardener's theme on a synth lead. Bars 13-16: claps, a gated pad and the
+    // sung hook (synth formant chops). Bars 17-20: four on the floor and a gated snare, the theme on
+    // synth and bell. Bars 21-24: a half-time bridge with new harmony (Am Em C D), an "oo" voice, a
+    // harp climbing. Bars 25-28: the hook again, bigger. Bars 29-32: the band powers down to rain, and
+    // under it, quietly, the Hive (Act III's own motif) on a bell, the first hint that something is
+    // listening. The glass melody and the "hel-lo" bring it back round to the top.
+    name: "Hello, Gardener (Smart Garden)", bpm: 104, vocals: false, bars: 32, act3: true, level: "smartgarden",
+    aliases: ["smartgarden", "hellogardener"],
+    roots: [52, 48, 55, 50], // Em7 Cmaj7 G D (see prog)
+    shapes: [MIN7, MAJ7, MAJ8, MAJ8],
+    prog: [
+      ...Array.from({ length: 12 }, (_, k) => [[52, MIN7], [48, MAJ7], [55, MAJ8], [50, MAJ8]][k % 4]),
+      [48, MAJ7], [50, MAJ8], [47, MIN7], [52, MIN7], // 13-16 the hook
+      [52, MIN7], [48, MAJ7], [55, MAJ8], [50, MAJ8], // 17-20 drive
+      [45, MIN7], [52, MIN7], [48, MAJ7], [50, MAJ8], // 21-24 bridge
+      [48, MAJ7], [50, MAJ8], [47, MIN7], [52, MIN7], // 25-28 the hook, bigger
+      [52, MIN7], [48, MAJ7], [55, MAJ8], [50, MAJ8], // 29-32 back to the rain
+    ],
+    sections: Array(8).fill("neon"),
+    neon: ["rain", "rain", "rain", "rain", "boot", "boot", "glow", "glow", "pulse", "pulse", "pulse", "pulse", "lift", "lift", "lift", "lift",
+      "drive", "drive", "drive", "drive", "half", "half", "half", "half", "drive", "drive", "drive", "drive", "glow", "glow", "rain", "rain"],
+    risers: [7, 15, 23],
+    downs: [27],
+    motif: [{ id: "hive", bar: 28, inst: "bell" }],
+    lines: [
+      { bar: 0, inst: "bell", oct: 0, notes: GARDEN_GLASS },
+      // "hel-lo": the gardener wakes up
+      { bar: 5, inst: "robo", notes: [[0, 15, 2, "ee"], [2, 12, 6, "oh"], [32, 17, 2, "ee"], [34, 14, 6, "oh"]] },
+      { bar: 8, inst: "synth", alt: ["synth", "bell", "synth"], notes: GARDEN_THEME },
+      { bar: 12, inst: ["voice", "bell"], oct: 0, alt: [["voice", "bell"], ["voice", "synth"]], notes: GARDEN_HOOK },
+      { bar: 16, inst: ["synth", "bell"], alt: [["synth", "bell"], ["brass", "bell"]], notes: GARDEN_THEME },
+      { bar: 20, inst: "voice", oct: 0, notes: [[0, 12, 8, "oo"], [8, 15, 8, "oo"], [16, 15, 8, "oo"], [24, 19, 8, "ah"],
+        [32, 19, 8, "oo"], [40, 15, 8, "oo"], [48, 17, 8, "ah"], [56, 14, 8, "ee"]] },
+      { bar: 24, inst: ["voice", "synth"], oct: 0, alt: [["voice", "synth"], ["voice", "bell"]], notes: GARDEN_HOOK },
+      { bar: 30, inst: "bell", oct: 0, notes: GARDEN_GLASS.filter(([st]) => st >= 32).map(([st, n, len]) => [st - 32, n, len]) },
+      { bar: 30, inst: "robo", notes: [[24, 17, 2, "ee"], [26, 14, 6, "oh"]] },
+    ],
+    arps: [{ from: 20, to: 23, inst: "harp", oct: 1 }],
+    breaks: ["k.s..ks.k.s.gks.", "k..k.s.kk..ks.g."],
+    hook: Array(32).fill(-1), // the theme, the hook and the written lines are the melody
+    mix: { kick: 0.6, snare: 1.15, hats: 1, bass: 0.3, chords: 1.4, lead: 1.25, vocals: 1, fx: 1 },
+  },
+  {
+    // Level 12, Terms of Service (Act III, 112 bpm, B minor, 40 bars). The suggestions get pushier.
+    // Its own pushy theme, the Coalition's "suggestion": a note tapped three times, then a nudge.
+    // Bars 1-4: the fine print (typing, a ticking clock, notification pings, a low heartbeat).
+    // Bars 5-8: the pulse, the suggestion on synth, and a robot voice asking "ac-cept?". Bars 9-12:
+    // the full drive, the robot asking again and again. Bars 13-16: the network glitches and the Hive
+    // motif comes in clearly on the robot voice. Bars 17-20: the sweet pitch, a half-time bridge in
+    // the relative major where a voice sings softly over a choir. Bars 21-28: built up to at last,
+    // breakcore: the suggestion on brass, then the sung hook. Bars 29-32: Sync: every part locks to
+    // one gated pulse while the Hive plays on robot voice, synth and bell together. Bars 33-36: the
+    // drive and the suggestion once more; bars 37-40 power down to the fine print, one last "ac-cept?".
+    name: "Fine Print (Terms of Service)", bpm: 112, vocals: false, bars: 40, act3: true, level: "terms",
+    aliases: ["terms", "termsofservice", "fineprint"],
+    roots: [47, 43, 50, 45], // Bm7 Gmaj7 D A (see prog)
+    shapes: [MIN7, MAJ7, MAJ8, MAJ8],
+    prog: [
+      ...Array.from({ length: 8 }, (_, k) => [[47, MIN7], [43, MAJ7], [50, MAJ8], [45, MAJ8]][k % 4]),
+      [47, MIN7], [43, MAJ7], [52, MIN7], [54, DOM7], // 9-12 drive: Bm G Em F#7
+      [47, MIN7], [47, MIN7], [43, MAJ7], [54, DOM7], // 13-16 glitch
+      [43, MAJ7], [45, MAJ8], [50, MAJ8], [47, MIN7], // 17-20 the sweet pitch: G A D Bm
+      [47, MIN7], [43, MAJ7], [50, MAJ8], [45, MAJ8], // 21-24 breakcore
+      [47, MIN7], [43, MAJ7], [52, MIN7], [54, DOM7], // 25-28 the hook
+      [47, MIN7], [47, MIN7], [43, MAJ7], [54, DOM7], // 29-32 sync
+      [47, MIN7], [43, MAJ7], [50, MAJ8], [45, MAJ8], // 33-36 drive
+      [47, MIN7], [43, MAJ7], [52, MIN7], [54, DOM7], // 37-40 the fine print, F#7 back round to Bm
+    ],
+    sections: Array(10).fill("neon"),
+    neon: ["type", "type", "type", "type", "pulse", "pulse", "pulse", "pulse", "drive", "drive", "drive", "drive", "glitch", "glitch", "glitch", "glitch",
+      "half", "half", "half", "half", "core", "core", "core", "core", "core", "core", "core", "core", "sync", "sync", "sync", "sync",
+      "drive", "drive", "drive", "drive", "type", "type", "type", "type"],
+    risers: [3, 19, 27, 31],
+    downs: [11, 35],
+    motif: [
+      { id: "hive", bar: 12, inst: "robo" },
+      { id: "hive", bar: 28, inst: "robo" }, { id: "hive", bar: 28, inst: "synth" }, { id: "hive", bar: 28, inst: "bell" },
+    ],
+    lines: [
+      { bar: 4, inst: "synth", alt: ["synth", "bell"], notes: PRINT_THEME },
+      // "ac-cept?"
+      { bar: 4, inst: "robo", oct: 2, notes: [[28, 7, 2, "ah"], [30, 10, 2, "ee"], [60, 14, 2, "ah"], [62, 17, 2, "ee"]] },
+      { bar: 8, inst: ["synth", "bell"], notes: PRINT_THEME.filter(([st]) => st < 32) },
+      { bar: 10, inst: "robo", oct: 2, notes: [[0, 5, 2, "ah"], [2, 8, 4, "ee"], [8, 12, 2, "ah"], [10, 15, 4, "ee"],
+        [16, 7, 2, "ah"], [18, 11, 4, "ee"], [24, 14, 2, "ah"], [26, 17, 4, "ee"]] },
+      // the sweet pitch
+      { bar: 16, inst: "voice", notes: [[0, 19, 4, "oo"], [4, 15, 4, "oo"], [8, 12, 4, "ah"], [12, 15, 4, "oo"],
+        [16, 17, 4, "oo"], [20, 14, 4, "oo"], [24, 10, 8, "ah"], [32, 15, 4, "oo"], [36, 19, 4, "oo"], [40, 22, 6, "ah"], [46, 19, 2, "oo"],
+        [48, 15, 4, "oo"], [52, 12, 4, "oo"], [56, 10, 8, "ah"]] },
+      { bar: 20, inst: "brass", alt: ["brass", "synth"], notes: PRINT_THEME },
+      { bar: 24, inst: ["voice", "bell"], oct: 0, alt: [["voice", "bell"], ["voice", "synth"]], notes: PRINT_HOOK },
+      // in sync: one climbing line in unison
+      { bar: 30, inst: ["robo", "synth"], notes: [[0, 8, 2], [2, 12, 2], [4, 15, 2], [6, 19, 2], [8, 15, 2], [10, 19, 2], [12, 24, 4],
+        [16, 7, 2], [18, 11, 2], [20, 14, 2], [22, 17, 2], [24, 14, 2], [26, 17, 2], [28, 19, 4]] },
+      { bar: 32, inst: ["bell", "synth"], alt: [["bell", "synth"], ["brass", "bell"]], notes: PRINT_THEME },
+      { bar: 39, inst: "robo", oct: 2, notes: [[8, 14, 2, "ah"], [10, 17, 4, "ee"]] },
+    ],
+    arps: [{ from: 16, to: 19, inst: "harp", oct: 1 }],
+    breaks: ["k.s..ks.k.s.gks.", "k..k.s.kk..ks.g."],
+    hook: Array(32).fill(-1),
+    mix: { kick: 0.6, snare: 1.15, hats: 1, bass: 0.3, chords: 1.4, lead: 1.25, vocals: 1, fx: 1 },
+  },
+  {
+    // Level 13, Hallucination (Act III, 96 bpm, G minor, 48 bars, about 2 minutes). The dream turns,
+    // and ends on the twist: everything is always connected. The pad wobbles and phantom bells drift
+    // in and out all the way through (track.dream). Bars 1-4: the dream, rain and slow bells. Bars
+    // 5-12: the pulse, then the drive, with the song's own falling theme on synth and bell. Bars
+    // 13-16: the allies glitch, and the Muse theme stutters out of a robot voice. Bars 17-20: a
+    // half-time bridge (Bb F Eb D), a soft "oo" voice and a harp. Bars 21-28: breakcore at last, the
+    // theme on brass, then the "al-ways con-nec-ted" chant. Bars 29-32: it breaks up and powers down.
+    // Bars 33-36: blackout. Static, a heartbeat, and the Hive alone on a bell: it was there all
+    // along. Bars 37-44: the hivemind: every part on one pulse, the Hive on robot voice, synth, brass
+    // and bell together, then the chant sung by robot voices in unison over breakcore. Bars 45-48:
+    // the dream again, ending on D so it loops back into G minor.
+    name: "Always Connected (Hallucination)", bpm: 96, vocals: false, bars: 48, act3: true, level: "hallucination", dream: true,
+    aliases: ["hallucination", "alwaysconnected"],
+    roots: [43, 51, 48, 50], // Gm7 Ebmaj7 Cm7 D7 (see prog)
+    shapes: [MIN7, MAJ7, MIN7, DOM7],
+    prog: [
+      ...Array.from({ length: 12 }, (_, k) => [[43, MIN7], [51, MAJ7], [48, MIN7], [50, DOM7]][k % 4]),
+      [43, MIN7], [43, MIN7], [51, MAJ7], [50, DOM7], // 13-16 glitch
+      [46, MAJ7], [53, MAJ8], [51, MAJ7], [50, DOM7], // 17-20 bridge: Bb F Eb D7
+      [43, MIN7], [51, MAJ7], [48, MIN7], [50, DOM7], // 21-24 breakcore
+      [43, MIN7], [51, MAJ7], [46, MAJ7], [50, DOM7], // 25-28 the chant: Gm Eb Bb D7
+      [43, MIN7], [43, MIN7], [48, MIN7], [50, DOM7], // 29-32 breaking up
+      [43, MIN7], [43, MIN7], [51, MAJ7], [50, DOM7], // 33-36 blackout
+      [43, MIN7], [43, MIN7], [51, MAJ7], [50, DOM7], // 37-40 the hivemind
+      [43, MIN7], [51, MAJ7], [46, MAJ7], [50, DOM7], // 41-44 the chant, in unison
+      [43, MIN7], [51, MAJ7], [48, MIN7], [50, DOM7], // 45-48 the dream again
+    ],
+    sections: Array(12).fill("neon"),
+    neon: ["rain", "rain", "rain", "rain", "pulse", "pulse", "pulse", "pulse", "drive", "drive", "drive", "drive", "glitch", "glitch", "glitch", "glitch",
+      "half", "half", "half", "half", "core", "core", "core", "core", "core", "core", "core", "core", "glitch", "glitch", "glitch", "glitch",
+      "static", "static", "static", "static", "sync", "sync", "sync", "sync", "hive", "hive", "hive", "hive", "rain", "rain", "rain", "rain"],
+    risers: [7, 19, 35, 39],
+    downs: [11, 31, 43],
+    motif: [
+      { id: "muse", bar: 12, inst: "robo" }, // the allies glitch
+      { id: "hive", bar: 32, inst: "bell", solo: true }, // the reveal
+      { id: "hive", bar: 36, inst: "robo" }, { id: "hive", bar: 36, inst: "synth" }, { id: "hive", bar: 36, inst: "brass" }, { id: "hive", bar: 36, inst: "bell", oct: 2 },
+    ],
+    lines: [
+      { bar: 0, inst: "bell", oct: 0, notes: DREAM_BELLS },
+      { bar: 4, inst: "synth", alt: ["synth", "bell"], notes: DREAM_THEME },
+      { bar: 8, inst: ["synth", "bell"], alt: [["synth", "bell"], ["brass", "bell"]], notes: DREAM_THEME },
+      { bar: 16, inst: "voice", notes: [[0, 15, 8, "oo"], [8, 19, 8, "oo"], [16, 17, 8, "oo"], [24, 14, 8, "ah"],
+        [32, 15, 8, "oo"], [40, 19, 8, "oo"], [48, 19, 8, "ah"], [56, 23, 8, "ee"]] },
+      { bar: 20, inst: "brass", alt: ["brass", "synth"], notes: DREAM_THEME },
+      { bar: 24, inst: ["voice", "bell"], alt: [["voice", "bell"], ["voice", "synth"]], notes: DREAM_HOOK },
+      { bar: 34, inst: "robo", notes: [[0, 15, 8, "oo"], [16, 14, 8, "oo"]] },
+      { bar: 38, inst: ["robo", "synth"], notes: [[0, 8, 2], [2, 12, 2], [4, 15, 2], [6, 19, 2], [8, 15, 2], [10, 19, 2], [12, 20, 4],
+        [16, 7, 2], [18, 11, 2], [20, 14, 2], [22, 17, 2], [24, 14, 2], [26, 19, 2], [28, 23, 4]] },
+      { bar: 40, inst: ["robo", "synth"], notes: DREAM_HOOK },
+      { bar: 44, inst: "bell", oct: 0, notes: DREAM_BELLS },
+    ],
+    arps: [{ from: 16, to: 19, inst: "harp", oct: 1 }],
+    breaks: ["k..s..k.k.s..ks.", "k.ks..s.k..k.s.g"],
+    hook: Array(32).fill(-1),
+    mix: { kick: 0.6, snare: 1.15, hats: 1, bass: 0.3, chords: 1.4, lead: 1.25, vocals: 1, fx: 1 },
   },
   // ---- Boss fights: twice as long (about 2 minutes), a chord in every bar ----
   {

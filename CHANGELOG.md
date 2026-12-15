@@ -2,6 +2,9 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 2.5.1
+- Fix: Act III levels no longer flash back to green for a moment. Magenta's pink tint (and the orders panel) now stay on through the "Start!" splash after the demos or a restart, instead of switching off for about a second. Tests in tests/magenta-tint.test.mjs.
+
 ## 2.5.0
 - New: **Act III's own music**, one song per level, played only in Act III: **Hello, Gardener** (Smart Garden), **Fine Print** (Terms of Service) and **Always Connected** (Hallucination). A new cyberpunk band (rain on glass, synthwave arpeggios, gated drums, a robot voice made of synth formant chops) and a new motif, **the Hive**, Act III's own theme, which grows from a quiet hint in level 11 to the hivemind taking every part over in level 13.
 

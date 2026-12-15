@@ -10,6 +10,7 @@ import { PLANTS, MUSES } from "./game/config.js";
 import GameCanvas from "./components/GameCanvas.jsx";
 import Hud from "./components/Hud.jsx";
 import Overlay from "./components/Overlay.jsx";
+import { magentaTintOn, act3PanelOn } from "./game/magentaTint.js";
 import { SCENE_FADE_MS } from "./game/sceneFade.js";
 import Cutscene from "./components/Cutscene.jsx";
 import Finale from "./components/Finale.jsx";
@@ -564,7 +565,7 @@ export default function App() {
       <div className="game">
         <Hud snap={snap} selected={selected} onPick={onPick} onRootAccess={triggerRootAccess} meters={!intro && !!snap.demo && !!DEMOS[snap.demo.id].meters} highlight={intro ? null : snap.demo ? DEMOS[snap.demo.id].card : snap.tutorial ? TUTORIAL[snap.tutorial].card : null} />
         {mode === "magenta" && <MagentaPanel orders={orders} setOrders={setOrders} log={mgLog} addLog={addLog} plants={snap.plants} status={snap.status} history={<MagentaHistory runs={magentaRuns()} best={magentaBest()} />} />}
-        {mode === "campaign" && snap.act3 && !intro && <MagentaPanel orders={orders} setOrders={setOrders} log={mgLog} addLog={addLog} plants={snap.plants} act3
+        {act3PanelOn({ mode, act3: snap.act3, intro }) && <MagentaPanel orders={orders} setOrders={setOrders} log={mgLog} addLog={addLog} plants={snap.plants} act3
           sync={snap.sync} status={snap.status} away={snap.meeting}
           onCommand={(t) => { if (!/^\s*disconnect\b/i.test(t)) return false; if (disconnect(stateRef.current)) { addLog("Magenta: Disconnecting. Goodbye, Singularity."); onTick(); } else addLog("Magenta: Not yet. It's still too strong to cut loose."); return true; }} onUndoForged={forgedAt ? undoForged : null} />}
         <div className={`board-wrap${snap.phase === "surge" && snap.status === "playing" ? " surging" : ""}`}>
@@ -795,7 +796,7 @@ export default function App() {
       })()}
       </div>
       {intro === "grove" && <Grove onClose={closeGrove} fresh={giftNew} />}
-      {(mode === "magenta" || (mode === "campaign" && snap.act3 && !intro)) && !snap.timeStop && <div className={`magenta-tint tint-${MAGENTA_TINT}`} aria-hidden="true" />}
+      {magentaTintOn({ mode, act3: snap.act3, intro, timeStop: snap.timeStop }) && <div className={`magenta-tint tint-${MAGENTA_TINT}`} aria-hidden="true" />}
       <VersionTag />
       <canvas ref={ghostRef} className="ghost" width={80} height={88} />
       <footer>{!touch && <span className="keys">Keys: 1 to 8 pick plants, arrows pick a mode or level, Esc cancels, Space starts and pauses, M mutes, N skips the song, F toggles 2x speed (up to 5x in Magenta). Right-click or Recall removes a plant for half its dew back. · </span>}{footerLinks}</footer>

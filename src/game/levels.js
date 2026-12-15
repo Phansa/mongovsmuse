@@ -154,6 +154,7 @@ export const CAMPAIGN = [
     // smog at 100%: only clean air (Kanopy Leaf, Scrubber Fern) and Watt plants work at all
     plants: ["leaf", "brace", "kanopy", "moss", "orchid", "storm", "fern", "gourd", "palm"], startDew: 450,
     intro: "oracle", outro: "oracleEnd", unlocks: ["kanopy"], demos: ["kanopy", "allies"], winTitle: "The sky is clear!",
+    finale: true, // after the ending cutscene: the Act II victory dance and credits (credits.js)
     smog: 1, vents: [{ r: 0, c: 3 }, { r: 1, c: 5 }, { r: 2, c: 3 }, { r: 3, c: 5 }, { r: 4, c: 3 }],
     allies: { every: 9, portraitGap: 12 },
     // at the gold flag, a huge herd marches in and the Architect goes golden to wipe it out

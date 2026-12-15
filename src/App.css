@@ -312,6 +312,7 @@ button.on { border-color: #8be05a; background: #24502f; }
 .finale-cheer { position: absolute; top: 6%; left: 0; right: 0; text-align: center; pointer-events: none; }
 .cheer-big { font-size: 54px; font-weight: 900; color: #eaffd8; text-shadow: 0 0 18px #00ed64, 0 4px 0 #0b3d1f; animation: intro-pulse .6s ease-in-out infinite; }
 .cheer-small { font-size: 22px; font-weight: 800; color: #ffe75e; margin-top: 6px; }
+.finale.act2 .cheer-small { text-shadow: 0 2px 0 #1f5a24, 0 0 10px rgba(0, 0, 0, .35); }
 .credits { position: absolute; inset: 0; background: rgba(8, 5, 20, .88); overflow: hidden; display: flex; justify-content: center; }
 .credits-roll { position: absolute; top: 100%; width: 80%; text-align: center; animation: roll 26s linear forwards; }
 .credit { margin: 0 0 26px; }

@@ -2,6 +2,9 @@
 
 This project follows [semantic versioning](https://semver.org): see AGENTS.md.
 
+## 2.7.0
+- New: Act II now ends with its own victory dance and credits after the Oracle's ending scene. Under a clear blue sky, the Act II plants line-dance while the Muses and the golden Architect hold up a vine and Mongo bounces on it like a trampoline. The credits star the Grove's Act II plants, the Muses, the Architect and Monolith's cast, and a post-credits tag switches on Magenta's TV and leads straight on to Act III. Credits live in src/game/credits.js; tests in tests/finale.test.mjs.
+
 ## 2.6.0
 - New Overseer attack: **Hostile Takeover** now turns his target shooters around. The two front shooters fire backwards for 4 seconds (they face the Grove while it lasts), and each doc explodes on the first plant behind them for 50 damage, so the Mongo Leafs in the back row are usually the ones that pay. A doc with no plant behind it flies off the board. Before, the two shooters just stopped firing for 6 seconds. Tests in tests/overseer-takeover.test.mjs.
 

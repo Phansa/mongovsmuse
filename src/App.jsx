@@ -440,7 +440,7 @@ export default function App() {
     if (CAMPAIGN[levelIdx].id === giftLevelId && keroIntro()) setGiftNew(true);
     const out = CAMPAIGN[levelIdx].outro;
     const last = !!CAMPAIGN[levelIdx].finale;
-    // after the final level: ending cutscene, then the victory dance and credits
+    // after the last level of an act: ending cutscene, then the victory dance and credits
     if (out) setTimeout(() => playScene(out, last ? () => { playVictory({ loop: true }); setIntro("finale"); } : () => {}), 1200);
   }, [snap.status, mode, levelIdx]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -712,10 +712,10 @@ export default function App() {
           {!intro && snap.status === "playing" && !snap.timeStop && <AllyPortrait portrait={snap.portrait} />}
           {intro === "scene" && scene && <Cutscene key={scene.id} id={scene.id} onDone={endScene} />}
           {sceneFade > 0 && intro !== "scene" && <div key={sceneFade} className="scene-fade" aria-hidden="true" style={{ animationDuration: `${SCENE_FADE_MS}ms` }} />}
-          {intro === "finale" && <Finale onDone={toTitle} />}
+          {intro === "finale" && <Finale act={CAMPAIGN[levelIdx]?.act || 1} onDone={toTitle} onNext={act3Open() ? () => openMap(3) : null} />}
           {!intro && (mode === "campaign" ? (
             <Overlay foe={foeName(snap.foe)} status={snap.status} paused={paused} onResume={() => setPaused(false)} stats={snap.stats} time={snap.time} stars={stars} grove={{ earned: snap.stats.musesDropped * CREDITS_PER_FOE * (snap.hard ? HARD_CREDITS : 1), hard: snap.hard, gift: giftNew, onOpen: openGrove }}
-              title={snap.status === "won" ? (CAMPAIGN[levelIdx].finale ? "The Grove is web scale!" : CAMPAIGN[levelIdx].winTitle || `${CAMPAIGN[levelIdx].title}: cleared!`) : null}
+              title={snap.status === "won" ? (CAMPAIGN[levelIdx].winTitle || (CAMPAIGN[levelIdx].finale ? "The Grove is web scale!" : `${CAMPAIGN[levelIdx].title}: cleared!`)) : null}
               actions={snap.status === "won"
                 ? (CAMPAIGN[levelIdx].finale ? [] : levelIdx + 1 < CAMPAIGN.length ? [{ label: "Next level ▶", onClick: () => startLevel(levelIdx + 1) }] : [{ label: "🏠 Home", onClick: toTitle }])
                 : [{ label: "Try again", onClick: () => startLevel(levelIdx, { skipIntro: true }) }, { label: "🗺 Level map", onClick: () => openMap() }]} />
